@@ -1,0 +1,240 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+/* ─── Root ─────────────────────────────────────────── */
+.menu-root {
+  min-height: 100vh;
+  background: #f5f7fa;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Header ────────────────────────────────────────── */
+.menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e8edf3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.menu-brand {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #f97316;
+}
+
+.menu-header-right {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.menu-user-email {
+  font-size: 0.82rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.menu-signout-btn {
+  background: none;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 6px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.menu-signout-btn:hover {
+  border-color: #f97316;
+  color: #f97316;
+}
+
+/* ─── Main ──────────────────────────────────────────── */
+.menu-main {
+  flex: 1;
+  padding: 2.5rem clamp(1.5rem, 5vw, 2.5rem);
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ─── Intro ─────────────────────────────────────────── */
+.menu-intro {
+  margin-bottom: 2rem;
+  animation: menuFadeUp 0.5s ease both;
+}
+
+.menu-title {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 0.3rem;
+}
+
+.menu-subtitle {
+  font-size: 0.88rem;
+  color: #64748b;
+}
+
+/* ─── Grid ──────────────────────────────────────────── */
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .menu-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .menu-grid {
+    grid-template-columns: 1fr;
+  }
+  .menu-header {
+    padding: 1rem 1rem;
+  }
+  .menu-main {
+    padding: 1.5rem 1rem;
+  }
+}
+
+/* ─── Card ──────────────────────────────────────────── */
+.menu-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: #ffffff;
+  border: 1.5px solid #e8edf3;
+  border-radius: 12px;
+  padding: 1.6rem 1.4rem 1.4rem;
+  cursor: pointer;
+  min-height: 200px;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  animation: menuFadeUp 0.5s ease both;
+}
+
+.menu-card:hover {
+  border-color: #f97316;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(249, 115, 22, 0.12);
+}
+
+.menu-card:hover .menu-card-icon {
+  color: #f97316;
+}
+
+.menu-card:hover .menu-card-title {
+  color: #f97316;
+}
+
+.menu-card:hover .menu-card-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ─── Card Image ────────────────────────────────────── */
+.menu-card-image-wrap {
+  width: 100%;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border-radius: 8px;
+  margin-bottom: 0.8rem;
+  overflow: hidden;
+  border: 1px solid #f1f5f9;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.menu-card-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  padding: 12px;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-card:hover .menu-card-image-wrap {
+  border-color: rgba(249, 115, 22, 0.2);
+  background: #fff;
+}
+
+.menu-card:hover .menu-card-img {
+  transform: scale(1.08);
+}
+
+/* ─── Card Number ───────────────────────────────────── */
+.menu-card-number {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  line-height: 1;
+  margin: 0.4rem 0 0.6rem;
+  user-select: none;
+}
+
+/* ─── Card Body ─────────────────────────────────────── */
+.menu-card-body {
+  width: 100%;
+}
+
+.menu-card-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 0.25rem;
+  transition: color 0.2s;
+}
+
+.menu-card-subtitle {
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+/* ─── Card Arrow ─────────────────────────────────────── */
+.menu-card-arrow {
+  position: absolute;
+  bottom: 1.2rem;
+  right: 1.2rem;
+  width: 16px;
+  height: 16px;
+  color: #f97316;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.menu-card-arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ─── Animation ─────────────────────────────────────── */
+@keyframes menuFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

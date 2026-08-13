@@ -1,0 +1,93 @@
+services:
+  # ──────────────────────────────────────────────
+  # 1. PostgreSQL 17 Database
+  # ──────────────────────────────────────────────
+  db:
+    image: postgres:17-alpine
+    container_name: inspeksi_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Auto-restore script (runs once on first startup)
+      - ./db-init/restore.sh:/docker-entrypoint-initdb.d/restore.sh
+      # The backup dump file to restore from
+      - ./inspeksi_backup.dump:/backup/inspeksi_backup.dump:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - inspeksi_net
+
+  # ──────────────────────────────────────────────
+  # 2. FastAPI Backend
+  # ──────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: inspeksi_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SYNC_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 1440
+      UPLOAD_DIR: inspeksi_temuan
+    volumes:
+      # Persist uploaded inspection evidence images
+      - inspeksi_uploads:/app/inspeksi_temuan
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - inspeksi_net
+
+  # ──────────────────────────────────────────────
+  # 3. Frontend — React build served by Nginx
+  #    Also reverse-proxies /api /static /uploads → backend
+  # ──────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: inspeksi_frontend
+    restart: unless-stopped
+    ports:
+      # Exposed for local testing: http://localhost:9200
+      - "9200:80"
+    depends_on:
+      - backend
+    networks:
+      - inspeksi_net
+
+  # ──────────────────────────────────────────────
+  # 4. Cloudflare Tunnel (cloudflared)
+  #    Routes internet traffic → http://frontend:80
+  #    No port-forwarding or public IP needed
+  # ──────────────────────────────────────────────
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: inspeksi_tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
+    depends_on:
+      - frontend
+    networks:
+      - inspeksi_net
+
+volumes:
+  postgres_data:
+    driver: local
+  inspeksi_uploads:
+    driver: local
+
+networks:
+  inspeksi_net:
+    driver: bridge

@@ -1,0 +1,204 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+/* ─── Root ─────────────────────────────────────────── */
+.isel-root {
+  min-height: 100vh;
+  background: #f5f7fa;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Header ────────────────────────────────────────── */
+.isel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e8edf3;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.isel-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 0;
+  transition: color 0.2s;
+}
+.isel-back-btn svg { width: 16px; height: 16px; }
+.isel-back-btn:hover { color: #f97316; }
+
+.isel-brand {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #f97316;
+}
+
+/* ─── Main ──────────────────────────────────────────── */
+.isel-main {
+  flex: 1;
+  padding: 2.5rem clamp(1.5rem, 5vw, 2.5rem);
+  max-width: 1000px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ─── Intro ─────────────────────────────────────────── */
+.isel-intro {
+  margin-bottom: 2rem;
+  animation: iselFadeUp 0.5s ease both;
+}
+
+.isel-eyebrow {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #94a3b8;
+  margin-bottom: 0.5rem;
+}
+
+.isel-title {
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 0.4rem;
+}
+
+.isel-subtitle { font-size: 0.88rem; color: #64748b; }
+
+/* ─── Grid ──────────────────────────────────────────── */
+.isel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+@media (max-width: 700px) { .isel-grid { grid-template-columns: 1fr; } }
+
+/* ─── Card ──────────────────────────────────────────── */
+.isel-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: #ffffff;
+  border: 1.5px solid #e8edf3;
+  border-radius: 12px;
+  padding: 1.6rem 1.4rem 1.6rem;
+  cursor: pointer;
+  overflow: hidden;
+  min-height: 230px;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  animation: iselFadeUp 0.5s ease both;
+}
+
+.isel-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.isel-card:hover .isel-card-title { color: var(--accent); }
+.isel-card:hover .isel-card-arrow { opacity: 1; transform: translateX(0); }
+
+/* ─── Accent bar ─────────────────────────────────────── */
+.isel-card-bar {
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--accent);
+  border-radius: 12px 0 0 12px;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+.isel-card:hover .isel-card-bar { opacity: 1; }
+
+/* ─── Card Image ────────────────────────────────────── */
+.isel-card-image-wrap {
+  width: 100%;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border-radius: 8px;
+  margin-bottom: 1.2rem;
+  overflow: hidden;
+  border: 1px solid #f1f5f9;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.isel-card-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  padding: 12px;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.isel-card:hover .isel-card-image-wrap {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: #fff;
+}
+
+.isel-card:hover .isel-card-img {
+  transform: scale(1.08);
+}
+
+/* ─── Body ──────────────────────────────────────────── */
+.isel-card-body { flex: 1; width: 100%; }
+
+.isel-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 0.3rem;
+  transition: color 0.2s;
+}
+
+.isel-card-subtitle {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #94a3b8;
+  margin-bottom: 0.6rem;
+}
+
+.isel-card-desc { font-size: 0.78rem; color: #64748b; font-weight: 400; line-height: 1.5; }
+
+/* ─── Arrow ─────────────────────────────────────────── */
+.isel-card-arrow {
+  position: absolute;
+  bottom: 1.2rem; right: 1.2rem;
+  width: 16px; height: 16px;
+  color: var(--accent);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.isel-card-arrow svg { width: 100%; height: 100%; }
+
+/* ─── Animation ─────────────────────────────────────── */
+@keyframes iselFadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .isel-header {
+    padding: 1rem 1rem;
+  }
+  .isel-main {
+    padding: 1.5rem 1rem;
+  }
+}
