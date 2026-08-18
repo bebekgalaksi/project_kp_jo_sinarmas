@@ -1,6 +1,7 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getToken, getRole, listPekerja, createKesehatan, updateKesehatan, getKesehatanByPekerja, updatePekerja, clearSession } from './api';
+import { AuthContext } from '../../context/AuthContext';
+import { listPekerja, createKesehatan, updateKesehatan, getKesehatanByPekerja, updatePekerja, getAsal, getPekerjaan } from './api';
 import './DataKesehatanPage.css';
 
 const EMPTY_FORM = {
@@ -24,10 +25,14 @@ function StatusBadge({ value }) {
 
 export default function DataKesehatanPage() {
   const navigate = useNavigate();
-  const userName = sessionStorage.getItem('userName') || '-';
-  const role = getRole();
+  const { user, logout } = useContext(AuthContext);
+
+  const userName = user?.nama_lengkap || '-';
+  const role = user?.roles ? user.roles[0] : null;
 
   const [pekerjaList, setPekerjaList] = useState([]);
+  const [asalList, setAsalList] = useState([]);
+  const [pekerjaanList, setPekerjaanList] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Filter state
@@ -44,20 +49,19 @@ export default function DataKesehatanPage() {
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
 
   // ── Auth guard ──
-  useEffect(() => {
-    if (!getToken()) {
-      navigate('/', { replace: true });
-    } else if (role !== 'petugas_medis' && role !== 'master') {
-      // Hanya Petugas Medis dan Master yang boleh ke halaman ini
-      navigate('/home', { replace: true });
-    }
-  }, [navigate, role]);
+
 
   // ── Fetch Data ──
   const fetchPekerja = async () => {
     try {
       setLoading(true);
-      const data = await listPekerja();
+      const [data, asalData, pkjData] = await Promise.all([
+        listPekerja(),
+        getAsal(),
+        getPekerjaan()
+      ]);
+      setAsalList(asalData);
+      setPekerjaanList(pkjData);
       setPekerjaList(data);
     } catch (err) {
       showToast(err.message, 'error');
@@ -77,8 +81,8 @@ export default function DataKesehatanPage() {
   };
 
   const handleSignOut = () => {
-    clearSession();
-    navigate('/');
+    logout();
+    navigate('/login');
   };
 
   const openInputKesehatan = (p) => {
@@ -257,7 +261,7 @@ export default function DataKesehatanPage() {
       <main className="dk-main">
         <div className="dk-page-header">
           <div>
-            <button className="dk-back-btn" onClick={() => navigate('/home')}>
+            <button className="dk-back-btn" onClick={() => navigate('/fittowork')}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
@@ -348,8 +352,8 @@ export default function DataKesehatanPage() {
                       <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
                       <td>{p.umur ?? '—'}</td>
-                      <td>{p.asal?.nama_asal ?? '—'}</td>
-                      <td>{p.pekerjaan?.jenis_pekerjaan ?? '—'}</td>
+                      <td>{asalList.find(a => a.asal_id === p.asal_id)?.nama_asal ?? '—'}</td>
+                      <td>{pekerjaanList.find(pk => pk.pekerjaan_id === p.pekerjaan_id)?.jenis_pekerjaan ?? '—'}</td>
                       <td>{p.area_kerja ?? '—'}</td>
                       <td><StatusBadge value={p.status_upload} /></td>
                       <td>

@@ -1,4 +1,4 @@
-﻿# ─── Core Config ─────────────────────────────────────────────
+# ─── Core Config ─────────────────────────────────────────────
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     # Database (satu database gabungan)
     DATABASE_URL: str = "postgresql+asyncpg://postgres:password@localhost:5432/sinarmas_integrated"
     SYNC_DATABASE_URL: str = "postgresql://postgres:password@localhost:5432/sinarmas_integrated"
+
+# CORS
+    CORS_ORIGINS: list[str] = ["*"]
 
     # JWT
     SECRET_KEY: str = "sinarmas_super_secret_jwt_key_2026_integrated"

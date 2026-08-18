@@ -1,6 +1,8 @@
 ﻿import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
 import './HasilInspeksiPage.css';
 
 export default function HasilInspeksiPage() {
@@ -10,6 +12,7 @@ export default function HasilInspeksiPage() {
   const [filterJenis, setFilterJenis] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState(new Set());
+  const [detailsData, setDetailsData] = useState({});
 
   const userName = sessionStorage.getItem('userName') || 'Pengguna';
 
@@ -43,7 +46,7 @@ export default function HasilInspeksiPage() {
   // Filter & Search logic
   const filteredData = useMemo(() => {
     return inspeksiList.filter((item) => {
-      const matchJenis = filterJenis === 'ALL' || item.jenis === filterJenis || item.jenis_inspeksi === filterJenis;
+      const matchJenis = filterJenis === 'ALL' || item.jenis === filterJenis || (item.jenis_inspeksi || '').toLowerCase().replace(' ', '-') === filterJenis;
       // Support both old localStorage keys (lokasi, inspektor) and new API keys (nama_lokasi, nama_inspektor)
       const lokasiStr = (item.lokasi || item.nama_lokasi || '').toLowerCase();
       const inspektorStr = (item.inspektor || item.nama_inspektor || '').toLowerCase();
@@ -58,17 +61,28 @@ export default function HasilInspeksiPage() {
   const stats = useMemo(() => {
     const total = inspeksiList.length;
     const getJenis = (i) => i.jenis || i.jenis_inspeksi || '';
-    const lamp = inspeksiList.filter((i) => getJenis(i) === 'emergency-lamp').length;
-    const shower = inspeksiList.filter((i) => getJenis(i) === 'safety-shower').length;
-    const spill = inspeksiList.filter((i) => getJenis(i) === 'spill-kit').length;
+    const lamp = inspeksiList.filter((i) => getJenis(i) === 'emergency-lamp' || getJenis(i) === 'Emergency Lamp').length;
+    const shower = inspeksiList.filter((i) => getJenis(i) === 'safety-shower' || getJenis(i) === 'Safety Shower').length;
+    const spill = inspeksiList.filter((i) => getJenis(i) === 'spill-kit' || getJenis(i) === 'Spill Kit').length;
     return { total, lamp, shower, spill };
   }, [inspeksiList]);
 
   const toggleExpand = (id) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+        if (!detailsData[id]) {
+          fetch(`/api/inspeksi/${id}`)
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+              if (data) setDetailsData(pd => ({ ...pd, [id]: data }));
+            })
+            .catch(err => console.error(err));
+        }
+      }
       return next;
     });
   };
@@ -144,7 +158,7 @@ export default function HasilInspeksiPage() {
     <div className="hi-root">
       {/* â”€â”€ Header â”€â”€ */}
       <header className="hi-header">
-        <button className="hi-back-btn" onClick={() => navigate('/menu')} type="button" id="back-to-menu">
+        <button className="hi-back-btn" onClick={() => navigate('/inspeksi')} type="button" id="back-to-menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
             strokeLinecap="round" strokeLinejoin="round">
             <line x1="19" y1="12" x2="5" y2="12" />
@@ -270,20 +284,40 @@ export default function HasilInspeksiPage() {
             filteredData.map((item) => {
               // Normalize: support both localStorage shape & new API shape
               const id = item.id || item.inspeksi_id;
-              const jenis = item.jenis || item.jenis_inspeksi || '';
+              const jenis = (item.jenis || item.jenis_inspeksi || '').toLowerCase().replace(' ', '-');
               const lokasi = item.lokasi || item.nama_lokasi || 'â€”';
               const tanggal = item.tanggal || '';
               const jam = item.jam || '';
               const inspektor = item.inspektor || item.nama_inspektor || 'â€”';
-              const hasilList = item.hasil || [];
-              const yesCount = hasilList.filter((h) => h.status === 'yes').length;
-              const noCount = hasilList.filter((h) => h.status === 'no').length;
               const isExpanded = expandedIds.has(id);
+              const hasTemuan = item.status_inspeksi === 'Tidak Baik';
+              
+              // Build dynamic hasilList if expanded
+              let hasilList = item.hasil || [];
+              let yesCount = hasilList.filter((h) => h.status === 'yes').length;
+              let noCount = hasilList.filter((h) => h.status === 'no').length;
+              
+              if (hasilList.length === 0 && detailsData[id]) {
+                 const d = detailsData[id];
+                 const chk = d.detail_emergency_lamp || d.detail_safety_shower || d.detail_spill_kit || {};
+                 hasilList = Object.keys(chk).filter(k => k !== 'el_id' && k !== 'ss_id' && k !== 'sk_id' && k !== 'inspeksi_id').map(k => {
+                    const status = chk[k] ? 'yes' : 'no';
+                    const temuan = (d.temuans || []).find(t => (t.variabel_inspeksi || '').toLowerCase().replace(/\s+/g,'_') === k);
+                    return {
+                        item: k.replace(/_/g, ' '),
+                        status: status,
+                        catatan: temuan ? temuan.catatan : null,
+                        bukti_gambar: temuan ? temuan.bukti_gambar : null
+                    };
+                 });
+                 yesCount = hasilList.filter((h) => h.status === 'yes').length;
+                 noCount = hasilList.filter((h) => h.status === 'no').length;
+              }
 
               return (
                 <div
                   key={id}
-                  className={`hi-card ${noCount > 0 ? 'has-temuan' : 'all-ok'}`}
+                  className={`hi-card ${hasTemuan ? 'has-temuan' : 'all-ok'}`}
                 >
                   {/* Header row */}
                   <div className="hi-card-header" onClick={() => toggleExpand(id)}>
@@ -306,11 +340,15 @@ export default function HasilInspeksiPage() {
 
                     <div className="hi-card-actions">
                       <div className="hi-status-pills">
-                        <span className="pill-yes">âœ“ {yesCount} Yes</span>
-                        {noCount > 0 && (
-                          <span className="pill-no">
-                            âœ— {noCount} Temuan
-                          </span>
+                        {hasilList.length > 0 ? (
+                           <>
+                             <span className="pill-yes">✓ {yesCount} Yes</span>
+                             {noCount > 0 && <span className="pill-no">✗ {noCount} Temuan</span>}
+                           </>
+                        ) : (
+                           <span className={hasTemuan ? "pill-no" : "pill-yes"}>
+                             {hasTemuan ? "✗ Terdapat Temuan" : "✓ Semua Baik"}
+                           </span>
                         )}
                       </div>
                       <button

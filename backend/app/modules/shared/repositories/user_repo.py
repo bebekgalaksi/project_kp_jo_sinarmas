@@ -1,6 +1,6 @@
-﻿from typing import List, Optional
+from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.orm import selectinload
 from app.modules.shared.models.user import User
 from app.modules.shared.models.role import Role, UserRole
@@ -22,6 +22,14 @@ class UserRepository:
             .options(selectinload(User.user_roles).selectinload(UserRole.role))
         )
         return result.scalar_one_or_none()
+
+    async def get_by_email_or_name(self, identifier: str) -> Optional[User]:
+        result = await self.db.execute(
+            select(User)
+            .where(or_(User.email == identifier, User.nama_lengkap == identifier))
+            .options(selectinload(User.user_roles).selectinload(UserRole.role))
+        )
+        return result.scalars().first()
 
     async def get_by_email(self, email: str) -> Optional[User]:
         result = await self.db.execute(

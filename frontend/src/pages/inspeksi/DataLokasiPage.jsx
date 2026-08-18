@@ -1,6 +1,8 @@
 ﻿import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
 import './DataLokasiPage.css';
 
 /* â”€â”€â”€ Modal Tambah / Edit Lokasi â”€â”€â”€ */
@@ -110,7 +112,7 @@ export default function DataLokasiPage() {
 
   useEffect(() => {
     if (!(userRole.includes('supervisor') || userRole.includes('inspector') || userRole.includes('inspektor'))) {
-      navigate('/menu', { replace: true });
+      navigate('/inspeksi', { replace: true });
     }
   }, [userRole, navigate]);
 
@@ -120,8 +122,8 @@ export default function DataLokasiPage() {
     try {
       const res = await fetch('/api/lokasi');
       const json = await res.json();
-      if (res.ok && json.data) {
-        setLokasiList(json.data);
+      if (res.ok) {
+        setLokasiList(Array.isArray(json) ? json : (json.data || []));
       } else {
         setLokasiList([]);
       }
@@ -197,7 +199,7 @@ export default function DataLokasiPage() {
     <div className="dl-root">
       {/* â”€â”€ Header â”€â”€ */}
       <header className="hi-header">
-        <button className="hi-back-btn" onClick={() => navigate('/menu')}>
+        <button className="hi-back-btn" onClick={() => navigate('/inspeksi')}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="19" y1="12" x2="5" y2="12" />
             <polyline points="12 5 5 12 12 19" />

@@ -7,19 +7,19 @@ const JENIS_INSPEKSI = [
     id: 'emergency-lamp',
     label: 'Emergency Lamp',
     color: '#f97316',
-    image: '/39ae6fe4.Foto.075402.png',
+    image: '/inspeksi_emergencylamp.png',
   },
   {
     id: 'safety-shower',
     label: 'Safety Shower',
     color: '#f97316',
-    image: '/80ac7e2d.Foto.081554.jpg',
+    image: '/inspeksi_safetyshower.jpg',
   },
   {
     id: 'spill-kit',
     label: 'Spill Kit',
     color: '#f97316',
-    image: '/8d7d0554.Foto.081510.png',
+    image: '/inspeksi_spillkit.png',
   },
 ];
 
@@ -30,7 +30,7 @@ export default function InspeksiSelectPage() {
     <div className="isel-root">
       {/* â”€â”€ Header â”€â”€ */}
       <header className="isel-header">
-        <button className="isel-back-btn" onClick={() => navigate('/menu')} id="back-to-menu">
+        <button className="isel-back-btn" onClick={() => navigate('/inspeksi')} id="back-to-menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
             strokeLinecap="round" strokeLinejoin="round">
             <line x1="19" y1="12" x2="5" y2="12" />
@@ -54,7 +54,7 @@ export default function InspeksiSelectPage() {
               id={`jenis-${item.id}`}
               className="isel-card"
               style={{ '--accent': item.color, animationDelay: `${idx * 0.12}s` }}
-              onClick={() => navigate(`/inspeksi/${item.id}`)}
+              onClick={() => navigate(`/inspeksi/checklist/${item.id}`)}
             >
 
               {/* Image */}

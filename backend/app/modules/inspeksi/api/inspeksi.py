@@ -1,9 +1,7 @@
-﻿from app.modules.inspeksi.deps import get_maintenance_service
-from app.modules.inspeksi.deps import get_inspeksi_service
+from app.modules.inspeksi.deps import get_inspeksi_service, get_maintenance_service
 from typing import Annotated, List, Optional
 from datetime import date
 from fastapi import APIRouter, Depends, status, Form, File, UploadFile, Query
-from app.modules.inspeksi.deps import get_inspeksi_service, get_maintenance_service
 from app.modules.inspeksi.services.inspeksi_service import InspeksiService
 from app.modules.inspeksi.services.maintenance_service import MaintenanceService
 from app.modules.inspeksi.schemas.inspeksi import InspeksiCreate, InspeksiSummaryResponse, InspeksiDetailResponse, InspeksiListResponse

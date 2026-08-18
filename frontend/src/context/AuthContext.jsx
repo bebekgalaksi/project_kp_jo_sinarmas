@@ -10,19 +10,22 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         const token = localStorage.getItem('token');
-        if (token) {
+        const storedUser = localStorage.getItem('user');
+        
+        if (token && storedUser) {
             try {
+                // Verify token hasn't expired (optional, but good practice)
                 const decoded = jwtDecode(token);
-                // JWT structure from backend: { sub: nama_lengkap, user_id, modules, roles }
-                setUser({
-                    user_id: decoded.user_id,
-                    nama_lengkap: decoded.sub,
-                    modules: decoded.modules || [],
-                    roles: decoded.roles || []
-                });
+                if (decoded.exp * 1000 > Date.now()) {
+                    setUser(JSON.parse(storedUser));
+                } else {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                }
             } catch (err) {
                 console.error("Invalid token", err);
                 localStorage.removeItem('token');
+                localStorage.removeItem('user');
             }
         }
         setLoading(false);
@@ -32,15 +35,11 @@ export const AuthProvider = ({ children }) => {
         try {
             const response = await api.post('/auth/login', { nama_lengkap, password });
             const token = response.data.access_token;
-            localStorage.setItem('token', token);
+            const userData = response.data.user;
             
-            const decoded = jwtDecode(token);
-            const userData = {
-                user_id: decoded.user_id,
-                nama_lengkap: decoded.sub,
-                modules: decoded.modules || [],
-                roles: decoded.roles || []
-            };
+            localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify(userData));
+            
             setUser(userData);
             return userData;
         } catch (error) {
@@ -50,6 +49,7 @@ export const AuthProvider = ({ children }) => {
 
     const logout = () => {
         localStorage.removeItem('token');
+        localStorage.removeItem('user');
         setUser(null);
     };
 

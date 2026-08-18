@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter
+from fastapi import APIRouter
 from app.modules.shared.api.auth import router as auth_router
 from app.modules.shared.api.users import router as users_router
 

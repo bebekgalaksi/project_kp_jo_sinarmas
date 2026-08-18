@@ -35,7 +35,7 @@ async function apiFetch(path, options = {}) {
 
   if (res.status === 401) {
     clearSession();
-    window.location.href = '/';
+    window.location.href = '/login';
     throw new Error('Sesi berakhir. Silakan login ulang.');
   }
 
@@ -71,13 +71,13 @@ export async function listPekerja(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null))
   ).toString();
-  const res = await apiFetch(`/pekerja${qs ? `?${qs}` : ''}`);
+  const res = await apiFetch(`/api/fittowork/pekerja${qs ? `?${qs}` : ''}`);
   if (!res.ok) throw new Error('Gagal mengambil data pekerja.');
   return res.json();
 }
 
 export async function getPekerja(id) {
-  const res = await apiFetch(`/pekerja/${id}`);
+  const res = await apiFetch(`/api/fittowork/pekerja/${id}`);
   if (!res.ok) throw new Error('Pekerja tidak ditemukan.');
   return res.json();
 }
@@ -93,7 +93,7 @@ export async function createPekerja(body) {
 }
 
 export async function updatePekerja(id, body) {
-  const res = await apiFetch(`/pekerja/${id}`, {
+  const res = await apiFetch(`/api/fittowork/pekerja/${id}`, {
     method: 'PUT',
     body: JSON.stringify(body),
   });
@@ -103,7 +103,7 @@ export async function updatePekerja(id, body) {
 }
 
 export async function deletePekerja(id) {
-  const res = await apiFetch(`/pekerja/${id}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/fittowork/pekerja/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error('Gagal menghapus pekerja.');
 }
 
@@ -115,13 +115,13 @@ export async function listKesehatan() {
 }
 
 export async function getKesehatan(id) {
-  const res = await apiFetch(`/kesehatan/${id}`);
+  const res = await apiFetch(`/api/fittowork/kesehatan/${id}`);
   if (!res.ok) throw new Error('Data kesehatan tidak ditemukan.');
   return res.json();
 }
 
 export async function getKesehatanByPekerja(pekerjaId) {
-  const res = await apiFetch(`/kesehatan/pekerja/${pekerjaId}`);
+  const res = await apiFetch(`/api/fittowork/kesehatan/pekerja/${pekerjaId}`);
   if (!res.ok) throw new Error('Gagal mengambil data kesehatan pekerja.');
   return res.json();
 }
@@ -137,7 +137,7 @@ export async function createKesehatan(body) {
 }
 
 export async function updateKesehatan(id, body) {
-  const res = await apiFetch(`/kesehatan/${id}`, {
+  const res = await apiFetch(`/api/fittowork/kesehatan/${id}`, {
     method: 'PUT',
     body: JSON.stringify(body),
   });
@@ -147,16 +147,15 @@ export async function updateKesehatan(id, body) {
 }
 
 export async function deleteKesehatan(id) {
-  const res = await apiFetch(`/kesehatan/${id}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/fittowork/kesehatan/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error('Gagal menghapus data kesehatan.');
 }
 
-// â”€â”€ REKAP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export async function listRekap(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null))
   ).toString();
-  const res = await apiFetch(`/rekap${qs ? `?${qs}` : ''}`);
+  const res = await apiFetch(`/api/fittowork/rekap${qs ? `?${qs}` : ''}`);
   if (!res.ok) throw new Error('Gagal mengambil data rekap.');
   return res.json();
 }
@@ -165,13 +164,13 @@ export async function getRekapSummary(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null))
   ).toString();
-  const res = await apiFetch(`/rekap/summary${qs ? `?${qs}` : ''}`);
+  const res = await apiFetch(`/api/fittowork/rekap/summary${qs ? `?${qs}` : ''}`);
   if (!res.ok) throw new Error('Gagal mengambil ringkasan rekap.');
   return res.json();
 }
 
 export async function getRekapByPekerja(pekerjaId) {
-  const res = await apiFetch(`/rekap/${pekerjaId}`);
+  const res = await apiFetch(`/api/fittowork/rekap/${pekerjaId}`);
   if (!res.ok) throw new Error('Data rekap pekerja tidak ditemukan.');
   return res.json();
 }

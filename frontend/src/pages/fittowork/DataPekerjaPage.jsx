@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
 import {
   listPekerja, createPekerja, updatePekerja, deletePekerja,
-  getAsal, getKaryawan, getVendor, getPekerjaan,
-  clearSession, getToken,
+  getAsal, getKaryawan, getVendor, getPekerjaan
 } from './api';
 import './DataPekerjaPage.css';
 
@@ -41,7 +41,8 @@ const EMPTY_FORM = {
 /* ═══════════════════════════════════════════════════════ */
 export default function DataPekerjaPage() {
   const navigate = useNavigate();
-  const userName = sessionStorage.getItem('userName') || '-';
+  const { user, logout } = useContext(AuthContext);
+  const userName = user?.nama_lengkap || '-';
 
   // ── Data states ──
   const [pekerjaList, setPekerjaList] = useState([]);
@@ -62,9 +63,8 @@ export default function DataPekerjaPage() {
   const [viewTarget, setViewTarget] = useState(null); // pekerja obj for view detail
 
   // ── Auth guard ──
-  useEffect(() => {
-    if (!getToken()) navigate('/', { replace: true });
-  }, [navigate]);
+  // Removed custom Auth guard, handled by ProtectedRoute
+
 
   // ── Load lookup data ──
   useEffect(() => {
@@ -206,7 +206,7 @@ export default function DataPekerjaPage() {
     }
   };
 
-  const handleSignOut = () => { clearSession(); navigate('/'); };
+  const handleSignOut = () => { logout(); navigate('/login'); };
 
   // ─────────────────────────────────────────────────────
   return (
@@ -231,7 +231,7 @@ export default function DataPekerjaPage() {
 
         {/* Page header */}
         <div style={{ marginBottom: '1rem' }}>
-          <button className="dp-back-btn" onClick={() => navigate('/home')}>
+          <button className="dp-back-btn" onClick={() => navigate('/fittowork')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
               strokeLinecap="round" strokeLinejoin="round">
               <line x1="19" y1="12" x2="5" y2="12" />
@@ -320,12 +320,12 @@ export default function DataPekerjaPage() {
                       <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
                       <td>{p.umur ?? '—'}</td>
-                      <td>{p.asal?.nama_asal || '—'}</td>
-                      <td>{p.karyawan?.tipe_karyawan || '—'}</td>
-                      <td>{p.vendor?.nama_vendor || '—'}</td>
+                      <td>{asalList.find(a => a.asal_id === p.asal_id)?.nama_asal || '—'}</td>
+                      <td>{karyawanList.find(k => k.karyawan_id === p.karyawan_id)?.tipe_karyawan || '—'}</td>
+                      <td>{vendorList.find(v => v.vendor_id === p.vendor_id)?.nama_vendor || '—'}</td>
                       <td>
                         <span title={p.deskripsi_pekerjaan || ''}>
-                          {p.nama_pekerjaan || p.pekerjaan?.jenis_pekerjaan || '—'}
+                          {p.nama_pekerjaan || pekerjaanList.find(pk => pk.pekerjaan_id === p.pekerjaan_id)?.jenis_pekerjaan || '—'}
                         </span>
                       </td>
                       <td>{p.area_kerja || '—'}</td>
@@ -599,26 +599,26 @@ export default function DataPekerjaPage() {
                 </div>
                 <div className="dp-view-item">
                   <label>Asal</label>
-                  <span>{viewTarget.asal?.nama_asal || '—'}</span>
+                  <span>{asalList.find(a => a.asal_id === viewTarget.asal_id)?.nama_asal || '—'}</span>
                 </div>
 
                 {/* Tampilkan tipe karyawan / vendor secara dinamis jika ada */}
                 {viewTarget.karyawan_id && (
                   <div className="dp-view-item">
                     <label>Tipe Karyawan</label>
-                    <span>{viewTarget.karyawan?.tipe_karyawan || '—'}</span>
+                    <span>{karyawanList.find(k => k.karyawan_id === viewTarget.karyawan_id)?.tipe_karyawan || '—'}</span>
                   </div>
                 )}
                 {viewTarget.vendor_id && (
                   <div className="dp-view-item">
                     <label>Vendor</label>
-                    <span>{viewTarget.vendor?.nama_vendor || '—'}</span>
+                    <span>{vendorList.find(v => v.vendor_id === viewTarget.vendor_id)?.nama_vendor || '—'}</span>
                   </div>
                 )}
 
                 <div className="dp-view-item">
                   <label>Jenis Pekerjaan</label>
-                  <span>{viewTarget.pekerjaan?.jenis_pekerjaan || '—'}</span>
+                  <span>{pekerjaanList.find(pk => pk.pekerjaan_id === viewTarget.pekerjaan_id)?.jenis_pekerjaan || '—'}</span>
                 </div>
                 <div className="dp-view-item">
                   <label>Nama Pekerjaan (Spesifik)</label>

@@ -1,4 +1,4 @@
-﻿import enum
+import enum
 from sqlalchemy import Column, Integer, String, Date, Time, Enum, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from app.database.base import Base
@@ -26,8 +26,8 @@ class InsInspeksi(Base):
     lokasi_id       = Column(Integer, ForeignKey("ins_lokasi.lokasi_id", ondelete="RESTRICT"), nullable=False, index=True)
     tanggal         = Column(Date, nullable=False)
     jam             = Column(Time, nullable=False)
-    jenis_inspeksi  = Column(Enum(JenisInspeksiEnum, name="jenis_inspeksi_enum"), nullable=False)
-    status_inspeksi = Column(Enum(StatusInspeksiEnum, name="status_inspeksi_enum"), nullable=False, default=StatusInspeksiEnum.BAIK)
+    jenis_inspeksi  = Column(Enum(JenisInspeksiEnum, name="jenis_inspeksi_enum", values_callable=lambda obj: [e.value for e in obj]), nullable=False)
+    status_inspeksi = Column(Enum(StatusInspeksiEnum, name="status_inspeksi_enum", values_callable=lambda obj: [e.value for e in obj]), nullable=False, default=StatusInspeksiEnum.BAIK)
 
     user              = relationship("User", back_populates="inspeksis")
     lokasi            = relationship("InsLokasi", back_populates="inspeksis")
@@ -36,6 +36,14 @@ class InsInspeksi(Base):
     detail_spill_kit      = relationship("InsDetailSpillKit",      back_populates="inspeksi", uselist=False, cascade="all, delete-orphan")
     temuans           = relationship("InsInspeksiTemuan", back_populates="inspeksi", cascade="all, delete-orphan")
     maintenances      = relationship("InsMaintenance", back_populates="inspeksi", cascade="all, delete-orphan")
+
+    @property
+    def nama_lokasi(self):
+        return self.lokasi.nama_lokasi if self.lokasi else None
+
+    @property
+    def nama_inspektor(self):
+        return self.user.nama_lengkap if self.user else None
 
 EL_ITEMS = [
     ("Bersih dari kotoran", "bersih_dari_kotoran"),

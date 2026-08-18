@@ -1,7 +1,7 @@
-﻿# ─── Core Security (JWT) ─────────────────────────────────────
+# ─── Core Security (JWT) ─────────────────────────────────────
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
-import jwt
+from jose import jwt, JWTError, ExpiredSignatureError
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedError
 
@@ -13,9 +13,9 @@ def create_access_token(subject: str | Any, expires_delta: Optional[timedelta] =
 def verify_access_token(token: str) -> Dict[str, Any]:
     try:
         return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-    except jwt.ExpiredSignatureError:
+    except ExpiredSignatureError:
         raise UnauthorizedError("Token autentikasi telah kedaluwarsa.")
-    except jwt.InvalidTokenError:
+    except JWTError:
         raise UnauthorizedError("Token autentikasi tidak valid.")
 
 def verify_password_plaintext(plain: str, hashed: str) -> bool:

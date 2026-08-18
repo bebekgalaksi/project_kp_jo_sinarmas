@@ -3,7 +3,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './KelolaPenggunaPage.css';
 
-/* â”€â”€â”€ Helper: inisial avatar â”€â”€â”€ */
 function getInitials(name) {
   if (!name) return '?';
   const parts = name.trim().split(' ');
@@ -11,7 +10,6 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-/* â”€â”€â”€ Konfirmasi Hapus â”€â”€â”€ */
 function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
   return (
     <div className="kp-modal-overlay" onClick={onClose}>
@@ -194,7 +192,6 @@ function UserModal({ mode, initialData, onSave, onClose }) {
   );
 }
 
-/* â”€â”€â”€ Halaman Utama â”€â”€â”€ */
 export default function KelolaPenggunaPage() {
   const navigate  = useNavigate();
   const userRole  = (sessionStorage.getItem('userRole') || '').toLowerCase();
@@ -202,7 +199,7 @@ export default function KelolaPenggunaPage() {
   // Guard: hanya role master
   useEffect(() => {
     if (userRole !== 'master') {
-      navigate('/menu', { replace: true });
+      navigate('/select-module', { replace: true });
     }
   }, [userRole, navigate]);
 
@@ -233,7 +230,6 @@ export default function KelolaPenggunaPage() {
 
   useEffect(() => { fetchUsers(); }, []);
 
-  /* â”€â”€ Filter â”€â”€ */
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
     if (!q) return users;
@@ -245,12 +241,10 @@ export default function KelolaPenggunaPage() {
     );
   }, [users, search]);
 
-  /* â”€â”€ Stats â”€â”€ */
   const totalUsers      = users.length;
   const totalMaster     = users.filter(u => u.role === 'master').length;
   const totalSupervisor = users.filter(u => u.role === 'Supervisor').length;
 
-  /* â”€â”€ CREATE / UPDATE handler â”€â”€ */
   const handleSave = async (formData) => {
     if (modal.mode === 'add') {
       const res  = await fetch('/api/admin/users', {
@@ -283,7 +277,6 @@ export default function KelolaPenggunaPage() {
     await fetchUsers();
   };
 
-  /* â”€â”€ DELETE handler â”€â”€ */
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -305,9 +298,8 @@ export default function KelolaPenggunaPage() {
 
   return (
     <div className="kp-root">
-      {/* â”€â”€ Header â”€â”€ */}
       <header className="kp-header">
-        <button className="kp-back-btn" id="kp-back-btn" onClick={() => navigate('/menu')}>
+        <button className="kp-back-btn" id="kp-back-btn" onClick={() => navigate('/select-module')}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="19" y1="12" x2="5" y2="12" />
             <polyline points="12 5 5 12 12 19" />
@@ -504,7 +496,6 @@ export default function KelolaPenggunaPage() {
         </div>
       </main>
 
-      {/* â”€â”€ Modal Add/Edit â”€â”€ */}
       {modal && (
         <UserModal
           mode={modal.mode}
@@ -514,7 +505,6 @@ export default function KelolaPenggunaPage() {
         />
       )}
 
-      {/* â”€â”€ Modal Konfirmasi Hapus â”€â”€ */}
       {deleteTarget && (
         <ConfirmDeleteModal
           user={deleteTarget}

@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter
+from fastapi import APIRouter
 from app.modules.fittowork.api.lookup import router as lookup_router
 from app.modules.fittowork.api.pekerja import router as pekerja_router
 from app.modules.fittowork.api.kesehatan import router as kesehatan_router

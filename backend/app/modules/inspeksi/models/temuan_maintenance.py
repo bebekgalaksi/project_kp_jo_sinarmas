@@ -1,4 +1,4 @@
-﻿import enum
+import enum
 class StatusMaintenanceEnum(str, enum.Enum):
     BELUM_DIPERBAIKI = "Belum diperbaiki"
     SUDAH_DIPERBAIKI = "Sudah diperbaiki"

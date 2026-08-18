@@ -1,4 +1,4 @@
-﻿from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional, List, Union
 from datetime import date
 from app.modules.inspeksi.models.temuan_maintenance import StatusMaintenanceEnum

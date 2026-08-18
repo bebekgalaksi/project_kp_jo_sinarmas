@@ -60,20 +60,20 @@ const LoginPage = () => {
     <div className="login-root">
       <div className="login-container">
         <div className="login-logo">
-          <div style={{fontSize: "2rem", fontWeight: "bold", color: "#f97316"}}>SM</div>
+          <div style={{fontSize: "2rem", fontWeight: "bold", color: "#f97316"}}>SMART</div>
         </div>
         <div className="login-brand">
-          <span className="brand-label">APLIKASI TERINTEGRASI</span>
           <h1 className="brand-title">Inspeksi &amp; Fit to Work</h1>
           <p className="brand-subtitle">Masukkan kredensial Anda untuk melanjutkan</p>
         </div>
 
-        {error && <div className="login-error-alert">{error}</div>}
+        {error && <div className="login-error" role="alert">{error}</div>}
 
         <form className="login-form" onSubmit={handleLogin}>
-          <div className="form-group">
-            <label>Username</label>
+          <div className="field-group">
+            <label className="field-label">Username</label>
             <input 
+              className="field-input"
               type="text" 
               placeholder="nama_lengkap / username"
               value={username}
@@ -82,34 +82,35 @@ const LoginPage = () => {
             />
           </div>
 
-          <div className="form-group">
-            <label>Password</label>
+          <div className="field-group">
+            <label className="field-label">Password</label>
             <div className="password-input-wrap">
               <input 
+                className="field-input"
                 type={showPassword ? "text" : "password"} 
                 placeholder="********"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              <button 
+              {/* <button 
                 type="button" 
                 className="btn-toggle-password"
                 onClick={() => setShowPassword(!showPassword)}
                 tabIndex="-1"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+              </button> */}
             </div>
           </div>
 
-          <button type="submit" className="login-submit-btn" disabled={isLoading}>
+          <button type="submit" className="enter-btn" disabled={isLoading}>
             {isLoading ? (
-              <span className="login-btn-content">
+              <span className="enter-btn-text">
                 <Loader2 size={18} className="spin" /> Memproses...
               </span>
             ) : (
-              <span className="login-btn-content">Masuk</span>
+              <span className="enter-btn-text">Masuk</span>
             )}
           </button>
         </form>

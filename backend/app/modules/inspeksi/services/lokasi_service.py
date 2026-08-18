@@ -1,4 +1,4 @@
-﻿from typing import List
+from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.inspeksi.repositories.lokasi_repo import LokasiRepository
 from app.core.exceptions import NotFoundError
@@ -8,6 +8,16 @@ class LokasiService:
     def __init__(self, db: AsyncSession):
         self.db = db
         self.lokasi_repo = LokasiRepository(db)
+
+    async def get_all_lokasi(self) -> List[LokasiResponse]:
+        lokasis = await self.lokasi_repo.get_all_lokasi()
+        return [LokasiResponse.model_validate(l) for l in lokasis]
+
+    async def get_lokasi_by_id(self, lokasi_id: int) -> LokasiResponse:
+        lokasi = await self.lokasi_repo.get_by_id(lokasi_id)
+        if not lokasi:
+            raise NotFoundError(f"Lokasi dengan ID {lokasi_id} tidak ditemukan.")
+        return LokasiResponse.model_validate(lokasi)
 
     async def get_daftar_lokasi(self) -> List[LokasiResponse]:
         lokasis = await self.lokasi_repo.get_all_lokasi()

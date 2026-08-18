@@ -1,67 +1,63 @@
-﻿import { customFetch as fetch } from '../../api/fetchWrapper';
+import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
 import './MenuPage.css';
 
 const MENUS = [
   {
     id: '01',
     title: 'CHECKLIST',
-    image: '/istockphoto-1256489977-612x612.jpg',
+    image: '/inspeksi_checklist.jpg',
   },
   {
     id: '02',
     title: 'HASIL INSPEKSI',
-    image: '/26ba8fb4.Foto.060925.png',
+    image: '/inspeksi_hasilinspeksi.png',
   },
   {
     id: '03',
     title: 'DATA LOKASI',
-    image: '/lokasi-logo-red-map-location-icon-map-png-0.png',
+    image: '/inspeksi_datalokasi.png',
   },
   {
     id: '04',
     title: 'MAINTENANCE',
-    image: '/linear-icon-data-maintenance-computing-600nw-1118321501.webp',
-  },
-  {
-    id: '05',
-    title: 'KELOLA PENGGUNA',
-    image: '/istockphoto-1256489977-612x612.jpg',
+    image: '/inspeksi_maintenance.webp',
   },
 ];
 
 export default function MenuPage() {
   const navigate = useNavigate();
-  // Get user name and role stored in sessionStorage from login
-  const userName = sessionStorage.getItem('userName') || 'Pengguna';
-  const userRole = (sessionStorage.getItem('userRole') || 'Inspector').toLowerCase();
+  const { user, logout } = useContext(AuthContext);
+
+  const userName = user?.nama_lengkap || 'Pengguna';
+  const roles = user?.roles || [];
 
   const handleSignOut = () => {
-    sessionStorage.removeItem('userName');
-    sessionStorage.removeItem('userRole');
-    sessionStorage.removeItem('userId');
-    navigate('/');
+    logout();
+    navigate('/login');
   };
 
   const allowedMenus = MENUS.filter(item => {
-    if (item.id === '03') { // Data Lokasi (Supervisor, Inspektor)
-      return userRole.includes('supervisor') || userRole.includes('inspector') || userRole.includes('inspektor');
+    if (item.id === '03') { // Data Lokasi
+      return roles.includes('ins_supervisor') || roles.includes('superadmin');
     }
-    if (item.id === '04') { // Maintenance (User, Inspektor)
-      return userRole.includes('user') || userRole.includes('inspector') || userRole.includes('inspektor');
-    }
-    if (item.id === '05') { // Kelola Pengguna (Master only)
-      return userRole === 'master';
-    }
-    return true; // Checklist & Hasil Inspeksi (Semua role)
+    return true; // Checklist, Hasil Inspeksi & Maintenance
   });
 
   return (
     <div className="menu-root">
-      {/* â”€â”€ Header â”€â”€ */}
+      {/* Header */}
       <header className="menu-header">
         <span className="menu-brand">SINARMAS</span>
         <div className="menu-header-right">
+          <button 
+            className="menu-signout-btn" 
+            style={{ marginRight: '10px', background: '#3b82f6' }}
+            onClick={() => navigate('/select-module')}
+          >
+            Modul Lain
+          </button>
           <span className="menu-user-email">{userName}</span>
           <button id="sign-out-btn" className="menu-signout-btn" onClick={handleSignOut}>
             SIGN OUT
@@ -69,7 +65,7 @@ export default function MenuPage() {
         </div>
       </header>
 
-      {/* â”€â”€ Main â”€â”€ */}
+      {/* Main */}
       <main className="menu-main">
         <div className="menu-intro">
           <h1 className="menu-title">Menu</h1>
@@ -83,11 +79,10 @@ export default function MenuPage() {
               className="menu-card"
               style={{ animationDelay: `${idx * 0.1}s` }}
               onClick={() => {
-                if (item.id === '01') navigate('/inspeksi');
-                if (item.id === '02') navigate('/hasil-inspeksi');
-                if (item.id === '03') navigate('/data-lokasi');
-                if (item.id === '04') navigate('/maintenance');
-                if (item.id === '05') navigate('/kelola-pengguna');
+                if (item.id === '01') navigate('/inspeksi/checklist-select');
+                if (item.id === '02') navigate('/inspeksi/hasil');
+                if (item.id === '03') navigate('/inspeksi/lokasi');
+                if (item.id === '04') navigate('/inspeksi/maintenance');
               }}
             >
               <div className="menu-card-image-wrap">
@@ -109,4 +104,3 @@ export default function MenuPage() {
     </div>
   );
 }
-

@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { clearSession, getRole, getToken } from './api';
+import { AuthContext } from '../../context/AuthContext';
 import './HomePage.css';
 
 // Definisi semua menu beserta role yang boleh mengaksesnya
@@ -8,53 +8,41 @@ const ALL_ITEMS = [
   {
     id: '01',
     title: 'DATA PEKERJA',
-    image: '/pekerja-img.png',
-    path: '/data-pekerja',
-    roles: ['petugas_medis', 'safety', 'master'],
+    image: '/ftw_data_pekerja.png',
+    path: '/fittowork/pekerja',
+    roles: ['ftw_petugas_medis', 'ftw_safety', 'superadmin'],
   },
   {
     id: '02',
     title: 'DATA KESEHATAN PEKERJA',
-    image: '/kesehatan.png',
-    path: '/data-kesehatan-pekerja',
-    roles: ['petugas_medis', 'master'],
+    image: '/ftw_data_kesehatan.png',
+    path: '/fittowork/kesehatan',
+    roles: ['ftw_petugas_medis', 'superadmin'],
   },
   {
     id: '03',
     title: 'REKAP KONDISI PEKERJA',
-    image: '/6820807.png',
-    path: '/rekap-kondisi-pekerja',
-    roles: ['petugas_medis', 'ehfs', 'master'],
-  },
-  {
-    id: '04',
-    title: 'KELOLA PENGGUNA',
-    image: '/ppkklogo.png',
-    path: '/kelola-pengguna',
-    roles: ['master'],
+    image: '/ftw_data_rekap.png',
+    path: '/fittowork/rekap',
+    roles: ['ftw_petugas_medis', 'ftw_ehfs', 'superadmin'],
   },
 ];
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const userName = sessionStorage.getItem('userName') || '-';
-  const role = getRole();
+  const { user, logout } = useContext(AuthContext);
 
-  // Guard: jika belum login → kembali ke halaman login
-  useEffect(() => {
-    if (!getToken()) {
-      navigate('/', { replace: true });
-    }
-  }, [navigate]);
+  const userName = user?.nama_lengkap || '-';
+  const roles = user?.roles || [];
 
   // Filter menu berdasarkan role yang sedang login
-  const visibleItems = ALL_ITEMS.filter(
-    (item) => role && item.roles.includes(role)
+  const visibleItems = ALL_ITEMS.filter((item) =>
+    item.roles.some((role) => roles.includes(role))
   );
 
   const handleSignOut = () => {
-    clearSession();
-    navigate('/');
+    logout();
+    navigate('/login');
   };
 
   return (
@@ -63,6 +51,13 @@ export default function HomePage() {
       <header className="home-header">
         <span className="home-brand">SINARMAS</span>
         <div className="home-header-right">
+          <button 
+            className="home-signout-btn" 
+            style={{ marginRight: '10px', background: '#3b82f6' }}
+            onClick={() => navigate('/select-module')}
+          >
+            Modul Lain
+          </button>
           <span className="home-user-email">{userName}</span>
           <button id="sign-out-btn" className="home-signout-btn" onClick={handleSignOut}>
             SIGN OUT

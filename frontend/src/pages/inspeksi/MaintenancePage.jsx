@@ -1,6 +1,8 @@
 ﻿import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
 import './MaintenancePage.css';
 
 const STATUS_OPTIONS = ['Belum diperbaiki', 'Sudah diperbaiki'];
@@ -14,12 +16,12 @@ const STATUS_COLORS = {
 const JENIS_LABELS = { 'emergency-lamp': 'Emergency Lamp', 'safety-shower': 'Safety Shower', 'spill-kit': 'Spill Kit', 'Emergency Lamp': 'Emergency Lamp', 'Safety Shower': 'Safety Shower', 'Spill Kit': 'Spill Kit' };
 
 /* â”€â”€â”€ Add Maintenance Modal â”€â”€â”€ */
-function AddMaintenanceModal({ inspeksiList, currentUserId, onSave, onClose }) {
+function AddMaintenanceModal({ inspeksiList, currentUserId, userName, onSave, onClose }) {
   const [form, setForm] = useState({
     inspeksi_id: '',
     tanggal_perbaikan: new Date().toISOString().split('T')[0],
     waktu_perbaikan: new Date().toTimeString().slice(0, 5),
-    nama_petugas: sessionStorage.getItem('userName') || '',
+    nama_petugas: userName || '',
     tindakan_perbaikan: '',
     status_maintenance: 'Belum diperbaiki',
   });
@@ -154,7 +156,7 @@ function EditStatusModal({ record, onSave, onClose }) {
   const [tindakan, setTindakan] = useState(record.tindakan_perbaikan || record.tindakan_maintenance || '');
   const [tanggal, setTanggal] = useState(record.tanggal_perbaikan || record.tanggal_maintenance || new Date().toISOString().split('T')[0]);
   const [waktu, setWaktu] = useState(record.waktu_perbaikan || record.waktu_maintenance || new Date().toTimeString().slice(0, 5));
-  const [petugas, setPetugas] = useState(record.nama_petugas || record.nama_petugas_maintenance || sessionStorage.getItem('userName') || '');
+  const [petugas, setPetugas] = useState(record.nama_petugas || record.nama_petugas_maintenance || userName || '');
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -330,7 +332,7 @@ export default function MaintenancePage() {
 
   useEffect(() => {
     if (!(userRole.includes('user') || userRole.includes('inspector') || userRole.includes('inspektor'))) {
-      navigate('/menu', { replace: true });
+      navigate('/inspeksi', { replace: true });
     }
   }, [userRole, navigate]);
 
@@ -474,7 +476,7 @@ export default function MaintenancePage() {
     <div className="mt-root">
       {/* â”€â”€ Header â”€â”€ */}
       <header className="hi-header">
-        <button className="hi-back-btn" onClick={() => navigate('/menu')}>
+        <button className="hi-back-btn" onClick={() => navigate('/inspeksi')}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 5 5 12 12 19" />
           </svg>
@@ -686,6 +688,7 @@ export default function MaintenancePage() {
         <AddMaintenanceModal
           inspeksiList={inspeksiList}
           currentUserId={currentUserId}
+          userName={userName}
           onSave={handleAdd}
           onClose={() => setModal(null)}
         />

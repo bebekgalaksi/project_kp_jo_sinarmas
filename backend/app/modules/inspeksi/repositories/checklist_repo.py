@@ -1,4 +1,4 @@
-﻿from typing import Optional
+from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.modules.inspeksi.models.checklist import InsDetailEmergencyLamp, InsDetailSafetyShower, InsDetailSpillKit

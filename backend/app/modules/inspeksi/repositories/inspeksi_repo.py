@@ -1,4 +1,4 @@
-﻿from typing import List, Optional
+from typing import List, Optional
 from datetime import date
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, desc
@@ -26,30 +26,37 @@ class InspeksiRepository(BaseRepository[InsInspeksi]):
         )
         return result.scalar_one_or_none()
 
-    async def get_list(self, skip: int = 0, limit: int = 20, 
-                      lokasi_id: Optional[int] = None, 
-                      status: Optional[str] = None,
-                      tanggal: Optional[date] = None,
-                      jenis_inspeksi: Optional[str] = None) -> List[InsInspeksi]:
+    async def get_detail(self, inspeksi_id: int) -> Optional[InsInspeksi]:
+        query = select(InsInspeksi).options(
+            selectinload(InsInspeksi.user),
+            selectinload(InsInspeksi.lokasi),
+            selectinload(InsInspeksi.detail_emergency_lamp),
+            selectinload(InsInspeksi.detail_safety_shower),
+            selectinload(InsInspeksi.detail_spill_kit),
+            selectinload(InsInspeksi.temuans),
+            selectinload(InsInspeksi.maintenances)
+        ).where(InsInspeksi.inspeksi_id == inspeksi_id)
+        result = await self.db.execute(query)
+        return result.scalars().first()
+
+    async def get_list_filter(self, page: int = 1, limit: int = 20,
+                              lokasi_id: Optional[int] = None,
+                              status: Optional[str] = None,
+                              tanggal: Optional[date] = None,
+                              jenis_inspeksi: Optional[str] = None) -> List[InsInspeksi]:
+        skip = (page - 1) * limit
         query = select(InsInspeksi).options(
             selectinload(InsInspeksi.user),
             selectinload(InsInspeksi.lokasi)
         )
-        
-        conditions = []
-        if lokasi_id:
-            conditions.append(InsInspeksi.lokasi_id == lokasi_id)
+        if lokasi_id is not None:
+            query = query.where(InsInspeksi.lokasi_id == lokasi_id)
         if status:
-            conditions.append(InsInspeksi.status_inspeksi == status)
+            query = query.where(InsInspeksi.status_inspeksi == status)
         if tanggal:
-            conditions.append(InsInspeksi.tanggal == tanggal)
+            query = query.where(InsInspeksi.tanggal == tanggal)
         if jenis_inspeksi:
-            conditions.append(InsInspeksi.jenis_inspeksi == jenis_inspeksi)
-            
-        if conditions:
-            query = query.where(and_(*conditions))
-            
-        query = query.order_by(desc(InsInspeksi.tanggal), desc(InsInspeksi.jam)).offset(skip).limit(limit)
-        
+            query = query.where(InsInspeksi.jenis_inspeksi == jenis_inspeksi)
+        query = query.order_by(desc(InsInspeksi.tanggal), desc(InsInspeksi.inspeksi_id)).offset(skip).limit(limit)
         result = await self.db.execute(query)
         return list(result.scalars().all())

@@ -1,23 +1,22 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listRekap, getToken, clearSession } from './api';
+import { AuthContext } from '../../context/AuthContext';
+import { listRekap } from './api';
 import './RekapPage.css';
 
 export default function RekapPage() {
   const navigate = useNavigate();
+  const { user, logout } = useContext(AuthContext);
+  const userName = user?.nama_lengkap || '-';
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState('All');
   const [selectedPekerja, setSelectedPekerja] = useState(null);
 
-  useEffect(() => {
-    if (!getToken()) navigate('/', { replace: true });
-  }, [navigate]);
-
   const handleSignOut = () => {
-    clearSession();
-    navigate('/');
+    logout();
+    navigate('/login');
   };
 
   useEffect(() => {
@@ -164,7 +163,7 @@ export default function RekapPage() {
       <header className="rekap-top-header">
          <span className="rekap-brand">SINARMAS</span>
          <div className="rekap-header-right">
-           <span className="rekap-user-name">{sessionStorage.getItem('userName') || '-'}</span>
+           <span className="rekap-user-name">{userName}</span>
            <button className="rekap-signout-btn" onClick={handleSignOut}>SIGN OUT</button>
          </div>
       </header>
@@ -172,7 +171,7 @@ export default function RekapPage() {
       <main className="rekap-main">
         <div className="rekap-page-header">
           <div>
-            <button className="rekap-back-btn" onClick={() => navigate('/home')}>
+            <button className="rekap-back-btn" onClick={() => navigate('/fittowork')}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12" />
                 <polyline points="12 19 5 12 12 5" />

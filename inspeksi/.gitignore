@@ -67,3 +67,5 @@ Thumbs.db
 *.sw?
 *.tmp
 *.bak
+
+session*.md

@@ -15,7 +15,7 @@
         headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(`finalUrl`, {
+    const response = await fetch(finalUrl, {
         ...options,
         headers
     });

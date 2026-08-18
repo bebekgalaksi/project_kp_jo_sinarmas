@@ -1,4 +1,4 @@
-﻿from typing import List
+from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.modules.inspeksi.models.temuan_maintenance import InsInspeksiTemuan

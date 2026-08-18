@@ -1,4 +1,4 @@
-﻿from typing import List
+from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.shared.repositories.user_repo import UserRepository
 from app.modules.shared.models.user import User

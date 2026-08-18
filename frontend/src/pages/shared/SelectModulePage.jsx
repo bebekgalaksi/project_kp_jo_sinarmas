@@ -1,6 +1,6 @@
 ﻿import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Activity, LogOut } from 'lucide-react';
+import { ShieldCheck, Activity, LogOut, Users } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import './SelectModulePage.css';
 
@@ -36,8 +36,6 @@ const SelectModulePage = () => {
 
             <main className="select-module-main">
                 <h1 className="select-module-title">Pilih Modul Aplikasi</h1>
-                <p className="select-module-subtitle">Anda masuk sebagai Superadmin. Silakan pilih modul yang ingin diakses.</p>
-
                 <div className="select-module-grid">
                     <div className="select-module-card" onClick={() => navigate('/fittowork')}>
                         <div className="select-module-icon">
@@ -54,6 +52,16 @@ const SelectModulePage = () => {
                         <h2>Modul Inspeksi</h2>
                         <p>Kelola lokasi, checklist alat keselamatan, temuan, dan tindakan perbaikan (maintenance).</p>
                     </div>
+
+                    {user?.roles?.includes('superadmin') && (
+                        <div className="select-module-card" onClick={() => navigate('/admin/users')}>
+                            <div className="select-module-icon">
+                                <Users />
+                            </div>
+                            <h2>Kelola Pengguna</h2>
+                            <p>Manajemen hak akses, akun petugas, dan reset password (Superadmin).</p>
+                        </div>
+                    )}
                 </div>
             </main>
         </div>

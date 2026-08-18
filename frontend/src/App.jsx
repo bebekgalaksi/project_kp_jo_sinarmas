@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, AuthContext } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 // Shared Pages
@@ -22,6 +22,16 @@ import InsChecklistPage from './pages/inspeksi/ChecklistPage';
 import InsHasilInspeksiPage from './pages/inspeksi/HasilInspeksiPage';
 import InsMaintenancePage from './pages/inspeksi/MaintenancePage';
 
+const RootRedirect = () => {
+  const { user, loading } = React.useContext(AuthContext);
+  if (loading) return <div>Loading...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.roles.includes('superadmin')) return <Navigate to="/select-module" replace />;
+  if (user.modules.includes('fittowork')) return <Navigate to="/fittowork" replace />;
+  if (user.modules.includes('inspeksi')) return <Navigate to="/inspeksi" replace />;
+  return <Navigate to="/login" replace />;
+};
+
 const App = () => {
   return (
     <AuthProvider>
@@ -31,9 +41,7 @@ const App = () => {
           <Route path="/login" element={<LoginPage />} />
 
           {/* Root Redirect */}
-          <Route path="/" element={<ProtectedRoute />} >
-            <Route index element={<Navigate to="/login" replace />} />
-          </Route>
+          <Route path="/" element={<RootRedirect />} />
 
           {/* Shared Protected Routes (Superadmin or general) */}
           <Route element={<ProtectedRoute requiredModule={null} />}>
@@ -55,7 +63,7 @@ const App = () => {
             <Route index element={<InsMenuPage />} />
             <Route path="lokasi" element={<InsDataLokasiPage />} />
             <Route path="checklist-select" element={<InsInspeksiSelectPage />} />
-            <Route path="checklist" element={<InsChecklistPage />} />
+            <Route path="checklist/:type" element={<InsChecklistPage />} />
             <Route path="hasil" element={<InsHasilInspeksiPage />} />
             <Route path="maintenance" element={<InsMaintenancePage />} />
           </Route>

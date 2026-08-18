@@ -1,4 +1,4 @@
-﻿from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict
 
 class EmergencyLampChecklist(BaseModel):
     bersih_dari_kotoran: bool = False

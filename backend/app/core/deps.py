@@ -1,4 +1,4 @@
-﻿# ─── Core Dependencies & RBAC ────────────────────────────────
+# ─── Core Dependencies & RBAC ────────────────────────────────
 # Semua dependency injection dan RBAC terpusat di sini.
 # Setiap endpoint modul menggunakan Depends() dari file ini.
 #

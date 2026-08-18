@@ -1,6 +1,8 @@
 ﻿import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
 import './ChecklistPage.css';
 
 /* â”€â”€â”€ Definisi item checklist per jenis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
@@ -91,7 +93,8 @@ export default function ChecklistPage() {
     const now = new Date();
     return now.toTimeString().split(' ')[0];
   });
-  const [inspektor, setInspektor] = useState(() => sessionStorage.getItem('userName') || 'Inspektor');
+  const { user } = useContext(AuthContext);
+  const [inspektor, setInspektor] = useState(() => user?.nama_lengkap || 'Inspektor');
 
   // Waktu dan tanggal berjalan otomatis secara real-time
   useEffect(() => {
@@ -108,7 +111,7 @@ export default function ChecklistPage() {
   useEffect(() => {
     fetch('/api/lokasi')
       .then((r) => r.ok ? r.json() : null)
-      .then((j) => { if (j?.data) setLokasiList(j.data); })
+      .then((j) => { if (Array.isArray(j)) setLokasiList(j); else if (j?.data) setLokasiList(j.data); })
       .catch(() => { });
   }, []);
 
@@ -298,7 +301,7 @@ export default function ChecklistPage() {
               Inspeksi Lain
             </button>
             <button className="cl-btn-primary" style={{ background: config.accent }}
-              onClick={() => navigate('/menu')}>
+              onClick={() => navigate('/inspeksi')}>
               Kembali ke Menu
             </button>
           </div>

@@ -1,4 +1,4 @@
-﻿from typing import List, Optional
+from typing import List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -31,6 +31,9 @@ class MaintenanceRepository(BaseRepository[InsMaintenance]):
             .where(InsMaintenance.inspeksi_id == inspeksi_id)
         )
         return list(result.scalars().all())
+
+    async def get_all_maintenance(self, skip: int = 0, limit: int = 50) -> List[InsMaintenance]:
+        return await self.get_all_with_relations(skip=skip, limit=limit)
 
     async def get_all_with_relations(self, skip: int = 0, limit: int = 50) -> List[InsMaintenance]:
         result = await self.db.execute(

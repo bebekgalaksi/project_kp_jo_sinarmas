@@ -1,4 +1,4 @@
-﻿from fastapi import Depends
+from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.session import get_db
 from app.modules.inspeksi.services.inspeksi_service import InspeksiService
