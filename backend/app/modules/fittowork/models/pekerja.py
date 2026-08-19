@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, func
+from sqlalchemy import Column, Integer, Float, Boolean, String, ForeignKey, DateTime, func
 from sqlalchemy.orm import relationship
 from app.database.base import Base
 
@@ -27,14 +27,14 @@ class FtwKesehatan(Base):
     pekerja_id        = Column(Integer, ForeignKey("ftw_pekerja.pekerja_id"), nullable=False)
     tekanan_darah     = Column(String(20), nullable=True)
     romberg_test      = Column(String(50), nullable=True)
-    suhu              = Column(Integer, nullable=True)
+    suhu              = Column(Float, nullable=True)
     nadi              = Column(Integer, nullable=True)
     spo2              = Column(Integer, nullable=True)
     penyakit_sekarang = Column(String(500), nullable=True)
     riwayat_penyakit  = Column(String(500), nullable=True)
     status_kondisi    = Column(String(50), nullable=True)
     petugas_medis     = Column(String(150), nullable=True)
-    status_dilengkapi = Column(Integer, nullable=False, default=False)
+    status_dilengkapi = Column(Boolean, nullable=False, default=False)
     submitted_at      = Column(DateTime(timezone=True), server_default=func.now())
 
     pekerja = relationship("FtwPekerja", back_populates="kesehatans")

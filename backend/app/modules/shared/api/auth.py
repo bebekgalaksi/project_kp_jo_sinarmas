@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.session import get_db
 from app.core.deps import get_current_user, require_superadmin
 from app.modules.shared.models.user import User
-from app.modules.shared.schemas.user import LoginRequest, TokenResponse, UserResponse, ChangePasswordRequest
+from app.modules.shared.schemas.user import LoginRequest, TokenResponse, UserResponse, ChangePasswordRequest, ProfileUpdateRequest
 from app.modules.shared.services.auth_user_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["1. Autentikasi"])
@@ -58,3 +58,18 @@ async def change_password(
     from app.modules.shared.services.auth_user_service import UserService
     svc = UserService(db)
     return await svc.change_password(current_user.user_id, req.new_password)
+
+@router.put(
+    "/profile",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Update profil sendiri (Nama, Email, Password)"
+)
+async def update_profile(
+    req: ProfileUpdateRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    db: AsyncSession = Depends(get_db)
+) -> UserResponse:
+    """Endpoint untuk mengubah nama lengkap, email, dan password sendiri."""
+    return await auth_service.update_profile(current_user, req, db)

@@ -1,6 +1,22 @@
-from pydantic import BaseModel, EmailStr, ConfigDict
-from typing import Optional, List
-from datetime import datetime
+from pydantic import BaseModel, EmailStr, ConfigDict, model_validator
+from typing import Optional, List, Any
+
+ROLE_ALIAS_MAP = {
+    "master": "superadmin",
+    "superadmin": "superadmin",
+    "Supervisor": "ins_supervisor",
+    "ins_supervisor": "ins_supervisor",
+    "Inspektor": "ins_inspektor",
+    "ins_inspektor": "ins_inspektor",
+    "User": "ins_user",
+    "ins_user": "ins_user",
+    "petugas_medis": "ftw_petugas_medis",
+    "ftw_petugas_medis": "ftw_petugas_medis",
+    "ehfs": "ftw_ehfs",
+    "ftw_ehfs": "ftw_ehfs",
+    "safety": "ftw_safety",
+    "ftw_safety": "ftw_safety",
+}
 
 # ── Role Schemas ──
 class RoleResponse(BaseModel):
@@ -17,14 +33,40 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str
-    roles: List[str]  # list role_name, mis: ["ftw_petugas_medis"] atau ["ins_inspektor", "ftw_safety"]
+    roles: Optional[List[str]] = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def normalize_roles(cls, values: Any) -> Any:
+        if isinstance(values, dict):
+            roles = values.get('roles')
+            role = values.get('role')
+            if not roles and role:
+                mapped = ROLE_ALIAS_MAP.get(role, role)
+                values['roles'] = [mapped]
+            elif roles and isinstance(roles, list):
+                values['roles'] = [ROLE_ALIAS_MAP.get(r, r) for r in roles]
+        return values
 
 class UserUpdate(BaseModel):
     nama_lengkap: Optional[str] = None
     email: Optional[EmailStr] = None
     password: Optional[str] = None
     is_active: Optional[bool] = None
-    roles: Optional[List[str]] = None  # jika diisi, ganti semua role user
+    roles: Optional[List[str]] = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def normalize_roles(cls, values: Any) -> Any:
+        if isinstance(values, dict):
+            roles = values.get('roles')
+            role = values.get('role')
+            if not roles and role:
+                mapped = ROLE_ALIAS_MAP.get(role, role)
+                values['roles'] = [mapped]
+            elif roles and isinstance(roles, list):
+                values['roles'] = [ROLE_ALIAS_MAP.get(r, r) for r in roles]
+        return values
 
 class UserResponse(BaseModel):
     user_id: int
@@ -54,3 +96,8 @@ class TokenResponse(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     new_password: str
+
+class ProfileUpdateRequest(BaseModel):
+    nama_lengkap: Optional[str] = None
+    email: Optional[EmailStr] = None
+    password: Optional[str] = None

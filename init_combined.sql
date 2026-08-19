@@ -364,16 +364,44 @@ ON CONFLICT (role_name) DO NOTHING;
 --     Password "RESET_REQUIRED" adalah placeholder.
 --     Backend harus memaksa ganti password pada first login.
 -- ---------------------------------------------------------------------------
-INSERT INTO users (nama_lengkap, email, password) VALUES
-    ('master', 'master@example.com', 'RESET_REQUIRED')
+INSERT INTO users (user_id, nama_lengkap, email, password) VALUES
+    (1,  'master',      'master@example.com',     'kucing'),
+    (10, 'PPKK',        'ppkk@example.com',       '111'),
+    (11, 'EHFS',        'ehfs@example.com',       'ehfs'),
+    (13, 'inspektor 1', 'inspektor1@example.com', '222'),
+    (14, 'inspektor 2', 'inspektor2@example.com', '333'),
+    (15, 'user 1',      'user1@example.com',      '444'),
+    (16, 'user 2',      'user2@example.com',      '555')
 ON CONFLICT (nama_lengkap) DO NOTHING;
 
+SELECT setval(pg_get_serial_sequence('users', 'user_id'), COALESCE(MAX(user_id), 1) + 1, false) FROM users;
+
 INSERT INTO user_roles (user_id, role_id)
-SELECT u.user_id, r.role_id
-FROM users u
-CROSS JOIN roles r
-WHERE u.nama_lengkap = 'master'
-  AND r.role_name    = 'superadmin'
+SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.nama_lengkap = 'master' AND r.role_name = 'superadmin'
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.nama_lengkap = 'PPKK' AND r.role_name = 'ftw_petugas_medis'
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.nama_lengkap = 'EHFS' AND r.role_name IN ('ftw_ehfs', 'ins_supervisor')
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.nama_lengkap = 'inspektor 1' AND r.role_name = 'ins_inspektor'
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.nama_lengkap = 'inspektor 2' AND r.role_name = 'ins_inspektor'
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.nama_lengkap = 'user 1' AND r.role_name = 'ins_user'
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.user_id, r.role_id FROM users u, roles r WHERE u.nama_lengkap = 'user 2' AND r.role_name = 'ins_user'
 ON CONFLICT (user_id, role_id) DO NOTHING;
 
 

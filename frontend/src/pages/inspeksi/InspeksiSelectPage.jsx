@@ -1,4 +1,4 @@
-﻿import { customFetch as fetch } from '../../api/fetchWrapper';
+import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useNavigate } from 'react-router-dom';
 import './InspeksiSelectPage.css';
 

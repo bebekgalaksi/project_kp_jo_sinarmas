@@ -1,6 +1,7 @@
-﻿import { customFetch as fetch } from '../../api/fetchWrapper';
-import { useState, useEffect, useMemo } from 'react';
+import { customFetch as fetch } from '../../api/fetchWrapper';
+import { useState, useEffect, useMemo, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
 import './KelolaPenggunaPage.css';
 
 function getInitials(name) {
@@ -194,14 +195,15 @@ function UserModal({ mode, initialData, onSave, onClose }) {
 
 export default function KelolaPenggunaPage() {
   const navigate  = useNavigate();
-  const userRole  = (sessionStorage.getItem('userRole') || '').toLowerCase();
+  const { user } = useContext(AuthContext);
+  const isSuperadmin = user?.roles?.includes('superadmin') || (sessionStorage.getItem('userRole') || '').toLowerCase() === 'master';
 
-  // Guard: hanya role master
+  // Guard: hanya superadmin
   useEffect(() => {
-    if (userRole !== 'master') {
+    if (!isSuperadmin) {
       navigate('/select-module', { replace: true });
     }
-  }, [userRole, navigate]);
+  }, [isSuperadmin, navigate]);
 
   const [users, setUsers]               = useState([]);
   const [loading, setLoading]           = useState(true);
@@ -242,8 +244,8 @@ export default function KelolaPenggunaPage() {
   }, [users, search]);
 
   const totalUsers      = users.length;
-  const totalMaster     = users.filter(u => u.role === 'master').length;
-  const totalSupervisor = users.filter(u => u.role === 'Supervisor').length;
+  const totalMaster     = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin')).length;
+  const totalSupervisor = users.filter(u => u.role === 'Supervisor' || u.roles?.includes('ins_supervisor')).length;
 
   const handleSave = async (formData) => {
     if (modal.mode === 'add') {
@@ -260,7 +262,7 @@ export default function KelolaPenggunaPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || 'Gagal menambah user.');
     } else {
-      const res  = await fetch(`/api/users/${formData.user_id}`, {
+      const res  = await fetch(`/api/admin/users/${formData.user_id}`, {
         method:  'PUT',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({
@@ -281,7 +283,7 @@ export default function KelolaPenggunaPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const res  = await fetch(`/api/users/${deleteTarget.user_id}`, { method: 'DELETE' });
+      const res  = await fetch(`/api/admin/users/${deleteTarget.user_id}`, { method: 'DELETE' });
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || 'Gagal menghapus user.');
       setDeleteTarget(null);
@@ -294,7 +296,7 @@ export default function KelolaPenggunaPage() {
     }
   };
 
-  if (userRole !== 'master') return null;
+  if (!isSuperadmin) return null;
 
   return (
     <div className="kp-root">

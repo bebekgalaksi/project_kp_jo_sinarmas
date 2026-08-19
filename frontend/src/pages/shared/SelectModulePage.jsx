@@ -1,71 +1,97 @@
-﻿import React, { useContext } from 'react';
+import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Activity, LogOut, Users } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import './SelectModulePage.css';
 
+const ALL_MODULES = [
+  {
+    id: 'fittowork',
+    title: 'FIT TO WORK',
+    image: '/ppkklogo.png',
+    path: '/fittowork',
+    modules: ['fittowork'],
+  },
+  {
+    id: 'inspeksi',
+    title: 'INSPEKSI',
+    image: '/istockphoto-1256489977-612x612.jpg',
+    path: '/inspeksi',
+    modules: ['inspeksi'],
+  },
+  {
+    id: 'akun',
+    title: 'PROFIL AKUN',
+    image: '/pekerja-img.png',
+    path: '/akun',
+    modules: ['fittowork', 'inspeksi'], // accessible to everyone since they will have at least one of these
+  },
+];
+
 const SelectModulePage = () => {
-    const navigate = useNavigate();
-    const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const { user, logout } = useContext(AuthContext);
 
-    const handleLogout = () => {
-        logout();
-        navigate('/login');
-    };
+  const userName = user?.nama_lengkap || 'Pengguna';
+  const roles = user?.roles || [];
+  const userModules = user?.modules || [];
+  const isSuperadmin = roles.includes('superadmin');
 
-    return (
-        <div className="select-module-root">
-            <header className="select-module-header">
-                <div className="select-module-brand">SINARMAS</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 500 }}>
-                        Hi, {user?.nama_lengkap}
-                    </span>
-                    <button 
-                        onClick={handleLogout}
-                        style={{
-                            background: 'none', border: '1.5px solid #e2e8f0', borderRadius: '6px',
-                            padding: '0.4rem 0.8rem', fontSize: '0.75rem', fontWeight: 600,
-                            color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem'
-                        }}
-                    >
-                        <LogOut size={14} /> Keluar
-                    </button>
-                </div>
-            </header>
+  const visibleModules = isSuperadmin
+    ? ALL_MODULES
+    : ALL_MODULES.filter((m) => m.modules.some((mod) => userModules.includes(mod)));
 
-            <main className="select-module-main">
-                <h1 className="select-module-title">Pilih Modul Aplikasi</h1>
-                <div className="select-module-grid">
-                    <div className="select-module-card" onClick={() => navigate('/fittowork')}>
-                        <div className="select-module-icon">
-                            <Activity />
-                        </div>
-                        <h2>Modul Fit to Work</h2>
-                        <p>Kelola data pekerja, vendor, dan pemeriksaan kesehatan kelayakan kerja.</p>
-                    </div>
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
-                    <div className="select-module-card" onClick={() => navigate('/inspeksi')}>
-                        <div className="select-module-icon">
-                            <ShieldCheck />
-                        </div>
-                        <h2>Modul Inspeksi</h2>
-                        <p>Kelola lokasi, checklist alat keselamatan, temuan, dan tindakan perbaikan (maintenance).</p>
-                    </div>
-
-                    {user?.roles?.includes('superadmin') && (
-                        <div className="select-module-card" onClick={() => navigate('/admin/users')}>
-                            <div className="select-module-icon">
-                                <Users />
-                            </div>
-                            <h2>Kelola Pengguna</h2>
-                            <p>Manajemen hak akses, akun petugas, dan reset password (Superadmin).</p>
-                        </div>
-                    )}
-                </div>
-            </main>
+  return (
+    <div className="select-module-root">
+      {/* ── Header ── */}
+      <header className="select-module-header">
+        <span className="select-module-brand">SINARMAS</span>
+        <div className="select-module-header-right">
+          <span className="select-module-user">{userName}</span>
+          <button id="sign-out-btn" className="select-module-signout-btn" onClick={handleLogout}>
+            SIGN OUT
+          </button>
         </div>
-    );
+      </header>
+
+      {/* ── Main ── */}
+      <main className="select-module-main">
+        <div className="select-module-intro">
+          <h1 className="select-module-title">Pilih Modul</h1>
+        </div>
+
+        <div className="select-module-grid">
+          {visibleModules.map((item, idx) => (
+            <button
+              key={item.id}
+              id={`module-card-${item.id}`}
+              className="select-module-card"
+              style={{ animationDelay: `${idx * 0.1}s` }}
+              onClick={() => navigate(item.path)}
+            >
+              <div className="select-module-card-image-wrap">
+                <img src={item.image} alt={item.title} className="select-module-card-img" />
+              </div>
+              <div className="select-module-card-body">
+                <h2 className="select-module-card-title">{item.title}</h2>
+              </div>
+              <div className="select-module-card-arrow">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
+                  strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </div>
+            </button>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
 };
 
 export default SelectModulePage;

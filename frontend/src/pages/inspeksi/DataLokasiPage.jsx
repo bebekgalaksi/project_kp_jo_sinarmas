@@ -1,4 +1,4 @@
-﻿import { customFetch as fetch } from '../../api/fetchWrapper';
+import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
@@ -111,7 +111,7 @@ export default function DataLokasiPage() {
   const userRole = (sessionStorage.getItem('userRole') || 'Inspector').toLowerCase();
 
   useEffect(() => {
-    if (!(userRole.includes('supervisor') || userRole.includes('inspector') || userRole.includes('inspektor'))) {
+    if (!(userRole.includes('supervisor') || userRole.includes('inspector') || userRole.includes('inspektor') || userRole.includes('master') || userRole.includes('admin'))) {
       navigate('/inspeksi', { replace: true });
     }
   }, [userRole, navigate]);

@@ -1,1 +1,0 @@
-# fit_to_work_sinarmas

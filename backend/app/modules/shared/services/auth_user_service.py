@@ -2,7 +2,7 @@ from typing import List
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.shared.repositories.user_repo import UserRepository
 from app.modules.shared.models.user import User
-from app.modules.shared.schemas.user import UserResponse, UserCreate, UserUpdate, LoginRequest, TokenResponse
+from app.modules.shared.schemas.user import UserResponse, UserCreate, UserUpdate, LoginRequest, TokenResponse, ProfileUpdateRequest
 from app.core.security import create_access_token, verify_password_plaintext
 from app.core.exceptions import UnauthorizedError, ConflictError, NotFoundError, ForbiddenError
 
@@ -45,6 +45,26 @@ class AuthService:
 
     async def get_me(self, user: User) -> UserResponse:
         return _build_user_response(user)
+
+    async def update_profile(self, user: User, req: ProfileUpdateRequest, db: AsyncSession) -> UserResponse:
+        # Check duplicate if changing nama_lengkap
+        if req.nama_lengkap and req.nama_lengkap != user.nama_lengkap:
+            existing = await self.user_repo.get_by_nama_lengkap(req.nama_lengkap)
+            if existing:
+                raise ConflictError(f"Nama lengkap '{req.nama_lengkap}' sudah digunakan.")
+            user.nama_lengkap = req.nama_lengkap
+            
+        if req.email is not None:
+            user.email = req.email
+            
+        if req.password and req.password.strip():
+            user.password = req.password
+
+        await db.commit()
+        await db.refresh(user)
+        # Reload with relationships
+        user_reloaded = await self.user_repo.get_by_id(user.user_id)
+        return _build_user_response(user_reloaded)
 
 
 class UserService:

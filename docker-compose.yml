@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:17-alpine
@@ -12,7 +10,39 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      #- ./init_combined.sql:/docker-entrypoint-initdb.d/init_combined.sql
+      - ./init_combined.sql:/docker-entrypoint-initdb.d/01_init_combined.sql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sinarmas_integrated"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sinarmas_backend
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://postgres:password@db:5432/sinarmas_integrated"
+      SYNC_DATABASE_URL: "postgresql://postgres:password@db:5432/sinarmas_integrated"
+      SECRET_KEY: "sinarmas_super_secret_jwt_key_2026_integrated"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: sinarmas_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
     restart: unless-stopped
 
 volumes:

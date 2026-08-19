@@ -75,3 +75,7 @@ dmypy.json
 
 # Session files
 session*.md
+
+# User Uploads
+backend/inspeksi_temuan/*
+!backend/inspeksi_temuan/.gitkeep

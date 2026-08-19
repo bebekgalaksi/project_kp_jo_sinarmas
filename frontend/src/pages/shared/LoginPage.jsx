@@ -1,40 +1,29 @@
-﻿import React, { useState, useContext } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import React, { useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import './LoginPage.css';
 
 const LoginPage = () => {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [username, setUsername] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [error, setError] = React.useState('');
 
   const navigate = useNavigate();
-  const location = useLocation();
   const { login } = useContext(AuthContext);
-  
-  const from = location.state?.from?.pathname;
 
-  const handleLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!username || !password) {
-      setError('Mohon isi username dan password');
-      return;
-    }
-    
-    setIsLoading(true);
     setError('');
 
+    if (!username.trim() || !password.trim()) {
+      setError('Nama lengkap dan password wajib diisi.');
+      return;
+    }
+
+    setIsLoading(true);
     try {
-      const userData = await login(username, password);
-      
-      // Navigate based on their allowed modules or previous location
-      if (from && from !== '/' && from !== '/login') {
-        navigate(from, { replace: true });
-        return;
-      }
+      const userData = await login(username.trim(), password);
 
       if (userData.roles.includes('superadmin')) {
         navigate('/select-module', { replace: true });
@@ -47,9 +36,9 @@ const LoginPage = () => {
       }
     } catch (err) {
       if (err.response?.status === 401 || err.response?.status === 404) {
-        setError('Username atau password tidak valid');
+        setError('Nama lengkap atau password tidak valid.');
       } else {
-        setError('Gagal terhubung ke server');
+        setError('Gagal terhubung ke server.');
       }
     } finally {
       setIsLoading(false);
@@ -59,59 +48,59 @@ const LoginPage = () => {
   return (
     <div className="login-root">
       <div className="login-container">
-        <div className="login-logo">
-          <div style={{fontSize: "2rem", fontWeight: "bold", color: "#f97316"}}>SMART</div>
-        </div>
-        <div className="login-brand">
-          <h1 className="brand-title">Inspeksi &amp; Fit to Work</h1>
-          <p className="brand-subtitle">Masukkan kredensial Anda untuk melanjutkan</p>
-        </div>
+        <p className="brand-label">SINARMAS</p>
+        <h1 className="brand-title">EHS Portal</h1>
+        <p className="brand-subtitle">Masuk untuk membuka sesi Inspeksi &amp; Fit to Work.</p>
 
-        {error && <div className="login-error" role="alert">{error}</div>}
-
-        <form className="login-form" onSubmit={handleLogin}>
+        <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="field-group">
-            <label className="field-label">Username</label>
-            <input 
-              className="field-input"
-              type="text" 
-              placeholder="nama_lengkap / username"
+            <label htmlFor="login-username" className="field-label">NAMA LENGKAP</label>
+            <input
+              id="login-username"
+              type="text"
+              className={`field-input${error ? ' input-error' : ''}`}
+              placeholder="Masukkan nama lengkap"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
+              onChange={(e) => { setUsername(e.target.value); setError(''); }}
+              autoComplete="username"
+              disabled={isLoading}
             />
           </div>
 
           <div className="field-group">
-            <label className="field-label">Password</label>
-            <div className="password-input-wrap">
-              <input 
-                className="field-input"
-                type={showPassword ? "text" : "password"} 
-                placeholder="********"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              {/* <button 
-                type="button" 
-                className="btn-toggle-password"
-                onClick={() => setShowPassword(!showPassword)}
-                tabIndex="-1"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button> */}
-            </div>
+            <label htmlFor="login-password" className="field-label">PASSWORD</label>
+            <input
+              id="login-password"
+              type="password"
+              className={`field-input${error ? ' input-error' : ''}`}
+              placeholder="••••••"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setError(''); }}
+              autoComplete="current-password"
+              disabled={isLoading}
+            />
           </div>
 
-          <button type="submit" className="enter-btn" disabled={isLoading}>
-            {isLoading ? (
-              <span className="enter-btn-text">
-                <Loader2 size={18} className="spin" /> Memproses...
-              </span>
-            ) : (
-              <span className="enter-btn-text">Masuk</span>
-            )}
+          {error && (
+            <div className="login-error" role="alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="round" strokeLinejoin="round" className="login-error-icon">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{error}</span>
+            </div>
+          )}
+
+          <button
+            id="enter-btn"
+            type="submit"
+            className={`enter-btn${isLoading ? ' loading' : ''}`}
+            disabled={isLoading}
+          >
+            <span className="enter-btn-text">{isLoading ? 'MASUK…' : 'MASUK'}</span>
+            {isLoading && <span className="enter-btn-shimmer" />}
           </button>
         </form>
       </div>
@@ -120,4 +109,3 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
-

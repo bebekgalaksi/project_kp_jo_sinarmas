@@ -13,7 +13,7 @@
 /* ─── Card ──────────────────────────────────────────── */
 .login-container {
   width: 100%;
-  max-width: 500px;
+  max-width: 420px;
   background: #ffffff;
   border: 1px solid #e8edf3;
   border-radius: 16px;
@@ -27,7 +27,6 @@
     opacity: 0;
     transform: translateY(16px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -198,32 +197,8 @@
 }
 
 @keyframes shimmer {
-  from {
-    transform: translateX(-100%);
-  }
-
-  to {
-    transform: translateX(100%);
-  }
-}
-
-/* ─── Footer ─────────────────────────────────────────── */
-.login-footer {
-  margin-top: 1.4rem;
-  font-size: 0.8rem;
-  color: #94a3b8;
-  text-align: center;
-}
-
-.login-link {
-  color: #f97316;
-  text-decoration: none;
-  font-weight: 500;
-  transition: opacity 0.2s;
-}
-
-.login-link:hover {
-  opacity: 0.75;
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
 }
 
 /* ─── Mobile Overrides ──────────────────────────────── */

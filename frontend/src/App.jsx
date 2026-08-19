@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import LoginPage from './pages/shared/LoginPage';
 import SelectModulePage from './pages/shared/SelectModulePage';
 import KelolaPenggunaPage from './pages/shared/KelolaPenggunaPage';
+import AkunPage from './pages/shared/AkunPage';
 
 // Fit To Work Pages
 import FTWHomePage from './pages/fittowork/HomePage';
@@ -46,6 +47,7 @@ const App = () => {
           {/* Shared Protected Routes (Superadmin or general) */}
           <Route element={<ProtectedRoute requiredModule={null} />}>
             <Route path="/select-module" element={<SelectModulePage />} />
+            <Route path="/akun" element={<AkunPage />} />
             {/* We map /admin/users to KelolaPengguna, but Superadmin accesses it. */}
             <Route path="/admin/users" element={<KelolaPenggunaPage />} />
           </Route>

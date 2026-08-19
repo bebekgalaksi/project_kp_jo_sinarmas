@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
-
 /* ─── Root ─────────────────────────────────────────── */
 .menu-root {
   min-height: 100vh;
@@ -30,13 +28,32 @@
 .menu-header-right {
   display: flex;
   align-items: center;
-  gap: 1.2rem;
+  gap: 0.75rem;
 }
 
-.menu-user-email {
+.menu-user-name {
   font-size: 0.82rem;
   color: #64748b;
   font-weight: 500;
+}
+
+.menu-switch-btn {
+  background: none;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 6px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.menu-switch-btn:hover {
+  border-color: #f97316;
+  color: #f97316;
 }
 
 .menu-signout-btn {
@@ -80,11 +97,6 @@
   margin-bottom: 0.3rem;
 }
 
-.menu-subtitle {
-  font-size: 0.88rem;
-  color: #64748b;
-}
-
 /* ─── Grid ──────────────────────────────────────────── */
 .menu-grid {
   display: grid;
@@ -103,7 +115,7 @@
     grid-template-columns: 1fr;
   }
   .menu-header {
-    padding: 1rem 1rem;
+    padding: 1rem;
   }
   .menu-main {
     padding: 1.5rem 1rem;
@@ -131,10 +143,6 @@
   border-color: #f97316;
   transform: translateY(-3px);
   box-shadow: 0 8px 24px rgba(249, 115, 22, 0.12);
-}
-
-.menu-card:hover .menu-card-icon {
-  color: #f97316;
 }
 
 .menu-card:hover .menu-card-title {
@@ -178,16 +186,6 @@
   transform: scale(1.08);
 }
 
-/* ─── Card Number ───────────────────────────────────── */
-.menu-card-number {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #f1f5f9;
-  line-height: 1;
-  margin: 0.4rem 0 0.6rem;
-  user-select: none;
-}
-
 /* ─── Card Body ─────────────────────────────────────── */
 .menu-card-body {
   width: 100%;
@@ -199,13 +197,7 @@
   color: #1e293b;
   margin-bottom: 0.25rem;
   transition: color 0.2s;
-}
-
-.menu-card-subtitle {
-  font-size: 0.65rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  color: #94a3b8;
+  text-transform: uppercase;
 }
 
 /* ─── Card Arrow ─────────────────────────────────────── */
@@ -232,7 +224,6 @@
     opacity: 0;
     transform: translateY(12px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
