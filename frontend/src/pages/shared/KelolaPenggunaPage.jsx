@@ -17,7 +17,7 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
       <div className="kp-modal kp-modal-sm" onClick={(e) => e.stopPropagation()}>
         <div className="kp-modal-header">
           <h3 className="kp-modal-title kp-modal-title-danger">Hapus User</h3>
-          <button className="kp-modal-close" onClick={onClose} aria-label="Tutup">âœ•</button>
+          <button className="kp-modal-close" onClick={onClose} aria-label="Tutup">x</button>
         </div>
         <div className="kp-modal-body">
           <div className="kp-delete-warning">
@@ -42,7 +42,7 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
             onClick={onConfirm}
             disabled={deleting}
           >
-            {deleting ? 'Menghapusâ€¦' : 'Ya, Hapus'}
+            {deleting ? 'Menghapus...' : 'Ya, Hapus'}
           </button>
         </div>
       </div>
@@ -50,7 +50,7 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
   );
 }
 
-/* â”€â”€â”€ Modal Tambah / Edit User â”€â”€â”€ */
+/* --- Modal Tambah / Edit User --- */
 function UserModal({ mode, initialData, onSave, onClose }) {
   const [namaLengkap, setNamaLengkap] = useState(initialData?.nama_lengkap || '');
   const [email, setEmail]             = useState(initialData?.email || '');
@@ -95,7 +95,7 @@ function UserModal({ mode, initialData, onSave, onClose }) {
           <h3 className="kp-modal-title">
             {isEdit ? 'Edit Data User' : 'Tambah User Baru'}
           </h3>
-          <button className="kp-modal-close" onClick={onClose} aria-label="Tutup">âœ•</button>
+          <button className="kp-modal-close" onClick={onClose} aria-label="Tutup">x</button>
         </div>
 
         <div className="kp-modal-body">
@@ -158,7 +158,7 @@ function UserModal({ mode, initialData, onSave, onClose }) {
             )}
           </div>
 
-          {/* Role â€” tampil di add MAUPUN edit */}
+          {/* Role - tampil di add MAUPUN edit */}
           <div className="kp-field">
             <label className="kp-label">ROLE <span className="kp-required">*</span></label>
             <select
@@ -185,7 +185,7 @@ function UserModal({ mode, initialData, onSave, onClose }) {
             onClick={handleSave}
             disabled={saving}
           >
-            {saving ? 'Menyimpanâ€¦' : isEdit ? 'Simpan Perubahan' : 'Tambah User'}
+            {saving ? 'Menyimpan...' : isEdit ? 'Simpan Perubahan' : 'Tambah User'}
           </button>
         </div>
       </div>
@@ -213,7 +213,7 @@ export default function KelolaPenggunaPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);       // user to delete
   const [deleting, setDeleting]         = useState(false);
 
-  /* â”€â”€ Fetch â”€â”€ */
+  /* -- Fetch -- */
   const fetchUsers = async () => {
     setLoading(true);
     setFetchError('');
@@ -322,7 +322,7 @@ export default function KelolaPenggunaPage() {
         </span>
       </header>
 
-      {/* â”€â”€ Main â”€â”€ */}
+      {/* -- Main -- */}
       <main className="kp-main">
 
         {/* Toolbar */}
@@ -340,7 +340,7 @@ export default function KelolaPenggunaPage() {
                 id="kp-search-input"
                 type="text"
                 className="kp-search"
-                placeholder="Cari nama, email, roleâ€¦"
+                placeholder="Cari nama, email, role..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -419,7 +419,7 @@ export default function KelolaPenggunaPage() {
             {loading ? (
               <div className="kp-loading">
                 <div className="kp-spinner" />
-                Memuat data penggunaâ€¦
+                Memuat data pengguna...
               </div>
             ) : filtered.length === 0 ? (
               <div className="kp-empty">
@@ -456,7 +456,7 @@ export default function KelolaPenggunaPage() {
                           <span className="kp-name-text">{user.nama_lengkap}</span>
                         </div>
                       </td>
-                      <td style={{ color: '#64748b' }}>{user.email || 'â€”'}</td>
+                      <td style={{ color: '#64748b' }}>{user.email || '-'}</td>
                       <td>
                         <span className={`kp-role-pill ${user.role || 'User'}`}>
                           {user.role || 'User'}

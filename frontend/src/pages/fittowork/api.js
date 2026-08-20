@@ -1,9 +1,9 @@
-﻿/**
- * api.js â€” Lapisan terpusat untuk komunikasi dengan FastAPI backend
- * Semua request melalui proxy Vite â†’ http://localhost:9210
+/**
+ * api.js - Lapisan terpusat untuk komunikasi dengan FastAPI backend
+ * Semua request melalui proxy Vite -> http://localhost:9210
  */
 
-// â”€â”€ Token helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Token helpers -------------------------------------------â”€
 export const getToken = () => localStorage.getItem('token');
 export const getUser  = () => JSON.parse(localStorage.getItem('user') || 'null');
 export const getRole  = () => localStorage.getItem('role');
@@ -22,7 +22,7 @@ export function clearSession() {
   localStorage.removeItem('userName');
 }
 
-// â”€â”€ Base fetch dengan Authorization header otomatis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- Base fetch dengan Authorization header otomatis -----------
 async function apiFetch(path, options = {}) {
   const token = getToken();
   const headers = {
@@ -42,7 +42,7 @@ async function apiFetch(path, options = {}) {
   return res;
 }
 
-// â”€â”€ AUTH â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- AUTH ----------------------------------------------------
 export async function login(namaLengkap, password) {
   const res = await fetch('/api/auth/login', {
     method: 'POST',
@@ -60,13 +60,13 @@ export async function getMe() {
   return res.json();
 }
 
-// â”€â”€ LOOKUP / DATA MASTER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- LOOKUP / DATA MASTER ------------------------------------
 export async function getAsal()      { return (await apiFetch('/api/fittowork/lookup/asal')).json(); }
 export async function getKaryawan()  { return (await apiFetch('/api/fittowork/lookup/karyawan')).json(); }
 export async function getVendor()    { return (await apiFetch('/api/fittowork/lookup/vendor')).json(); }
 export async function getPekerjaan() { return (await apiFetch('/api/fittowork/lookup/pekerjaan')).json(); }
 
-// â”€â”€ PEKERJA â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- PEKERJA -------------------------------------------------
 export async function listPekerja(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null))
@@ -107,7 +107,7 @@ export async function deletePekerja(id) {
   if (!res.ok) throw new Error('Gagal menghapus pekerja.');
 }
 
-// â”€â”€ KESEHATAN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// --- KESEHATAN -----------------------------------------------
 export async function listKesehatan() {
   const res = await apiFetch('/api/fittowork/kesehatan');
   if (!res.ok) throw new Error('Gagal mengambil data kesehatan.');
