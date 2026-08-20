@@ -1,5 +1,8 @@
 import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useNavigate } from 'react-router-dom';
+import { useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import './InspeksiShared.css';
 import './InspeksiSelectPage.css';
 
 const JENIS_INSPEKSI = [
@@ -25,27 +28,35 @@ const JENIS_INSPEKSI = [
 
 export default function InspeksiSelectPage() {
   const navigate = useNavigate();
+  const { logout } = useContext(AuthContext);
 
   return (
-    <div className="isel-root">
-      {/* â”€â”€ Header â”€â”€ */}
-      <header className="isel-header">
-        <button className="isel-back-btn" onClick={() => navigate('/inspeksi')} id="back-to-menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
-            strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-          <span>Kembali</span>
-        </button>
-        <span className="isel-brand">SINARMAS</span>
+    <div className="ins-root">
+      {/* ── Header ── */}
+      <header className="ins-header">
+        <span className="ins-brand">SINARMAS</span>
+        <div className="ins-header-right">
+          {/* Note: In this page we don't have user object loaded from AuthContext explicitly, but it's okay, it's just a selection screen */}
+          <button className="ins-signout-btn" onClick={() => { logout(); navigate('/login'); }}>SIGN OUT</button>
+        </div>
       </header>
 
-      {/* â”€â”€ Main â”€â”€ */}
-      <main className="isel-main">
-        <div className="isel-intro">
-          <h1 className="isel-title">Pilih Jenis Inspeksi</h1>
+      {/* ── Main Content ── */}
+      <main className="ins-main">
+        {/* Page header */}
+        <div style={{ marginBottom: '1rem' }}>
+          <button className="ins-back-btn" onClick={() => navigate('/inspeksi')} type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+            Kembali
+          </button>
         </div>
+        <div className="ins-page-header">
+          <h1 className="ins-page-title">Pilih Jenis Inspeksi</h1>
+        </div>
+
 
         <div className="isel-grid">
           {JENIS_INSPEKSI.map((item, idx) => (

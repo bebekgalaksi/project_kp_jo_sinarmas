@@ -1,12 +1,13 @@
-﻿import { customFetch as fetch } from '../../api/fetchWrapper';
+import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
+import './InspeksiShared.css';
 import './ChecklistPage.css';
 
-/* â”€â”€â”€ Definisi item checklist per jenis â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-const CHECKLIST_DATA = {
+/* ─── Definisi item checklist per jenis ─────────────── */
+export const CHECKLIST_DATA = {
   'emergency-lamp': {
     label: 'Emergency Lamp',
     accent: '#e09a44',
@@ -80,7 +81,7 @@ export default function ChecklistPage() {
     return null;
   }
 
-  /* â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* ── State ─────────────────────────────────────────── */
   const [lokasi, setLokasi] = useState('');         // nama_lokasi (teks, untuk payload lama)
   const [lokasiId, setLokasiId] = useState('');     // lokasi_id (integer, untuk payload DB baru)
   const [lokasiList, setLokasiList] = useState([]); // daftar lokasi dari DB
@@ -93,7 +94,7 @@ export default function ChecklistPage() {
     const now = new Date();
     return now.toTimeString().split(' ')[0];
   });
-  const { user } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
   const [inspektor, setInspektor] = useState(() => user?.nama_lengkap || 'Inspektor');
 
   // Waktu dan tanggal berjalan otomatis secara real-time
@@ -131,7 +132,7 @@ export default function ChecklistPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  /* â”€â”€ Flat list semua item â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* ── Flat list semua item ───────────────────────────── */
   const allItems = config.items;
 
   const setStatus = (item, value) => {
@@ -169,12 +170,12 @@ export default function ChecklistPage() {
     });
   };
 
-  /* â”€â”€ Progress â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* ── Progress ───────────────────────────────────────── */
   const filledCount = allItems.filter((i) => statuses[i] != null).length;
   const yesCount = allItems.filter((i) => statuses[i] === STATUS.YES).length;
   const noCount = allItems.filter((i) => statuses[i] === STATUS.NO).length;
 
-  /* â”€â”€ Submit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* ── Submit ─────────────────────────────────────────── */
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!lokasi.trim()) {
@@ -194,15 +195,15 @@ export default function ChecklistPage() {
       const note = (itemNotes[item] || '').trim();
       const img = itemImages[item]?.file;
       if (!note && !img) {
-        alert(`Mohon lengkapi Catatan Temuan dan Unggah Bukti Gambar untuk item pemeriksaan yang bernilai Tidak/No:\n\nðŸ‘‰ "${item}"`);
+        alert(`Mohon lengkapi Catatan Temuan dan Unggah Bukti Gambar untuk item pemeriksaan yang bernilai Tidak/No:\n\n👉 "${item}"`);
         return;
       }
       if (!note) {
-        alert(`Mohon isi Catatan Temuan untuk item yang bernilai Tidak/No:\n\nðŸ‘‰ "${item}"`);
+        alert(`Mohon isi Catatan Temuan untuk item yang bernilai Tidak/No:\n\n👉 "${item}"`);
         return;
       }
       if (!img) {
-        alert(`Mohon unggah Bukti Gambar untuk temuan pada item yang bernilai Tidak/No:\n\nðŸ‘‰ "${item}"`);
+        alert(`Mohon unggah Bukti Gambar untuk temuan pada item yang bernilai Tidak/No:\n\n👉 "${item}"`);
         return;
       }
     }
@@ -276,10 +277,11 @@ export default function ChecklistPage() {
     setSubmitted(true);
   };
 
-  /* â”€â”€ Success Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* ── Success Screen ─────────────────────────────────── */
   if (submitted) {
     return (
-      <div className="cl-root">
+      <div className="ins-root">
+        <main className="ins-main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div className="cl-success">
           <div className="cl-success-icon" style={{ color: config.accent }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
@@ -293,8 +295,8 @@ export default function ChecklistPage() {
             Checklist <strong>{config.label}</strong> di <strong>{lokasi}</strong> berhasil disubmit.
           </p>
           <div className="cl-success-stats">
-            <span className="stat-ok">âœ“ {yesCount} Yes</span>
-            <span className="stat-notok">âœ— {noCount} No</span>
+            <span className="stat-ok">✓ {yesCount} Yes</span>
+            <span className="stat-notok">✗ {noCount} No</span>
           </div>
           <div className="cl-success-actions">
             <button className="cl-btn-secondary" onClick={() => navigate('/inspeksi')}>
@@ -306,31 +308,39 @@ export default function ChecklistPage() {
             </button>
           </div>
         </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="cl-root">
-      {/* â”€â”€ Header â”€â”€ */}
-      <header className="cl-header" style={{ '--accent': config.accent }}>
-        <button className="cl-back-btn" onClick={() => navigate('/inspeksi')} type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
-            strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-          <span>Kembali</span>
-        </button>
-        <div className="cl-header-center">
-          <span className="cl-header-label">CHECKLIST INSPEKSI</span>
-          <span className="cl-header-type" style={{ color: config.accent }}>{config.label}</span>
+    <div className="ins-root">
+      {/* ── Header ── */}
+      <header className="ins-header">
+        <span className="ins-brand">SINARMAS</span>
+        <div className="ins-header-right">
+          <span className="ins-user-name">{inspektor}</span>
+          <button className="ins-signout-btn" onClick={() => { logout(); navigate('/login'); }}>SIGN OUT</button>
         </div>
-        <span className="cl-brand">SINARMAS</span>
       </header>
 
+      {/* ── Main Content ── */}
+      <main className="ins-main" style={{ '--accent': config.accent }}>
+        {/* Page header */}
+        <div style={{ marginBottom: '1rem' }}>
+          <button className="ins-back-btn" onClick={() => navigate('/inspeksi')} type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+            Kembali
+          </button>
+        </div>
+        <div className="ins-page-header">
+          <h1 className="ins-page-title">Checklist Inspeksi <span style={{ color: config.accent }}>{config.label}</span></h1>
+        </div>
       <form className="cl-form" onSubmit={handleSubmit}>
-        {/* â”€â”€ Info Inspeksi â”€â”€ */}
+        {/* ── Info Inspeksi ── */}
         <section className="cl-section cl-info-section">
           <h2 className="cl-section-title">Informasi Inspeksi</h2>
           <div className="cl-info-grid">
@@ -350,8 +360,8 @@ export default function ChecklistPage() {
                 >
                   <option value="">
                     {filteredLokasiList.length > 0
-                      ? "â€” Pilih Lokasi â€”"
-                      : `â€” Tidak ada lokasi untuk kode ${config.locationPrefix || ''} â€”`}
+                      ? "— Pilih Lokasi —"
+                      : `— Tidak ada lokasi untuk kode ${config.locationPrefix || ''} —`}
                   </option>
                   {filteredLokasiList.map((l) => (
                     <option key={l.lokasi_id} value={l.lokasi_id}>
@@ -407,7 +417,7 @@ export default function ChecklistPage() {
           </div>
         </section>
 
-        {/* â”€â”€ Checklist Items â”€â”€ */}
+        {/* ── Checklist Items ── */}
         <section className="cl-section">
           <div className="cl-section-header" style={{ '--accent': config.accent }}>
             <div className="cl-section-dot" />
@@ -433,7 +443,7 @@ export default function ChecklistPage() {
                     </div>
                   </div>
 
-                  {/* Catatan & Bukti Gambar per-item â€” wajib diisi jika No */}
+                  {/* Catatan & Bukti Gambar per-item — wajib diisi jika No */}
                   {isNo && (
                     <div className="cl-item-temuan-container">
                       <div className="cl-item-note">
@@ -499,15 +509,15 @@ export default function ChecklistPage() {
           </div>
         </section>
 
-        {/* Catatan global dihapus â€” sudah per-item di atas */}
+        {/* Catatan global dihapus — sudah per-item di atas */}
 
 
-        {/* â”€â”€ Submit â”€â”€ */}
+        {/* ── Submit ── */}
         <div className="cl-submit-row">
           <div className="cl-summary">
-            <span className="sum-ok">âœ“ {yesCount} Yes</span>
-            <span className="sum-notok">âœ— {noCount} No</span>
-            <span className="sum-pending">â—Œ {allItems.length - filledCount} Belum diisi</span>
+            <span className="sum-ok">✓ {yesCount} Yes</span>
+            <span className="sum-notok">✗ {noCount} No</span>
+            <span className="sum-pending">◌ {allItems.length - filledCount} Belum diisi</span>
           </div>
           <button
             id="submit-checklist"
@@ -519,7 +529,7 @@ export default function ChecklistPage() {
             {isSubmitting ? (
               <>
                 <span className="cl-spinner" />
-                Menyimpanâ€¦
+                Menyimpan…
               </>
             ) : (
               <>
@@ -533,6 +543,7 @@ export default function ChecklistPage() {
           </button>
         </div>
       </form>
+      </main>
     </div>
   );
 }

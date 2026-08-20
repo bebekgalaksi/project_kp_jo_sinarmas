@@ -29,3 +29,47 @@ class InsMaintenance(Base):
     inspeksi = relationship("InsInspeksi", back_populates="maintenances")
     user     = relationship("User", back_populates="maintenances")
 
+    @property
+    def nama_lokasi(self):
+        if self.inspeksi and self.inspeksi.lokasi:
+            return self.inspeksi.lokasi.nama_lokasi
+        return None
+
+    @property
+    def lokasi_id(self):
+        if self.inspeksi and self.inspeksi.lokasi:
+            return self.inspeksi.lokasi.lokasi_id
+        return None
+
+    @property
+    def tanggal_inspeksi(self):
+        if self.inspeksi:
+            return self.inspeksi.tanggal
+        return None
+
+    @property
+    def jenis_inspeksi(self):
+        if self.inspeksi:
+            return getattr(self.inspeksi.jenis_inspeksi, "value", self.inspeksi.jenis_inspeksi)
+        return None
+
+    @property
+    def nama_teknisi(self):
+        if self.user:
+            return self.user.nama_lengkap
+        return None
+
+    @property
+    def temuan_list(self):
+        if self.inspeksi and getattr(self.inspeksi, "temuans", None):
+            return [
+                {
+                    "temuan_id": t.temuan_id,
+                    "variabel_inspeksi": t.variabel_inspeksi,
+                    "catatan": t.catatan,
+                    "bukti_gambar": f"/static/inspeksi_temuan/{t.bukti_gambar}" if t.bukti_gambar and not t.bukti_gambar.startswith("/static/") else t.bukti_gambar
+                }
+                for t in self.inspeksi.temuans
+            ]
+        return []
+

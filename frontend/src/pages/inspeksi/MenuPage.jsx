@@ -1,34 +1,35 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import './InspeksiShared.css';
 import './MenuPage.css';
 
 const ALL_MENUS = [
   {
     id: '01',
     title: 'CHECKLIST',
-    image: '/istockphoto-1256489977-612x612.jpg',
+    image: '/inspeksi_checklist.jpg',
     path: '/inspeksi/checklist-select',
     roles: ['ins_inspektor', 'ins_supervisor', 'superadmin'],
   },
   {
     id: '02',
     title: 'HASIL INSPEKSI',
-    image: '/26ba8fb4.Foto.060925.png',
+    image: '/inspeksi_hasilinspeksi.png',
     path: '/inspeksi/hasil',
     roles: ['ins_inspektor', 'ins_supervisor', 'superadmin'],
   },
   {
     id: '03',
     title: 'DATA LOKASI',
-    image: '/lokasi-logo-red-map-location-icon-map-png-0.png',
+    image: '/inspeksi_datalokasi.png',
     path: '/inspeksi/lokasi',
     roles: ['ins_supervisor', 'superadmin'],
   },
   {
     id: '04',
     title: 'MAINTENANCE',
-    image: '/linear-icon-data-maintenance-computing-600nw-1118321501.webp',
+    image: '/inspeksi_maintenance.webp',
     path: '/inspeksi/maintenance',
     roles: ['ins_inspektor', 'ins_supervisor', 'superadmin'],
   },
@@ -54,32 +55,29 @@ export default function MenuPage() {
   };
 
   return (
-    <div className="menu-root">
+    <div className="ins-root">
       {/* ── Header ── */}
-      <header className="menu-header">
-        <span className="menu-brand">SINARMAS</span>
-        <div className="menu-header-right">
-          <span className="menu-user-name">{userName}</span>
-          {canSwitchModule && (
-            <button
-              className="menu-switch-btn"
-              onClick={() => navigate('/select-module')}
-            >
-              GANTI MODUL
-            </button>
-          )}
-          <button id="sign-out-btn" className="menu-signout-btn" onClick={handleLogout}>
+      <header className="ins-header">
+        <span className="ins-brand">SINARMAS</span>
+        <div className="ins-header-right">
+          <span className="ins-user-name">{userName}</span>
+          <button 
+            className="home-switch-btn" 
+            onClick={() => navigate('/select-module')}
+          >
+            Modul Lain
+          </button>
+          <button id="sign-out-btn" className="ins-signout-btn" onClick={handleLogout}>
             SIGN OUT
           </button>
         </div>
       </header>
 
       {/* ── Main ── */}
-      <main className="menu-main">
-        <div className="menu-intro">
-          <h1 className="menu-title">Inspeksi</h1>
+      <main className="ins-main">
+        <div className="ins-page-header">
+          <h1 className="ins-page-title">Inspeksi</h1>
         </div>
-
         <div className="menu-grid">
           {allowedMenus.map((item, idx) => (
             <button

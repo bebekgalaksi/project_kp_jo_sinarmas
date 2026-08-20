@@ -1,12 +1,98 @@
-﻿import { customFetch as fetch } from '../../api/fetchWrapper';
+import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import './HasilInspeksiPage.css';
+import { CHECKLIST_DATA } from './ChecklistPage';
+
+/**
+ * Mapping nama kolom DB (boolean) per jenis inspeksi.
+ * Urutan harus SAMA PERSIS dengan CHECKLIST_DATA[jenis].items
+ * sehingga DB_COLUMNS[i] ↔ CHECKLIST_DATA[jenis].items[i].
+ */
+const DB_COLUMNS = {
+  'emergency-lamp': [
+    'bersih_dari_kotoran',
+    'kondisi_lampu_baik',
+    'tidak_ada_penghalang',
+    'terpasang_stabil',
+    'indikator_charge_menyala',
+    'otomatis_menyala_saat_test',
+    'kedua_led_menyala',
+    'arah_fokus_evakuasi',
+  ],
+  'safety-shower': [
+    'mudah_diakses',
+    'main_valve_open',
+    'handle_shower_baik',
+    'shower_menyala_otomatis',
+    'air_shower_jernih',
+    'handle_eyewash_baik',
+    'eyewash_tertutup',
+    'penutup_eyewash_otomatis',
+    'eyewash_menyala_otomatis',
+    'air_eyewash_jernih',
+    'saluran_pembuangan_lancar',
+  ],
+  'spill-kit': [
+    'box_kondisi_baik',
+    'hazmat_tersedia_baik',
+    'kacamata_tersedia_baik',
+    'sarung_tangan_tersedia_baik',
+    'masker_tersedia_baik',
+    'kantong_limbah_tersedia_baik',
+    'absorbent_pad_tersedia_baik',
+  ],
+};
+
+/**
+ * Membangun hasilList dari data detail API (InspeksiDetailResponse).
+ *
+ * @param {object} detail   - response dari GET /api/inspeksi/{id}
+ * @param {string} jenis    - 'emergency-lamp' | 'safety-shower' | 'spill-kit'
+ * @returns {Array<{item:string, status:string|null, catatan:string|null, bukti_gambar:string|null}>}
+ */
+function buildHasilFromDetail(detail, jenis) {
+  const cfg = CHECKLIST_DATA[jenis];
+  const cols = DB_COLUMNS[jenis];
+  if (!cfg || !cols) return [];
+
+  // Pilih objek checklist yang sesuai (hanya satu yang non-null)
+  const chk = detail.detail_emergency_lamp
+            || detail.detail_safety_shower
+            || detail.detail_spill_kit
+            || {};
+
+  // Daftar temuan (variabel_inspeksi berisi label panjang dari ChecklistPage)
+  const temuans = detail.temuans || [];
+
+  return cfg.items.map((label, idx) => {
+    const colName = cols[idx];
+    // Boolean dari DB: true → 'yes', false → 'no', undefined → null
+    const boolVal = colName != null ? chk[colName] : undefined;
+    const status = boolVal === true ? 'yes' : boolVal === false ? 'no' : null;
+
+    // Cari temuan yang cocok — variabel_inspeksi menyimpan label panjang
+    const temuan = temuans.find(t => {
+      const vi = (t.variabel_inspeksi || '').trim().toLowerCase();
+      return vi === label.trim().toLowerCase();
+    });
+
+    return {
+      item: label,
+      status,
+      catatan: temuan?.catatan || null,
+      bukti_gambar: temuan?.bukti_gambar || null,
+    };
+  });
+}
 
 export default function HasilInspeksiPage() {
   const navigate = useNavigate();
+  const { user, logout } = useContext(AuthContext);
+  const userName = user?.nama_lengkap || 'Pengguna';
+  const handleSignOut = () => { logout(); navigate('/login'); };
   const [inspeksiList, setInspeksiList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterJenis, setFilterJenis] = useState('ALL');
@@ -14,7 +100,6 @@ export default function HasilInspeksiPage() {
   const [expandedIds, setExpandedIds] = useState(new Set());
   const [detailsData, setDetailsData] = useState({});
 
-  const userName = sessionStorage.getItem('userName') || 'Pengguna';
 
   // Fetch dari backend / storage
   useEffect(() => {
@@ -131,13 +216,11 @@ export default function HasilInspeksiPage() {
   const getJenisImage = (jenis) => {
     switch (jenis) {
       case 'emergency-lamp':
-        return '/39ae6fe4.Foto.075402.png';
+        return '/inspeksi_emergencylamp.png';
       case 'safety-shower':
-        return '/80ac7e2d.Foto.081554.jpg';
+        return '/inspeksi_safetyshower.jpg';
       case 'spill-kit':
-        return '/8d7d0554.Foto.081510.png';
-      default:
-        return '/26ba8fb4.Foto.060925.png';
+        return '/inspeksi_spillkit.png';
     }
   };
 
@@ -155,31 +238,36 @@ export default function HasilInspeksiPage() {
   };
 
   return (
-    <div className="hi-root">
-      {/* â”€â”€ Header â”€â”€ */}
-      <header className="hi-header">
-        <button className="hi-back-btn" onClick={() => navigate('/inspeksi')} type="button" id="back-to-menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
-            strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-          <span>Kembali</span>
-        </button>
-        <div className="hi-header-title">Riwayat & Hasil Inspeksi</div>
-        <div className="hi-header-right">
-          <span className="hi-user-email">{userName}</span>
-          <span className="hi-brand">SINARMAS</span>
+    <div className="ins-root">
+      {/* ── Header ── */}
+      <header className="ins-header">
+        <span className="ins-brand">SINARMAS</span>
+        <div className="ins-header-right">
+          <span className="ins-user-name">{userName}</span>
+          <button className="ins-signout-btn" onClick={handleSignOut}>SIGN OUT</button>
         </div>
       </header>
 
-      {/* â”€â”€ Main Content â”€â”€ */}
-      <main className="hi-main">
+      {/* ── Main Content ── */}
+      <main className="ins-main">
+        {/* Page header */}
+        <div style={{ marginBottom: '1rem' }}>
+          <button className="ins-back-btn" onClick={() => navigate('/inspeksi')}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+            Kembali
+          </button>
+        </div>
+        <div className="ins-page-header">
+          <h1 className="ins-page-title">Riwayat & Hasil Inspeksi</h1>
+        </div>
         {/* Stats Banner */}
         <section className="hi-stats-grid">
           <div className="hi-stat-card">
             <div className="hi-stat-icon stat-icon-all">
-              <img src="/26ba8fb4.Foto.060925.png" alt="Total" className="stat-img-icon" />
+              <img src="/inspeksi_hasilinspeksi.png" alt="Total" className="stat-img-icon" />
             </div>
             <div className="hi-stat-content">
               <span className="hi-stat-val">{stats.total}</span>
@@ -188,7 +276,7 @@ export default function HasilInspeksiPage() {
           </div>
           <div className="hi-stat-card">
             <div className="hi-stat-icon stat-icon-lamp">
-              <img src="/39ae6fe4.Foto.075402.png" alt="Emergency Lamp" className="stat-img-icon" />
+              <img src="/inspeksi_emergencylamp.png" alt="Emergency Lamp" className="stat-img-icon" />
             </div>
             <div className="hi-stat-content">
               <span className="hi-stat-val">{stats.lamp}</span>
@@ -197,7 +285,7 @@ export default function HasilInspeksiPage() {
           </div>
           <div className="hi-stat-card">
             <div className="hi-stat-icon stat-icon-shower">
-              <img src="/80ac7e2d.Foto.081554.jpg" alt="Safety Shower" className="stat-img-icon" />
+              <img src="/inspeksi_safetyshower.jpg" alt="Safety Shower" className="stat-img-icon" />
             </div>
             <div className="hi-stat-content">
               <span className="hi-stat-val">{stats.shower}</span>
@@ -206,7 +294,7 @@ export default function HasilInspeksiPage() {
           </div>
           <div className="hi-stat-card">
             <div className="hi-stat-icon stat-icon-spill">
-              <img src="/8d7d0554.Foto.081510.png" alt="Spill Kit" className="stat-img-icon" />
+              <img src="/inspeksi_spillkit.png" alt="Spill Kit" className="stat-img-icon" />
             </div>
             <div className="hi-stat-content">
               <span className="hi-stat-val">{stats.spill}</span>
@@ -285,34 +373,26 @@ export default function HasilInspeksiPage() {
               // Normalize: support both localStorage shape & new API shape
               const id = item.id || item.inspeksi_id;
               const jenis = (item.jenis || item.jenis_inspeksi || '').toLowerCase().replace(' ', '-');
-              const lokasi = item.lokasi || item.nama_lokasi || 'â€”';
+              const lokasi = item.lokasi || item.nama_lokasi || '—';
               const tanggal = item.tanggal || '';
               const jam = item.jam || '';
-              const inspektor = item.inspektor || item.nama_inspektor || 'â€”';
+              const inspektor = item.inspektor || item.nama_inspektor || '—';
               const isExpanded = expandedIds.has(id);
               const hasTemuan = item.status_inspeksi === 'Tidak Baik';
               
-              // Build dynamic hasilList if expanded
-              let hasilList = item.hasil || [];
-              let yesCount = hasilList.filter((h) => h.status === 'yes').length;
-              let noCount = hasilList.filter((h) => h.status === 'no').length;
-              
-              if (hasilList.length === 0 && detailsData[id]) {
-                 const d = detailsData[id];
-                 const chk = d.detail_emergency_lamp || d.detail_safety_shower || d.detail_spill_kit || {};
-                 hasilList = Object.keys(chk).filter(k => k !== 'el_id' && k !== 'ss_id' && k !== 'sk_id' && k !== 'inspeksi_id').map(k => {
-                    const status = chk[k] ? 'yes' : 'no';
-                    const temuan = (d.temuans || []).find(t => (t.variabel_inspeksi || '').toLowerCase().replace(/\s+/g,'_') === k);
-                    return {
-                        item: k.replace(/_/g, ' '),
-                        status: status,
-                        catatan: temuan ? temuan.catatan : null,
-                        bukti_gambar: temuan ? temuan.bukti_gambar : null
-                    };
-                 });
-                 yesCount = hasilList.filter((h) => h.status === 'yes').length;
-                 noCount = hasilList.filter((h) => h.status === 'no').length;
-              }
+               // Bangun hasilList dari data detail API
+               let hasilList = [];
+
+               if (detailsData[id]) {
+                 // Sudah punya data detail → bangun dari checklist boolean + temuan
+                 hasilList = buildHasilFromDetail(detailsData[id], jenis);
+               } else if (item.hasil && item.hasil.length) {
+                 // Fallback: data lokal (dari localStorage saat submit offline)
+                 hasilList = item.hasil;
+               }
+
+               const yesCount = hasilList.filter(h => h.status === 'yes').length;
+               const noCount = hasilList.filter(h => h.status === 'no').length;
 
               return (
                 <div
@@ -332,7 +412,7 @@ export default function HasilInspeksiPage() {
                         <div className="hi-lokasi">{lokasi}</div>
                         <div className="hi-sub-meta">
                           <span>{tanggal}{jam ? ` (${jam})` : ''}</span>
-                          <span className="hi-meta-divider">â€¢</span>
+                          <span className="hi-meta-divider">•</span>
                           <span>{inspektor}</span>
                         </div>
                       </div>
@@ -393,9 +473,13 @@ export default function HasilInspeksiPage() {
                               <tr key={i} className={h.status === 'no' ? 'row-no' : ''}>
                                 <td>{i + 1}</td>
                                 <td className="td-status">
-                                  <span className={h.status === 'no' ? 'status-tag-no' : 'status-tag-yes'}>
-                                    {h.status === 'no' ? 'NO' : 'YES'}
-                                  </span>
+                                  {h.status ? (
+                                    <span className={h.status === 'no' ? 'status-tag-no' : 'status-tag-yes'}>
+                                      {h.status === 'no' ? 'NO' : 'YES'}
+                                    </span>
+                                  ) : (
+                                    <span style={{ color: '#cbd5e1' }}>—</span>
+                                  )}
                                 </td>
                                 <td className="td-item">{h.item}</td>
                                 <td className={`td-note ${h.status === 'no' ? 'has-note' : ''}`}>
@@ -404,7 +488,7 @@ export default function HasilInspeksiPage() {
                                   ) : h.status === 'no' ? (
                                     <span style={{ fontStyle: 'italic', color: '#94a3b8' }}>Tidak ada catatan</span>
                                   ) : (
-                                    <span style={{ color: '#cbd5e1' }}>â€”</span>
+                                    <span style={{ color: '#cbd5e1' }}>—</span>
                                   )}
                                 </td>
                                 <td className="td-photo">
@@ -412,13 +496,13 @@ export default function HasilInspeksiPage() {
                                     h.bukti_gambar ? (
                                       <div className="hi-photo-badge" onClick={() => window.open(h.bukti_gambar, '_blank')} title="Klik untuk membuka foto">
                                         <img src={h.bukti_gambar} alt="Bukti" className="hi-thumb" />
-                                        <span className="hi-photo-lbl">{h.bukti_nama || 'Lihat Foto'}</span>
+                                        <span className="hi-photo-lbl">Lihat Foto</span>
                                       </div>
                                     ) : (
-                                      <span className="no-photo-badge">âš ï¸ Wajib Lampirkan</span>
+                                      <span className="no-photo-badge">Gambar tidak ditemukan</span>
                                     )
                                   ) : (
-                                    <span style={{ color: '#cbd5e1' }}>â€”</span>
+                                    <span style={{ color: '#cbd5e1' }}>—</span>
                                   )}
                                 </td>
                               </tr>

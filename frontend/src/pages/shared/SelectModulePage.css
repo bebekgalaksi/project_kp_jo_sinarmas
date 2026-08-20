@@ -64,6 +64,9 @@
   padding: 2.5rem clamp(1.5rem, 5vw, 2.5rem);
   max-width: 900px;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin: 0 auto;
 }
 
@@ -110,14 +113,14 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
+  align-items: center;
+  text-align: center;
   background: #ffffff;
   border: 1.5px solid #e8edf3;
   border-radius: 12px;
-  padding: 1.6rem 1.4rem 1.4rem;
+  padding: 2rem 1.6rem;
   cursor: pointer;
-  min-height: 200px;
+  min-height: 230px;
   transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
   opacity: 0;
   animation: smFadeUp 0.5s ease both;
@@ -145,7 +148,11 @@
 /* ─── Card Image ────────────────────────────────────── */
 .select-module-card-image-wrap {
   width: 100%;
-  height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -159,6 +166,10 @@
 
 .select-module-card-img {
   max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   max-height: 100%;
   object-fit: contain;
   padding: 16px;
@@ -177,10 +188,14 @@
 /* ─── Card Body ─────────────────────────────────────── */
 .select-module-card-body {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .select-module-card-title {
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: #1e293b;
   margin-bottom: 0.25rem;
@@ -203,6 +218,10 @@
 
 .select-module-card-arrow svg {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   height: 100%;
 }
 

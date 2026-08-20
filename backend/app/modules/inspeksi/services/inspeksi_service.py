@@ -138,13 +138,20 @@ class InspeksiService:
             elif jenis_val == "Spill Kit":
                 items_mapping = SK_ITEMS
 
-            if req.hasil and isinstance(req.hasil, list):
-                for h in req.hasil:
-                    item_str = str(h.get("item", "")).strip().lower()
+            if req.hasil and isinstance(req.hasil, list) and items_mapping:
+                # Pendekatan 1: cocokkan berdasarkan index (urutan sama)
+                for idx, h in enumerate(req.hasil):
                     status_val = str(h.get("status", "")).lower() == "yes"
-                    for label, col_name in items_mapping:
-                        if item_str == label.strip().lower():
-                            chk_data[col_name] = status_val
+                    if idx < len(items_mapping):
+                        _, col_name = items_mapping[idx]
+                        chk_data[col_name] = status_val
+                    else:
+                        # Fallback: cocokkan berdasarkan label pendek
+                        item_str = str(h.get("item", "")).strip().lower()
+                        for label, col_name in items_mapping:
+                            if item_str == label.strip().lower():
+                                chk_data[col_name] = status_val
+                                break
 
             if jenis_val == "Emergency Lamp":
                 await self.checklist_repo.upsert_el(inspeksi.inspeksi_id, chk_data)

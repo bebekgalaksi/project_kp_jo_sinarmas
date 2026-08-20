@@ -7,21 +7,21 @@ const ALL_MODULES = [
   {
     id: 'fittowork',
     title: 'FIT TO WORK',
-    image: '/ppkklogo.png',
+    image: '/ftw_ppkklogo.png',
     path: '/fittowork',
     modules: ['fittowork'],
   },
   {
     id: 'inspeksi',
     title: 'INSPEKSI',
-    image: '/istockphoto-1256489977-612x612.jpg',
+    image: '/inspeksi_checklist.jpg',
     path: '/inspeksi',
     modules: ['inspeksi'],
   },
   {
     id: 'akun',
     title: 'PROFIL AKUN',
-    image: '/pekerja-img.png',
+    image: '/account.png',
     path: '/akun',
     modules: ['fittowork', 'inspeksi'], // accessible to everyone since they will have at least one of these
   },

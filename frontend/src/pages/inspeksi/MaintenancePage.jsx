@@ -15,7 +15,7 @@ const STATUS_COLORS = {
 };
 const JENIS_LABELS = { 'emergency-lamp': 'Emergency Lamp', 'safety-shower': 'Safety Shower', 'spill-kit': 'Spill Kit', 'Emergency Lamp': 'Emergency Lamp', 'Safety Shower': 'Safety Shower', 'Spill Kit': 'Spill Kit' };
 
-/* â”€â”€â”€ Add Maintenance Modal â”€â”€â”€ */
+/* ─── Add Maintenance Modal ─── */
 function AddMaintenanceModal({ inspeksiList, currentUserId, userName, onSave, onClose }) {
   const [form, setForm] = useState({
     inspeksi_id: '',
@@ -54,7 +54,7 @@ function AddMaintenanceModal({ inspeksiList, currentUserId, userName, onSave, on
       <div className="mt-modal" onClick={(e) => e.stopPropagation()}>
         <div className="mt-modal-header">
           <h3 className="mt-modal-title">Tambah Data Maintenance</h3>
-          <button className="mt-modal-close" onClick={onClose}>âœ•</button>
+          <button className="mt-modal-close" onClick={onClose}>✕</button>
         </div>
         <div className="mt-modal-body">
           <div className="mt-field">
@@ -64,10 +64,10 @@ function AddMaintenanceModal({ inspeksiList, currentUserId, userName, onSave, on
               value={form.inspeksi_id}
               onChange={(e) => handleChange('inspeksi_id', e.target.value)}
             >
-              <option value="">â€” Pilih Inspeksi â€”</option>
+              <option value="">— Pilih Inspeksi —</option>
               {inspeksiList.map((ins) => (
                 <option key={ins.inspeksi_id} value={ins.inspeksi_id}>
-                  #{ins.inspeksi_id} â€” {JENIS_LABELS[ins.jenis_inspeksi] || ins.jenis_inspeksi} | {ins.nama_lokasi || `Lokasi #${ins.lokasi_id}`} ({ins.tanggal}) [{ins.status_inspeksi}]
+                  #{ins.inspeksi_id} — {JENIS_LABELS[ins.jenis_inspeksi] || ins.jenis_inspeksi} | {ins.nama_lokasi || `Lokasi #${ins.lokasi_id}`} ({ins.tanggal}) [{ins.status_inspeksi}]
                 </option>
               ))}
             </select>
@@ -106,7 +106,7 @@ function AddMaintenanceModal({ inspeksiList, currentUserId, userName, onSave, on
             <label className="mt-label">TINDAKAN MAINTENANCE <span className="mt-required">*</span></label>
             <textarea
               className="mt-input mt-textarea"
-              placeholder="Deskripsikan tindakan perbaikan yang dilakukanâ€¦"
+              placeholder="Deskripsikan tindakan perbaikan yang dilakukan…"
               rows={3}
               value={form.tindakan_perbaikan}
               onChange={(e) => handleChange('tindakan_perbaikan', e.target.value)}
@@ -142,7 +142,7 @@ function AddMaintenanceModal({ inspeksiList, currentUserId, userName, onSave, on
         <div className="mt-modal-footer">
           <button className="mt-btn mt-btn-ghost" onClick={onClose} disabled={saving}>Batal</button>
           <button className="mt-btn mt-btn-primary" onClick={handleSave} disabled={saving}>
-            {saving ? 'Menyimpanâ€¦' : 'Tambah Maintenance'}
+            {saving ? 'Menyimpan…' : 'Tambah Maintenance'}
           </button>
         </div>
       </div>
@@ -150,13 +150,13 @@ function AddMaintenanceModal({ inspeksiList, currentUserId, userName, onSave, on
   );
 }
 
-/* â”€â”€â”€ Edit Status Modal â”€â”€â”€ */
-function EditStatusModal({ record, onSave, onClose }) {
+/* ─── Edit Status Modal ─── */
+function EditStatusModal({ record, onSave, onClose, userName }) {
   const [status, setStatus] = useState(record.status_maintenance || 'Belum diperbaiki');
-  const [tindakan, setTindakan] = useState(record.tindakan_perbaikan || record.tindakan_maintenance || '');
-  const [tanggal, setTanggal] = useState(record.tanggal_perbaikan || record.tanggal_maintenance || new Date().toISOString().split('T')[0]);
-  const [waktu, setWaktu] = useState(record.waktu_perbaikan || record.waktu_maintenance || new Date().toTimeString().slice(0, 5));
-  const [petugas, setPetugas] = useState(record.nama_petugas || record.nama_petugas_maintenance || userName || '');
+    const [tindakan, setTindakan] = useState(record.tindakan_perbaikan || '');
+    const [tanggal, setTanggal] = useState(record.tanggal_perbaikan || new Date().toISOString().split('T')[0]);
+    const [waktu, setWaktu] = useState(record.waktu_perbaikan || new Date().toTimeString().slice(0, 5));
+    const [petugas, setPetugas] = useState(record.nama_petugas || userName || '');
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -183,13 +183,13 @@ function EditStatusModal({ record, onSave, onClose }) {
       <div className="mt-modal" onClick={(e) => e.stopPropagation()}>
         <div className="mt-modal-header">
           <h3 className="mt-modal-title">Update Maintenance #{record.maintenance_id}</h3>
-          <button className="mt-modal-close" onClick={onClose}>âœ•</button>
+          <button className="mt-modal-close" onClick={onClose}>✕</button>
         </div>
         <div className="mt-modal-body">
           {record.temuan_list && record.temuan_list.length > 0 && (
             <div className="mt-card-temuan-box" style={{ marginBottom: '0.75rem' }}>
               <div className="mt-card-temuan-title">
-                âš ï¸ Variabel Tidak Baik (Temuan Inspeksi):
+                ⚠️ Variabel Tidak Baik (Temuan Inspeksi):
               </div>
               <div className="mt-card-temuan-list">
                 {record.temuan_list.map((item, idx) => (
@@ -250,9 +250,9 @@ function EditStatusModal({ record, onSave, onClose }) {
           </div>
           <div className="mt-field">
             <label className="mt-label">FOTO BUKTI HASIL MAINTENANCE</label>
-            {record.hasil_maintenance_gambar && !file && (
+            {record.hasil_gambar && !file && (
               <div style={{ marginBottom: '0.4rem', fontSize: '0.8rem', color: '#10b981' }}>
-                âœ“ Bukti foto sudah tersedia (unggah baru jika ingin menggantinya)
+                ✓ Bukti foto sudah tersedia (unggah baru jika ingin menggantinya)
               </div>
             )}
             <input
@@ -283,7 +283,7 @@ function EditStatusModal({ record, onSave, onClose }) {
         <div className="mt-modal-footer">
           <button className="mt-btn mt-btn-ghost" onClick={onClose} disabled={saving}>Batal</button>
           <button className="mt-btn mt-btn-primary" onClick={handleSave} disabled={saving}>
-            {saving ? 'Menyimpanâ€¦' : 'Simpan Perubahan'}
+            {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
           </button>
         </div>
       </div>
@@ -291,14 +291,14 @@ function EditStatusModal({ record, onSave, onClose }) {
   );
 }
 
-/* â”€â”€â”€ Confirm Delete â”€â”€â”€ */
+/* ─── Confirm Delete ─── */
 function ConfirmDeleteModal({ record, onConfirm, onClose }) {
   const [deleting, setDeleting] = useState(false);
   const handleConfirm = async () => { setDeleting(true); await onConfirm(); setDeleting(false); };
   return (
     <div className="mt-modal-overlay" onClick={onClose}>
       <div className="mt-modal mt-modal-confirm" onClick={(e) => e.stopPropagation()}>
-        <div className="mt-confirm-icon">ðŸ—‘ï¸</div>
+        <div className="mt-confirm-icon">🗑️</div>
         <h3 className="mt-confirm-title">Hapus Data Maintenance?</h3>
         <p className="mt-confirm-text">
           Hapus maintenance <strong>#{record.maintenance_id}</strong> untuk inspeksi #{record.inspeksi_id}?
@@ -307,7 +307,7 @@ function ConfirmDeleteModal({ record, onConfirm, onClose }) {
         <div className="mt-modal-footer" style={{ justifyContent: 'center' }}>
           <button className="mt-btn mt-btn-ghost" onClick={onClose} disabled={deleting}>Batal</button>
           <button className="mt-btn mt-btn-danger" onClick={handleConfirm} disabled={deleting}>
-            {deleting ? 'Menghapusâ€¦' : 'Ya, Hapus'}
+            {deleting ? 'Menghapus…' : 'Ya, Hapus'}
           </button>
         </div>
       </div>
@@ -315,7 +315,7 @@ function ConfirmDeleteModal({ record, onConfirm, onClose }) {
   );
 }
 
-/* â”€â”€â”€ Main Page â”€â”€â”€ */
+/* ─── Main Page ─── */
 export default function MaintenancePage() {
   const navigate = useNavigate();
   const [maintenanceList, setMaintenanceList] = useState([]);
@@ -327,8 +327,10 @@ export default function MaintenancePage() {
   const [toast, setToast] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
 
-  const userName = sessionStorage.getItem('userName') || 'Pengguna';
+  const { user, logout } = useContext(AuthContext);
+  const userName = user?.nama_lengkap || 'Pengguna';
   const userRole = (sessionStorage.getItem('userRole') || 'Inspector').toLowerCase();
+  const handleSignOut = () => { logout(); navigate('/login'); };
 
   useEffect(() => {
     if (!(userRole.includes('user') || userRole.includes('inspector') || userRole.includes('inspektor') || userRole.includes('supervisor') || userRole.includes('master') || userRole.includes('admin'))) {
@@ -336,9 +338,9 @@ export default function MaintenancePage() {
     }
   }, [userRole, navigate]);
 
-  const currentUserId = 1;
+  const currentUserId = user?.user_id || 1;
 
-  /* â”€â”€ Load Data â”€â”€ */
+  /* ── Load Data ── */
   const loadData = async () => {
     setLoading(true);
     const [mRes, iRes] = await Promise.allSettled([
@@ -363,7 +365,7 @@ export default function MaintenancePage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  /* â”€â”€ Filter â”€â”€ */
+  /* ── Filter ── */
   const filtered = useMemo(() => {
     return maintenanceList.filter((m) => {
       const statusStr = m.status_maintenance || 'Belum diperbaiki';
@@ -374,15 +376,15 @@ export default function MaintenancePage() {
       const q = searchQuery.toLowerCase();
       const matchSearch =
         !q ||
-        (m.tindakan_perbaikan || m.tindakan_maintenance || '').toLowerCase().includes(q) ||
+        (m.tindakan_perbaikan || '').toLowerCase().includes(q) ||
         (m.nama_lokasi || '').toLowerCase().includes(q) ||
-        (m.nama_petugas_maintenance || m.nama_teknisi || '').toLowerCase().includes(q) ||
+        (m.nama_petugas || m.nama_teknisi || '').toLowerCase().includes(q) ||
         String(m.inspeksi_id).includes(q);
       return matchStatus && matchSearch;
     });
   }, [maintenanceList, filterStatus, searchQuery]);
 
-  /* â”€â”€ Stats â”€â”€ */
+  /* ── Stats ── */
   const stats = useMemo(() => {
     let belum = 0;
     let sudah = 0;
@@ -401,7 +403,7 @@ export default function MaintenancePage() {
     };
   }, [maintenanceList]);
 
-  /* â”€â”€ CRUD â”€â”€ */
+  /* ── CRUD ── */
   const handleAdd = async (formData, file) => {
     const res = await fetch('/api/maintenance', {
       method: 'POST',
@@ -467,30 +469,39 @@ export default function MaintenancePage() {
   };
 
   const formatDate = (d) => {
-    if (!d) return 'â€”';
+    if (!d) return '—';
     try { return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); }
     catch { return d; }
   };
 
   return (
-    <div className="mt-root">
-      {/* â”€â”€ Header â”€â”€ */}
-      <header className="hi-header">
-        <button className="hi-back-btn" onClick={() => navigate('/inspeksi')}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 5 5 12 12 19" />
-          </svg>
-          Kembali
-        </button>
-        <div className="mt-header-center">
-          <h1 className="mt-header-title">Maintenance</h1>
+    <div className="ins-root">
+      {/* ── Header ── */}
+      <header className="ins-header">
+        <span className="ins-brand">SINARMAS</span>
+        <div className="ins-header-right">
+          <span className="ins-user-name">{userName}</span>
+          <button className="ins-signout-btn" onClick={handleSignOut}>SIGN OUT</button>
         </div>
-        <span className="hi-brand">SINARMAS</span>
       </header>
 
-      <main className="mt-main">
-        {/* â”€â”€ Stats â”€â”€ */}
-        <div className="mt-stats-row" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+      {/* ── Main Content ── */}
+      <main className="ins-main">
+        {/* Page header */}
+        <div style={{ marginBottom: '1rem' }}>
+          <button className="ins-back-btn" onClick={() => navigate('/inspeksi')}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+            Kembali
+          </button>
+        </div>
+        <div className="ins-page-header">
+          <h1 className="ins-page-title">Maintenance</h1>
+        </div>
+        {/* ── Stats ── */}
+        <div className="mt-stats-row" style={{ gridTemplateColumns: 'repeat(3, 1fr)',marginBottom: '1rem' }}>
           <div className="mt-stat-card">
             <div className="mt-stat-num">{stats.total}</div>
             <div className="mt-stat-label">Total Maintenance</div>
@@ -505,7 +516,7 @@ export default function MaintenancePage() {
           </div>
         </div>
 
-        {/* â”€â”€ Toolbar â”€â”€ */}
+        {/* ── Toolbar ── */}
         <div className="mt-toolbar">
           <div className="mt-search-wrap">
             <svg className="mt-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -514,7 +525,7 @@ export default function MaintenancePage() {
             <input
               type="text"
               className="mt-search-input"
-              placeholder="Cari tindakan, lokasi, petugasâ€¦"
+              placeholder="Cari tindakan, lokasi, petugas…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -532,12 +543,12 @@ export default function MaintenancePage() {
           </div>
         </div>
 
-        {/* â”€â”€ List â”€â”€ */}
+        {/* ── List ── */}
         <div className="mt-list">
           {loading ? (
             <div className="mt-empty">
               <div className="mt-spinner" />
-              <p>Memuat data maintenanceâ€¦</p>
+              <p>Memuat data maintenance…</p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="mt-empty">
@@ -562,13 +573,13 @@ export default function MaintenancePage() {
                       <span className="mt-card-id">#{m.maintenance_id}</span>
                       <div className="mt-card-info">
                         <div className="mt-card-title">
-                          {JENIS_LABELS[m.jenis_inspeksi] || m.jenis_inspeksi || 'Inspeksi'} â€” Inspeksi #{m.inspeksi_id}
+                          {JENIS_LABELS[m.jenis_inspeksi] || m.jenis_inspeksi || 'Inspeksi'} — Inspeksi #{m.inspeksi_id}
                         </div>
                         <div className="mt-card-sub">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="13" height="13">
                             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
                           </svg>
-                          {m.nama_lokasi || `Lokasi #${m.lokasi_id || 'â€”'}`}
+                          {m.nama_lokasi || `Lokasi #${m.lokasi_id || '—'}`}
                         </div>
                       </div>
                     </div>
@@ -640,19 +651,19 @@ export default function MaintenancePage() {
                     )}
                     <div className="mt-card-row">
                       <span className="mt-card-field-label">Tindakan Maintenance</span>
-                      <span className="mt-card-field-val">{m.tindakan_perbaikan || m.tindakan_maintenance || 'â€”'}</span>
+                      <span className="mt-card-field-val">{m.tindakan_perbaikan || '—'}</span>
                     </div>
                     <div className="mt-card-row-split">
                       <div className="mt-card-row">
                         <span className="mt-card-field-label">Tanggal & Waktu</span>
                         <span className="mt-card-field-val" style={{ display: 'block' }}>
-                          {formatDate(m.tanggal_perbaikan || m.tanggal_maintenance)}
-                          {m.waktu_perbaikan || m.waktu_maintenance ? ` (${m.waktu_perbaikan || m.waktu_maintenance})` : ''}
+                          {formatDate(m.tanggal_perbaikan)}
+                          {m.waktu_perbaikan ? ` (${m.waktu_perbaikan})` : ''}
                         </span>
                       </div>
                       <div className="mt-card-row">
                         <span className="mt-card-field-label">Petugas Maintenance</span>
-                        <span className="mt-card-field-val" style={{ display: 'block' }}>{m.nama_petugas_maintenance || m.nama_teknisi || `User #${m.user_id}`}</span>
+                        <span className="mt-card-field-val" style={{ display: 'block' }}>{m.nama_petugas || m.nama_teknisi || `User #${m.user_id}`}</span>
                       </div>
                       <div className="mt-card-row">
                         <span className="mt-card-field-label">Tgl Inspeksi</span>
@@ -661,13 +672,13 @@ export default function MaintenancePage() {
                       <div className="mt-card-row">
                         <span className="mt-card-field-label">Hasil Maintenance</span>
                         <div>
-                          {m.hasil_maintenance_gambar ? (
+                          {m.hasil_gambar ? (
                             <img
-                              src={m.hasil_maintenance_gambar}
+                              src={m.hasil_gambar.startsWith('/static/') ? m.hasil_gambar : `/static/inspeksi_temuan/${m.hasil_gambar}`}
                               alt="Bukti Perbaikan"
                               className="mt-card-img-thumb"
                               title="Klik untuk melihat foto"
-                              onClick={() => setPreviewImage(m.hasil_maintenance_gambar)}
+                              onClick={() => setPreviewImage(m.hasil_gambar.startsWith('/static/') ? m.hasil_gambar : `/static/inspeksi_temuan/${m.hasil_gambar}`)}
                             />
                           ) : (
                             <span className="mt-card-no-img">Belum ada foto</span>
@@ -683,7 +694,7 @@ export default function MaintenancePage() {
         </div>
       </main>
 
-      {/* â”€â”€ Modals â”€â”€ */}
+      {/* ── Modals ── */}
       {modal?.type === 'add' && (
         <AddMaintenanceModal
           inspeksiList={inspeksiList}
@@ -694,7 +705,7 @@ export default function MaintenancePage() {
         />
       )}
       {modal?.type === 'edit' && (
-        <EditStatusModal record={modal.data} onSave={handleUpdate} onClose={() => setModal(null)} />
+        <EditStatusModal record={modal.data} onSave={handleUpdate} onClose={() => setModal(null)} userName={userName} />
       )}
       {modal?.type === 'delete' && (
         <ConfirmDeleteModal record={modal.data} onConfirm={handleDelete} onClose={() => setModal(null)} />
@@ -705,17 +716,17 @@ export default function MaintenancePage() {
           <div className="mt-modal" style={{ maxWidth: '700px', padding: '1rem', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
             <div className="mt-modal-header" style={{ borderBottom: 'none', padding: '0 0 0.5rem' }}>
               <h3 className="mt-modal-title">Bukti Foto Hasil Maintenance</h3>
-              <button className="mt-modal-close" onClick={() => setPreviewImage(null)}>âœ•</button>
+              <button className="mt-modal-close" onClick={() => setPreviewImage(null)}>✕</button>
             </div>
             <img src={previewImage} alt="Bukti Perbaikan" style={{ width: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: '8px' }} />
           </div>
         </div>
       )}
 
-      {/* â”€â”€ Toast â”€â”€ */}
+      {/* ── Toast ── */}
       {toast && (
         <div className={`mt-toast mt-toast-${toast.type}`}>
-          {toast.type === 'success' ? 'âœ“' : 'âœ—'} {toast.msg}
+          {toast.type === 'success' ? '✓' : '✗'} {toast.msg}
         </div>
       )}
     </div>

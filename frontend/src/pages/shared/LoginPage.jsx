@@ -49,7 +49,7 @@ const LoginPage = () => {
     <div className="login-root">
       <div className="login-container">
         <p className="brand-label">SINARMAS</p>
-        <h1 className="brand-title">EHS Portal</h1>
+        <h1 className="brand-title">EHFS Portal</h1>
         <p className="brand-subtitle">Masuk untuk membuka sesi Inspeksi &amp; Fit to Work.</p>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate>

@@ -1,16 +1,118 @@
-/* ─── MaintenancePage.css ────────────────────────────── */
-
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-.mt-root {
+/* ─── Root ─────────────────────────────────────────── */
+.ins-root {
   min-height: 100vh;
-  background: #f4f6fb;
+  background: #f5f7fa;
   font-family: 'Plus Jakarta Sans', sans-serif;
   display: flex;
   flex-direction: column;
 }
+
+/* ─── Header ────────────────────────────────────────── */
+.ins-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e8edf3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.ins-brand {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #f97316;
+}
+
+.ins-header-right {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.ins-user-name {
+  font-size: 0.82rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.ins-signout-btn {
+  background: none;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 6px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ins-signout-btn:hover {
+  border-color: #f97316;
+  color: #f97316;
+}
+
+/* ─── Main ──────────────────────────────────────────── */
+.ins-main {
+  flex: 1;
+  padding: 1.5rem clamp(1.2rem, 4vw, 2.5rem);
+  max-width: 1300px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ─── Page Header ───────────────────────────────────── */
+.ins-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+  animation: dpFadeUp 0.4s ease both;
+}
+
+.ins-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0.4rem 0;
+  transition: color 0.2s;
+}
+
+.ins-back-btn:hover {
+  color: #f97316;
+}
+
+.ins-back-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ins-page-title {
+  font-size: clamp(1.3rem, 3vw, 1.7rem);
+  font-weight: 700;
+  color: #0f172a;
+}
+/* ─── MaintenancePage.css ────────────────────────────── */
+
+
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+
 
 /* ─── Header ─────────────────────────────────────────── */
 .mt-header {
@@ -102,6 +204,7 @@
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
+  padding-bottom: 1rem;
 }
 
 .mt-search-wrap { position: relative; flex: 1; min-width: 200px; }

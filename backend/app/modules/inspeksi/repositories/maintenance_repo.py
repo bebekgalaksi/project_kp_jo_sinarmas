@@ -15,6 +15,7 @@ class MaintenanceRepository(BaseRepository[InsMaintenance]):
             select(InsMaintenance)
             .options(
                 selectinload(InsMaintenance.inspeksi).selectinload(InsInspeksi.lokasi),
+                selectinload(InsMaintenance.inspeksi).selectinload(InsInspeksi.temuans),
                 selectinload(InsMaintenance.user)
             )
             .where(InsMaintenance.maintenance_id == maintenance_id)
@@ -26,6 +27,7 @@ class MaintenanceRepository(BaseRepository[InsMaintenance]):
             select(InsMaintenance)
             .options(
                 selectinload(InsMaintenance.inspeksi).selectinload(InsInspeksi.lokasi),
+                selectinload(InsMaintenance.inspeksi).selectinload(InsInspeksi.temuans),
                 selectinload(InsMaintenance.user)
             )
             .where(InsMaintenance.inspeksi_id == inspeksi_id)
@@ -40,6 +42,7 @@ class MaintenanceRepository(BaseRepository[InsMaintenance]):
             select(InsMaintenance)
             .options(
                 selectinload(InsMaintenance.inspeksi).selectinload(InsInspeksi.lokasi),
+                selectinload(InsMaintenance.inspeksi).selectinload(InsInspeksi.temuans),
                 selectinload(InsMaintenance.user)
             )
             .order_by(InsMaintenance.maintenance_id.desc())
