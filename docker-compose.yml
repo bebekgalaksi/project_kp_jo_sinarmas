@@ -4,7 +4,7 @@ services:
     container_name: sinarmas_db
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: sinarmas_integrated
     ports:
       - "5432:5432"
@@ -24,9 +24,9 @@ services:
       dockerfile: Dockerfile
     container_name: sinarmas_backend
     environment:
-      DATABASE_URL: "postgresql+asyncpg://postgres:password@db:5432/sinarmas_integrated"
-      SYNC_DATABASE_URL: "postgresql://postgres:password@db:5432/sinarmas_integrated"
-      SECRET_KEY: "sinarmas_super_secret_jwt_key_2026_integrated"
+      DATABASE_URL: "postgresql+asyncpg://postgres:${DB_PASSWORD}@db:5432/sinarmas_integrated"
+      SYNC_DATABASE_URL: "postgresql://postgres:${DB_PASSWORD}@db:5432/sinarmas_integrated"
+      SECRET_KEY: "${JWT_SECRET_KEY}"
     ports:
       - "8000:8000"
     depends_on:
