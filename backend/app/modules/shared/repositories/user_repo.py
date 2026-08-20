@@ -38,13 +38,31 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_all(self, limit: int = 1000) -> List[User]:
+    async def get_all(self, skip: int = 0, limit: int = 1000, search: Optional[str] = None) -> tuple[List[User], int]:
+        from sqlalchemy import func
+        query = select(User)
+        
+        if search:
+            search_pattern = f"%{search}%"
+            query = query.where(
+                or_(
+                    User.nama_lengkap.ilike(search_pattern),
+                    User.email.ilike(search_pattern)
+                )
+            )
+
+        # Get total count
+        count_query = select(func.count()).select_from(query.subquery())
+        total = await self.db.scalar(count_query)
+
+        # Get paginated data
         result = await self.db.execute(
-            select(User).order_by(User.user_id)
+            query.order_by(User.user_id)
             .options(selectinload(User.user_roles).selectinload(UserRole.role))
+            .offset(skip)
             .limit(limit)
         )
-        return list(result.scalars().all())
+        return list(result.scalars().all()), total
 
     async def get_roles_by_names(self, role_names: List[str]) -> List[Role]:
         result = await self.db.execute(

@@ -101,3 +101,9 @@ class ProfileUpdateRequest(BaseModel):
     nama_lengkap: Optional[str] = None
     email: Optional[EmailStr] = None
     password: Optional[str] = None
+
+class PaginatedUserResponse(BaseModel):
+    data: List[UserResponse]
+    total: int
+    page: int
+    size: int

@@ -4,20 +4,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.session import get_db
 from app.core.deps import get_current_user, require_superadmin
 from app.modules.shared.models.user import User
-from app.modules.shared.schemas.user import UserCreate, UserUpdate, UserResponse
+from app.modules.shared.schemas.user import UserCreate, UserUpdate, UserResponse, PaginatedUserResponse
 from app.modules.shared.services.auth_user_service import UserService
+from typing import Optional
 
 router = APIRouter(prefix="/admin/users", tags=["2. Admin - Kelola Pengguna"])
 
 def get_user_service(db: AsyncSession = Depends(get_db)) -> UserService:
     return UserService(db)
 
-@router.get("", response_model=List[UserResponse], summary="Daftar semua pengguna")
+@router.get("", response_model=PaginatedUserResponse, summary="Daftar semua pengguna")
 async def list_users(
     _: Annotated[User, Depends(require_superadmin)],
-    svc: Annotated[UserService, Depends(get_user_service)]
-) -> List[UserResponse]:
-    return await svc.get_all_users()
+    svc: Annotated[UserService, Depends(get_user_service)],
+    page: int = 1,
+    size: int = 20,
+    search: Optional[str] = None
+) -> PaginatedUserResponse:
+    skip = (page - 1) * size
+    return await svc.get_all_users(skip=skip, limit=size, search=search)
 
 @router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED,
              summary="Tambah pengguna baru")

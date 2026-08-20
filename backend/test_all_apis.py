@@ -29,7 +29,7 @@ async def run_tests():
 
         # 4. Admin Users Management
         r = await client.get("/api/admin/users", headers=master_headers)
-        print(f"[4.1] GET /api/admin/users -> {r.status_code} (Count: {len(r.json())})")
+        print(f"[4.1] GET /api/admin/users -> {r.status_code} (Count: {len(r.json()['data'])})")
         assert r.status_code == 200
 
         # Create test user
@@ -138,6 +138,7 @@ async def run_tests():
         assert r.status_code == 200
 
         # Clean up pekerja
+        r = await client.delete(f"/api/fittowork/kesehatan/{kesehatan_id}", headers=medis_headers)
         r = await client.delete(f"/api/fittowork/pekerja/{pekerja_id}", headers=medis_headers)
         print(f"[6.5] DELETE /api/fittowork/pekerja/{pekerja_id} -> {r.status_code}")
         assert r.status_code == 200 or r.status_code == 204

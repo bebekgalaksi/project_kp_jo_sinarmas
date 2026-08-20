@@ -104,9 +104,15 @@ class UserService:
         user = await self.user_repo.get_by_id(user.user_id)
         return _build_user_response(user)
 
-    async def get_all_users(self) -> list:
-        users = await self.user_repo.get_all()
-        return [_build_user_response(u) for u in users]
+    async def get_all_users(self, skip: int = 0, limit: int = 100, search: str = None) -> dict:
+        users, total = await self.user_repo.get_all(skip=skip, limit=limit, search=search)
+        data = [_build_user_response(u) for u in users]
+        return {
+            "data": data,
+            "total": total,
+            "page": (skip // limit) + 1 if limit > 0 else 1,
+            "size": limit
+        }
 
     async def get_user_by_id(self, user_id: int) -> UserResponse:
         user = await self.user_repo.get_by_id(user_id)

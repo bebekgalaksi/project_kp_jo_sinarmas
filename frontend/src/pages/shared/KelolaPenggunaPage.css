@@ -503,3 +503,21 @@
   font-size: 0.9rem;
   color: var(--color-text-muted);
 }
+
+/* Pagination Controls */
+.kp-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-top: 1px solid var(--glass-border);
+  background: rgba(0,0,0,0.1);
+}
+
+.kp-page-info {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+

@@ -209,20 +209,42 @@ export default function KelolaPenggunaPage() {
   const [loading, setLoading]           = useState(true);
   const [fetchError, setFetchError]     = useState('');
   const [search, setSearch]             = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage]                 = useState(1);
+  const size = 10;
+  const [totalCount, setTotalCount]     = useState(0);
+
   const [modal, setModal]               = useState(null);       // null | { mode: 'add'|'edit', data }
   const [deleteTarget, setDeleteTarget] = useState(null);       // user to delete
   const [deleting, setDeleting]         = useState(false);
+
+  // Debounce search
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  // Reset page to 1 on search
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
 
   /* -- Fetch -- */
   const fetchUsers = async () => {
     setLoading(true);
     setFetchError('');
     try {
-      const res  = await fetch('/api/admin/users');
+      const q = new URLSearchParams({ page, size });
+      if (debouncedSearch) q.append('search', debouncedSearch);
+
+      const res  = await fetch(`/api/admin/users?${q.toString()}`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || 'Gagal memuat data user.');
-      // Real API returns array directly (List[UserResponse])
-      setUsers(Array.isArray(json) ? json : (json.data || []));
+      
+      setUsers(json.data || []);
+      setTotalCount(json.total || 0);
     } catch (e) {
       setFetchError(e.message);
     } finally {
@@ -230,20 +252,11 @@ export default function KelolaPenggunaPage() {
     }
   };
 
-  useEffect(() => { fetchUsers(); }, []);
+  useEffect(() => { 
+    fetchUsers(); 
+  }, [page, debouncedSearch]);
 
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
-    if (!q) return users;
-    return users.filter(u =>
-      (u.nama_lengkap || '').toLowerCase().includes(q) ||
-      (u.email        || '').toLowerCase().includes(q) ||
-      String(u.user_id).includes(q) ||
-      (u.role         || '').toLowerCase().includes(q)
-    );
-  }, [users, search]);
-
-  const totalUsers      = users.length;
+  const totalUsers      = totalCount;
   const totalMaster     = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin')).length;
   const totalSupervisor = users.filter(u => u.role === 'Supervisor' || u.roles?.includes('ins_supervisor')).length;
 
@@ -412,7 +425,7 @@ export default function KelolaPenggunaPage() {
         <div className="kp-table-card">
           <div className="kp-table-header">
             <span className="kp-table-header-title">Daftar Pengguna</span>
-            <span className="kp-table-count">{filtered.length} pengguna</span>
+            <span className="kp-table-count">Menampilkan {users.length} dari {totalCount} pengguna</span>
           </div>
 
           <div className="kp-table-wrap">
@@ -421,7 +434,7 @@ export default function KelolaPenggunaPage() {
                 <div className="kp-spinner" />
                 Memuat data pengguna...
               </div>
-            ) : filtered.length === 0 ? (
+            ) : users.length === 0 ? (
               <div className="kp-empty">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -445,7 +458,7 @@ export default function KelolaPenggunaPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((user) => (
+                  {users.map((user) => (
                     <tr key={user.user_id}>
                       <td>
                         <span className="kp-uid">#{user.user_id}</span>
@@ -495,6 +508,27 @@ export default function KelolaPenggunaPage() {
               </table>
             )}
           </div>
+
+          {/* Pagination Controls */}
+          {totalCount > size && (
+            <div className="kp-pagination">
+              <button 
+                className="kp-btn kp-btn-ghost" 
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+              >
+                Prev
+              </button>
+              <span className="kp-page-info">Halaman {page} dari {Math.ceil(totalCount / size)}</span>
+              <button 
+                className="kp-btn kp-btn-ghost" 
+                onClick={() => setPage(p => p + 1)}
+                disabled={page >= Math.ceil(totalCount / size)}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       </main>
 
