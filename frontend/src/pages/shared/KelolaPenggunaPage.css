@@ -110,7 +110,18 @@
   position: absolute;
   left: 1rem;
   color: var(--color-text-muted);
+  width: 20px;
+  height: 20px;
 }
+
+/* SVG icon sizing fixes */
+.kp-back-btn svg { width: 18px; height: 18px; }
+.kp-master-badge svg { width: 14px; height: 14px; }
+.kp-add-btn svg { width: 20px; height: 20px; }
+.kp-stat-icon svg { width: 28px; height: 28px; }
+.kp-error-bar svg { width: 20px; height: 20px; flex-shrink: 0; }
+.kp-empty svg { width: 48px; height: 48px; margin-bottom: 1rem; }
+.kp-edit-btn svg, .kp-delete-btn svg { width: 16px; height: 16px; }
 
 .kp-search {
   padding: 0.75rem 1rem 0.75rem 2.5rem;
