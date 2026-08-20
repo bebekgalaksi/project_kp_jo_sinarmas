@@ -32,6 +32,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ./backend/inspeksi_temuan:/app/inspeksi_temuan
     restart: unless-stopped
 
   frontend:
@@ -44,6 +46,16 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: sinarmas_cloudflared
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARED_TOKEN}
+    command: tunnel run
+    restart: unless-stopped
+    depends_on:
+      - frontend
 
 volumes:
   postgres_data:
