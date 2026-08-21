@@ -93,6 +93,19 @@ export default function DataPekerjaPage() {
 
   useEffect(() => { loadPekerja(); }, [loadPekerja]);
 
+  // ── Keyboard Accessibility ──
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (modal) closeModal();
+        else if (delTarget) setDelTarget(null);
+        else if (viewTarget) setViewTarget(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modal, delTarget, viewTarget]);
+
   // ── Toast helper ──
   const showToast = (msg, type = 'success') => setToast({ msg, type });
 
@@ -316,7 +329,18 @@ export default function DataPekerjaPage() {
                 </thead>
                 <tbody>
                   {filtered.map((p, idx) => (
-                    <tr key={p.pekerja_id} className="dp-clickable-row" onClick={() => setViewTarget(p)}>
+                    <tr 
+                      key={p.pekerja_id} 
+                      className="dp-clickable-row" 
+                      onClick={() => setViewTarget(p)}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setViewTarget(p);
+                        }
+                      }}
+                    >
                       <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
                       <td>{p.umur ?? '—'}</td>

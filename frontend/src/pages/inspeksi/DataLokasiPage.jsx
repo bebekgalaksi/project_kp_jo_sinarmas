@@ -113,6 +113,16 @@ export default function DataLokasiPage() {
   const { user, logout } = useContext(AuthContext);
   const userName = user?.nama_lengkap || 'Pengguna';
   const userRole = (sessionStorage.getItem('userRole') || 'Inspector').toLowerCase();
+
+  // ── Keyboard Accessibility ──
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setModal(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modal]);
+
   const handleSignOut = () => { logout(); navigate('/login'); };
 
   useEffect(() => {

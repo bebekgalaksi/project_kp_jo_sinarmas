@@ -74,6 +74,20 @@ export default function DataKesehatanPage() {
     fetchPekerja();
   }, []);
 
+  // ── Keyboard Accessibility ──
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (targetPekerja) {
+          setTargetPekerja(null);
+          setEditingKesehatanId(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [targetPekerja]);
+
   // ── Helpers ──
   const showToast = (msg, type = 'success') => {
     setToast({ show: true, message: msg, type });

@@ -19,6 +19,15 @@ export default function RekapPage() {
     navigate('/login');
   };
 
+  // ── Keyboard Accessibility ──
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedPekerja(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedPekerja]);
+
   useEffect(() => {
     listRekap()
       .then(res => {
@@ -130,6 +139,13 @@ export default function RekapPage() {
                       key={pekerja.pekerja_id} 
                       className="rekap-card clickable-card"
                       onClick={() => setSelectedPekerja(pekerja)}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedPekerja(pekerja);
+                        }
+                      }}
                     >
                       <div className="rekap-info-left">
                         <div className="rekap-name-status" style={{ color: getStatusColor(pekerja.status_kondisi) }}>

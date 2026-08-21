@@ -329,6 +329,20 @@ export default function MaintenancePage() {
 
   const { user, logout } = useContext(AuthContext);
   const userName = user?.nama_lengkap || 'Pengguna';
+  const currentUserId = user?.user_id || null;
+
+  // ── Keyboard Accessibility ──
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (modal) setModal(null);
+        else if (previewImage) setPreviewImage(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modal, previewImage]);
+
   const userRole = (sessionStorage.getItem('userRole') || 'Inspector').toLowerCase();
   const handleSignOut = () => { logout(); navigate('/login'); };
 
@@ -338,7 +352,7 @@ export default function MaintenancePage() {
     }
   }, [userRole, navigate]);
 
-  const currentUserId = user?.user_id || 1;
+
 
   /* ── Load Data ── */
   const loadData = async () => {

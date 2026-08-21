@@ -12,6 +12,14 @@ function getInitials(name) {
 }
 
 function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   return (
     <div className="kp-modal-overlay" onClick={onClose}>
       <div className="kp-modal kp-modal-sm" onClick={(e) => e.stopPropagation()}>
@@ -58,6 +66,14 @@ function UserModal({ mode, initialData, onSave, onClose }) {
   const [role, setRole]               = useState(initialData?.role || 'Inspektor');
   const [saving, setSaving]           = useState(false);
   const [error, setError]             = useState('');
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const isEdit = mode === 'edit';
 
