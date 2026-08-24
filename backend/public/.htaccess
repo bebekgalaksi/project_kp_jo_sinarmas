@@ -1,0 +1,14 @@
+Options -MultiViews -Indexes
+RewriteEngine On
+
+# ---------------------------------------------------------------------------
+# 1. Serve real existing files/directories directly (assets, images, etc.)
+# ---------------------------------------------------------------------------
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# ---------------------------------------------------------------------------
+# 2. Route ALL other requests to index.php (front controller)
+# ---------------------------------------------------------------------------
+RewriteRule ^ index.php [QSA,L]

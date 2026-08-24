@@ -272,8 +272,14 @@ export default function KelolaPenggunaPage() {
           role:         formData.role,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Gagal menambah user.');
+      const text = await res.text();
+      let json = {};
+      if (text) {
+          try {
+              json = JSON.parse(text);
+          } catch(e) {}
+      }
+      if (!res.ok) throw new Error(json.detail || json.message || 'Gagal menambah user.');
     } else {
       const res  = await fetch(`/api/admin/users/${formData.user_id}`, {
         method:  'PUT',
@@ -285,8 +291,15 @@ export default function KelolaPenggunaPage() {
           role:         formData.role,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Gagal memperbarui user.');
+      // Await text in case response is empty
+      const text = await res.text();
+      let json = {};
+      if (text) {
+          try {
+              json = JSON.parse(text);
+          } catch(e) {}
+      }
+      if (!res.ok) throw new Error(json.detail || json.message || 'Gagal memperbarui user.');
     }
     setModal(null);
     await fetchUsers();
@@ -297,8 +310,14 @@ export default function KelolaPenggunaPage() {
     setDeleting(true);
     try {
       const res  = await fetch(`/api/admin/users/${deleteTarget.user_id}`, { method: 'DELETE' });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Gagal menghapus user.');
+      const text = await res.text();
+      let json = {};
+      if (text) {
+          try {
+              json = JSON.parse(text);
+          } catch(e) {}
+      }
+      if (!res.ok) throw new Error(json.detail || json.message || 'Gagal menghapus user.');
       setDeleteTarget(null);
       await fetchUsers();
     } catch (e) {

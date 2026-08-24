@@ -1,0 +1,20 @@
+{
+    "name": "sinarmas/integrated-system-backend",
+    "description": "Sinarmas Integrated EHFS System - PHP REST API Backend",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.3",
+        "firebase/php-jwt": "^7.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true
+    }
+}
