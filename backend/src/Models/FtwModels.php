@@ -37,8 +37,11 @@ class FtwModels
             $nameCol = 'jenis_pekerjaan';
         }
 
-        $sql = "SELECT {$idCol} AS id, {$nameCol} AS name FROM {$tableName} ORDER BY {$nameCol} ASC";
-        return Database::fetchAll($sql);
+        $rows = Database::fetchAll("SELECT {$idCol}, {$nameCol} FROM {$tableName} ORDER BY {$nameCol} ASC");
+        return array_map(static function (array $row) use ($idCol): array {
+            $row[$idCol] = (int) $row[$idCol];
+            return $row;
+        }, $rows);
     }
 
     // =========================================================================
@@ -127,7 +130,7 @@ class FtwModels
                 'deskripsi'      => $data['deskripsi_pekerjaan'] ?? null,
                 'area'           => $data['area_kerja'] ?? null,
                 'safety'         => $namaSafety,
-                'status_upload'  => $data['status_upload'] ?? 0,
+                'status_upload'  => $data['status_upload'] ?? 'pending',
             ]);
             
             $id = Database::lastInsertId();
@@ -166,7 +169,7 @@ class FtwModels
                 'pekerjaan_id'   => $data['pekerjaan_id'] ?? null,
                 'deskripsi'      => $data['deskripsi_pekerjaan'] ?? null,
                 'area'           => $data['area_kerja'] ?? null,
-                'status_upload'  => $data['status_upload'] ?? 0,
+                'status_upload'  => $data['status_upload'] ?? 'pending',
                 'id'             => $id,
             ]);
             
@@ -388,7 +391,6 @@ class FtwModels
         $row['karyawan_id']  = $row['karyawan_id'] ? (int) $row['karyawan_id'] : null;
         $row['vendor_id']    = $row['vendor_id'] ? (int) $row['vendor_id'] : null;
         $row['pekerjaan_id'] = $row['pekerjaan_id'] ? (int) $row['pekerjaan_id'] : null;
-        $row['status_upload']= (int) $row['status_upload'];
         return $row;
     }
 

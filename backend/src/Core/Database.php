@@ -108,13 +108,13 @@ class Database
     }
 
     /**
-     * Get the last inserted IDENTITY value via SCOPE_IDENTITY().
-     * Use after an INSERT on an IDENTITY column.
+     * Get the last inserted IDENTITY value via the driver-native API.
+     * Note: SELECT SCOPE_IDENTITY() in a separate batch always returns NULL,
+     * so the PDO driver method must be used instead.
      */
     public static function lastInsertId(): int
     {
-        $row = self::fetchOne('SELECT SCOPE_IDENTITY() AS id');
-        return (int) ($row['id'] ?? 0);
+        return (int) self::getInstance()->lastInsertId();
     }
 
     /**

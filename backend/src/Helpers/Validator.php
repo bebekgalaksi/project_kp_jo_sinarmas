@@ -144,7 +144,7 @@ class Validator
         if ($value === null) {
             return null;
         }
-        if (is_string($value) && mb_strlen($value) < $min) {
+        if (is_string($value) && strlen($value) < $min) {
             return "The {$field} field must be at least {$min} characters.";
         }
         if (is_numeric($value) && (float) $value < $min) {
@@ -158,7 +158,7 @@ class Validator
         if ($value === null) {
             return null;
         }
-        if (is_string($value) && mb_strlen($value) > $max) {
+        if (is_string($value) && strlen($value) > $max) {
             return "The {$field} field must not exceed {$max} characters.";
         }
         if (is_numeric($value) && (float) $value > $max) {

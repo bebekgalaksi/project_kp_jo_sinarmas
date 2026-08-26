@@ -338,8 +338,8 @@ class InsModels
     {
         $sql = "
             SELECT 
-                m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_maintenance, m.deskripsi_perbaikan,
-                m.status_maintenance, m.bukti_gambar, m.submitted_at,
+                m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_perbaikan, m.waktu_perbaikan, m.tindakan_perbaikan, m.nama_petugas,
+                m.status_perbaikan as status_maintenance, m.hasil_gambar as bukti_gambar, m.submitted_at,
                 i.jenis_inspeksi, i.tanggal, i.lokasi_id,
                 l.nama_lokasi, l.id_lokasi
             FROM ins_maintenance m
@@ -351,7 +351,7 @@ class InsModels
         $params = [];
         
         if (!empty($filters['status_maintenance'])) {
-            $sql .= " AND m.status_maintenance = :status";
+            $sql .= " AND m.status_perbaikan = :status";
             $params['status'] = $filters['status_maintenance'];
         }
         
@@ -365,8 +365,8 @@ class InsModels
     {
         $sql = "
             SELECT 
-                m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_maintenance, m.deskripsi_perbaikan,
-                m.status_maintenance, m.bukti_gambar, m.submitted_at,
+                m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_perbaikan, m.waktu_perbaikan, m.tindakan_perbaikan, m.nama_petugas,
+                m.status_perbaikan as status_maintenance, m.hasil_gambar as bukti_gambar, m.submitted_at,
                 i.jenis_inspeksi, i.tanggal, i.lokasi_id,
                 l.nama_lokasi, l.id_lokasi
             FROM ins_maintenance m
@@ -383,8 +383,8 @@ class InsModels
     {
         $sql = "
             SELECT 
-                m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_maintenance, m.deskripsi_perbaikan,
-                m.status_maintenance, m.bukti_gambar, m.submitted_at
+                m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_perbaikan, m.waktu_perbaikan, m.tindakan_perbaikan, m.nama_petugas,
+                m.status_perbaikan as status_maintenance, m.hasil_gambar as bukti_gambar, m.submitted_at
             FROM ins_maintenance m
             WHERE m.inspeksi_id = :id
         ";
@@ -401,17 +401,19 @@ class InsModels
     public function createMaintenance(array $data, int $userId): ?array
     {
         $sql = "
-            INSERT INTO ins_maintenance (inspeksi_id, user_id, tanggal_maintenance, deskripsi_perbaikan, status_maintenance)
-            VALUES (:inspeksi, :user_id, :tanggal, :desc, :status)
+            INSERT INTO ins_maintenance (inspeksi_id, user_id, tanggal_perbaikan, waktu_perbaikan, tindakan_perbaikan, nama_petugas, status_perbaikan)
+            VALUES (:inspeksi, :user_id, :tanggal_perbaikan, :waktu_perbaikan, :tindakan_perbaikan, :nama_petugas, :status)
         ";
         
         try {
             Database::execute($sql, [
-                'inspeksi' => $data['inspeksi_id'],
-                'user_id'  => $userId,
-                'tanggal'  => $data['tanggal_maintenance'] ?? null,
-                'desc'     => $data['deskripsi_perbaikan'] ?? null,
-                'status'   => $data['status_maintenance'] ?? 'Belum diperbaiki',
+                'inspeksi'           => $data['inspeksi_id'],
+                'user_id'            => $userId,
+                'tanggal_perbaikan'  => $data['tanggal_perbaikan'] ?? null,
+                'waktu_perbaikan'    => $data['waktu_perbaikan'] ?? null,
+                'tindakan_perbaikan' => $data['tindakan_perbaikan'] ?? null,
+                'nama_petugas'       => $data['nama_petugas'] ?? null,
+                'status'             => $data['status_maintenance'] ?? 'Belum diperbaiki',
             ]);
             
             $id = Database::lastInsertId();
@@ -426,16 +428,20 @@ class InsModels
     {
         $sql = "
             UPDATE ins_maintenance
-            SET tanggal_maintenance = :tanggal,
-                deskripsi_perbaikan = :desc
+            SET tanggal_perbaikan = :tanggal_perbaikan,
+                waktu_perbaikan = :waktu_perbaikan,
+                tindakan_perbaikan = :tindakan_perbaikan,
+                nama_petugas = :nama_petugas
             WHERE maintenance_id = :id
         ";
         
         try {
             Database::execute($sql, [
-                'tanggal' => $data['tanggal_maintenance'] ?? null,
-                'desc'    => $data['deskripsi_perbaikan'] ?? null,
-                'id'      => $id,
+                'tanggal_perbaikan'  => $data['tanggal_perbaikan'] ?? null,
+                'waktu_perbaikan'    => $data['waktu_perbaikan'] ?? null,
+                'tindakan_perbaikan' => $data['tindakan_perbaikan'] ?? null,
+                'nama_petugas'       => $data['nama_petugas'] ?? null,
+                'id'                 => $id,
             ]);
             
             return $this->getMaintenanceById($id);
@@ -449,7 +455,7 @@ class InsModels
     {
         $sql = "
             UPDATE ins_maintenance
-            SET status_maintenance = :status
+            SET status_perbaikan = :status
             WHERE maintenance_id = :id
         ";
         
@@ -461,7 +467,7 @@ class InsModels
     {
         $sql = "
             UPDATE ins_maintenance
-            SET bukti_gambar = :foto
+            SET hasil_gambar = :foto
             WHERE maintenance_id = :id
         ";
         

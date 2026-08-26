@@ -120,9 +120,10 @@ class Router
     {
         $paramNames = [];
 
-        // Escape the path for use in a regex, then replace {param} placeholders
+        // Escape the path for use in a regex. preg_quote escapes { and },
+        // so the callback below matches the ESCAPED braces \{param\}.
         $pattern = preg_replace_callback(
-            '/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/',
+            '/\\\\\{([a-zA-Z_][a-zA-Z0-9_]*)\\\\\}/',
             function (array $m) use (&$paramNames): string {
                 $paramNames[] = $m[1];
                 return '(?P<' . $m[1] . '>[^/]+)';
@@ -130,8 +131,6 @@ class Router
             preg_quote($path, '#')
         );
 
-        // preg_quote escapes { and } — undo that so our replacement works
-        // (we already replaced them above, so just anchor the pattern)
         $pattern = '#^' . $pattern . '$#';
 
         return [$pattern, $paramNames];

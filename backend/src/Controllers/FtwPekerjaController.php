@@ -81,6 +81,15 @@ class FtwPekerjaController
         $id = (int) $request->param('pekerja_id');
         $data = $request->all();
         
+        $existing = $this->ftwModels->getPekerjaById($id);
+        
+        if (!$existing) {
+            Response::notFound('Pekerja not found');
+        }
+        
+        // Merge partial payloads over the existing record (PATCH-like semantics)
+        $data = array_merge($existing, $data);
+        
         $errors = Validator::make($data, [
             'nama_pekerja'        => 'required|string|max:150',
             'umur'                => 'nullable|integer',
@@ -95,10 +104,6 @@ class FtwPekerjaController
 
         if (!empty($errors)) {
             Response::validationError($errors);
-        }
-
-        if (!$this->ftwModels->getPekerjaById($id)) {
-            Response::notFound('Pekerja not found');
         }
 
         $pekerja = $this->ftwModels->updatePekerja($id, $data);

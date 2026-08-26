@@ -79,3 +79,9 @@ session*.md
 # User Uploads
 backend/inspeksi_temuan/*
 !backend/inspeksi_temuan/.gitkeep
+
+# Deepwork state
+.slim/deepwork/
+
+opencode.json
+.ignore

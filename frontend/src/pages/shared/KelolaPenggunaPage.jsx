@@ -51,11 +51,11 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
 }
 
 /* --- Modal Tambah / Edit User --- */
-function UserModal({ mode, initialData, onSave, onClose }) {
+function UserModal({ mode, initialData, roles, onSave, onClose }) {
   const [namaLengkap, setNamaLengkap] = useState(initialData?.nama_lengkap || '');
   const [email, setEmail]             = useState(initialData?.email || '');
   const [password, setPassword]       = useState('');
-  const [role, setRole]               = useState(initialData?.role || 'Inspektor');
+  const [role, setRole]               = useState(initialData?.role || 'superadmin');
   const [saving, setSaving]           = useState(false);
   const [error, setError]             = useState('');
 
@@ -80,13 +80,6 @@ function UserModal({ mode, initialData, onSave, onClose }) {
       setSaving(false);
     }
   };
-
-  const ROLES = [
-    { value: 'master',     label: 'Master' },
-    { value: 'Supervisor', label: 'Supervisor' },
-    { value: 'Inspektor',  label: 'Inspektor' },
-    { value: 'User',       label: 'User' },
-  ];
 
   return (
     <div className="kp-modal-overlay" onClick={onClose}>
@@ -166,8 +159,8 @@ function UserModal({ mode, initialData, onSave, onClose }) {
               value={role}
               onChange={(e) => setRole(e.target.value)}
             >
-              {ROLES.map(r => (
-                <option key={r.value} value={r.value}>{r.label}</option>
+              {roles.map(r => (
+                <option key={r.role_id} value={r.role_name}>{r.role_name} {r.description ? `- ${r.description}` : ''}</option>
               ))}
             </select>
           </div>
@@ -217,6 +210,8 @@ export default function KelolaPenggunaPage() {
   const [modal, setModal]               = useState(null);       // null | { mode: 'add'|'edit', data }
   const [deleteTarget, setDeleteTarget] = useState(null);       // user to delete
   const [deleting, setDeleting]         = useState(false);
+  
+  const [roles, setRoles]               = useState([]);
 
   // Debounce search
   useEffect(() => {
@@ -230,6 +225,18 @@ export default function KelolaPenggunaPage() {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch]);
+
+  const fetchRoles = async () => {
+    try {
+      const res = await fetch('/api/admin/roles');
+      const json = await res.json();
+      if (res.ok) {
+        setRoles(json.data || []);
+      }
+    } catch (e) {
+      console.error('Failed to fetch roles', e);
+    }
+  };
 
   /* -- Fetch -- */
   const fetchUsers = async () => {
@@ -254,6 +261,7 @@ export default function KelolaPenggunaPage() {
 
   useEffect(() => { 
     fetchUsers(); 
+    fetchRoles();
   }, [page, debouncedSearch]);
 
   const totalUsers      = totalCount;
@@ -555,6 +563,7 @@ export default function KelolaPenggunaPage() {
         <UserModal
           mode={modal.mode}
           initialData={modal.data}
+          roles={roles}
           onSave={handleSave}
           onClose={() => setModal(null)}
         />

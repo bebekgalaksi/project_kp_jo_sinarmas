@@ -63,8 +63,10 @@ class InsMaintenanceController
         
         $errors = Validator::make($data, [
             'inspeksi_id'         => 'required|integer',
-            'tanggal_maintenance' => 'nullable|date',
-            'deskripsi_perbaikan' => 'nullable|string',
+            'tanggal_perbaikan'   => 'nullable|date',
+            'waktu_perbaikan'     => 'nullable|string',
+            'tindakan_perbaikan'  => 'nullable|string',
+            'nama_petugas'        => 'nullable|string',
             'status_maintenance'  => 'nullable|string|in:Belum diperbaiki,Sudah diperbaiki',
         ]);
 
@@ -82,6 +84,7 @@ class InsMaintenanceController
             Response::error('Maintenance record already exists for this inspection', 400);
         }
 
+        $user = $request->user();
         $maintenance = $this->insModels->createMaintenance($data, (int)$user['user_id']);
         
         if ($maintenance) {
@@ -99,8 +102,10 @@ class InsMaintenanceController
         $data = $request->all();
         
         $errors = Validator::make($data, [
-            'tanggal_maintenance' => 'nullable|date',
-            'deskripsi_perbaikan' => 'nullable|string',
+            'tanggal_perbaikan'   => 'nullable|date',
+            'waktu_perbaikan'     => 'nullable|string',
+            'tindakan_perbaikan'  => 'nullable|string',
+            'nama_petugas'        => 'nullable|string',
             'status_maintenance'  => 'nullable|string|in:Belum diperbaiki,Sudah diperbaiki',
         ]);
 
@@ -170,9 +175,9 @@ class InsMaintenanceController
             Response::error('Request must be multipart/form-data', 400);
         }
 
-        $fileEntry = $request->file('bukti_gambar');
+        $fileEntry = $request->file('hasil_gambar');
         if (!$fileEntry || $fileEntry['error'] === UPLOAD_ERR_NO_FILE) {
-            Response::error('Bukti gambar is required', 400);
+            Response::error('Hasil gambar is required', 400);
         }
 
         // Save new file
