@@ -52,7 +52,7 @@ services:
     container_name: sinarmas_cloudflared
     env_file:
       - .env
-    command: tunnel run
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN}
     restart: unless-stopped
     depends_on:
       - frontend
