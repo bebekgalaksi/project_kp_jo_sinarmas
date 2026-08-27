@@ -3,10 +3,8 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: sinarmas_db
     user: root
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
-      MSSQL_PID: "Developer"
+    env_file:
+      - .env
     ports:
       - "1433:1433"
     volumes:
@@ -14,7 +12,7 @@ services:
       - ./dump.sql:/mssql-server-setup-scripts.d/01_dump.sql:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -d sinarmas_integrated -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -d sinarmas_integrated -Q \"SELECT 1\" || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${DB_PASSWORD}\" -C -d sinarmas_integrated -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$${DB_PASSWORD}\" -d sinarmas_integrated -Q \"SELECT 1\" || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -25,10 +23,8 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: sinarmas_backend
-    environment:
-      DATABASE_URL: "mssql+aioodbc://sa:${DB_PASSWORD}@db:1433/sinarmas_integrated?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
-      SYNC_DATABASE_URL: "mssql+pyodbc://sa:${DB_PASSWORD}@db:1433/sinarmas_integrated?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
-      SECRET_KEY: "${JWT_SECRET_KEY}"
+    env_file:
+      - .env
     ports:
       - "8000:8000"
     depends_on:
@@ -43,6 +39,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: sinarmas_frontend
+    env_file:
+      - .env
     ports:
       - "${FRONTEND_PORT:-8080}:80"
     depends_on:
@@ -52,8 +50,8 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: sinarmas_cloudflared
-    environment:
-      - TUNNEL_TOKEN=${CLOUDFLARED_TOKEN}
+    env_file:
+      - .env
     command: tunnel run
     restart: unless-stopped
     depends_on:

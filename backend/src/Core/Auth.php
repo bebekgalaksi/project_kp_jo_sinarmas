@@ -9,7 +9,7 @@ use Exception;
 
 class Auth {
     public static function getSecretKey(): string {
-        return getenv('SECRET_KEY') ?: 'sinarmas_super_secret_jwt_key_2026_integrated';
+        return getenv('SECRET_KEY') ?: (getenv('JWT_SECRET_KEY') ?: 'sinarmas_super_secret_jwt_key_2026_integrated');
     }
 
     public static function getAlgorithm(): string {
