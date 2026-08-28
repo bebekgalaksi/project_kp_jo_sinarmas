@@ -327,6 +327,58 @@ class FtwModels
     // =========================================================================
     // REKAP (RECAPITULATION)
     // =========================================================================
+
+    /**
+     * Recap of ALL workers with their latest health data (if any).
+     * Mirrors the old FastAPI GET /api/fittowork/rekap contract:
+     * LEFT JOIN so workers without a health record still appear.
+     */
+    public function getRekapList(): array
+    {
+        $sql = "
+            SELECT 
+                p.pekerja_id, p.nama_pekerja, p.area_kerja,
+                p.nama_pekerjaan, p.submitted_at,
+                a.nama_asal as asal_nama, 
+                v.nama_vendor as vendor_nama,
+                k.tipe_karyawan as karyawan_tipe,
+                kes.status_kondisi, kes.tekanan_darah, kes.suhu,
+                kes.nadi, kes.spo2, kes.romberg_test,
+                kes.penyakit_sekarang, kes.riwayat_penyakit,
+                kes.petugas_medis, kes.status_dilengkapi,
+                kes.submitted_at as kesehatan_submitted_at
+            FROM ftw_pekerja p
+            LEFT JOIN ftw_kesehatan kes ON p.pekerja_id = kes.pekerja_id
+            LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+            LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
+            LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+            ORDER BY p.submitted_at DESC, kes.kesehatan_id DESC
+        ";
+
+        $results = Database::fetchAll($sql);
+        $seen = [];
+        $out = [];
+        foreach ($results as $row) {
+            // Keep only the latest health record per worker (rows ordered newest first)
+            if (isset($seen[$row['pekerja_id']])) {
+                continue;
+            }
+            $seen[$row['pekerja_id']] = true;
+            $out[] = $this->castRekap($row);
+        }
+        return $out;
+    }
+
+    private function castRekap(array $row): array
+    {
+        $row['pekerja_id'] = (int) $row['pekerja_id'];
+        $row['status_dilengkapi'] = isset($row['status_dilengkapi']) && $row['status_dilengkapi'] !== null ? (int) $row['status_dilengkapi'] : null;
+        return $row;
+    }
+
+    // =========================================================================
+    // REKAP (RECAPITULATION)
+    // =========================================================================
     
     public function getRekapSummary(string $period = 'daily'): array
     {

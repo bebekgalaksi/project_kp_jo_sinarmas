@@ -22,8 +22,8 @@ class FtwRekapController
     {
         AuthMiddleware::requireFtwMedisOrEhfs($request);
         
-        // Detailed recap list is the same as the health list but accessible by EHFS too
-        $rekap = $this->ftwModels->getKesehatanList();
+        // Recap of ALL workers (LEFT JOIN health data) — mirrors old API contract
+        $rekap = $this->ftwModels->getRekapList();
         
         Response::json($rekap);
     }

@@ -29,7 +29,7 @@ class InsMaintenanceController
         ];
         
         $maintenance = $this->insModels->getMaintenanceList($filters);
-        Response::json($maintenance);
+        Response::json(['data' => $maintenance]);
     }
 
     public function show(Request $request): void
@@ -48,7 +48,7 @@ class InsMaintenanceController
 
     public function store(Request $request): void
     {
-        AuthMiddleware::requireInsInspektorUp($request);
+        $user = AuthMiddleware::requireInsInspektorUp($request);
         
         // This endpoint supports two ways to create maintenance:
         // 1. Direct POST to /api/inspeksi/maintenance (data in body)
@@ -84,7 +84,6 @@ class InsMaintenanceController
             Response::error('Maintenance record already exists for this inspection', 400);
         }
 
-        $user = $request->user();
         $maintenance = $this->insModels->createMaintenance($data, (int)$user['user_id']);
         
         if ($maintenance) {
@@ -175,9 +174,9 @@ class InsMaintenanceController
             Response::error('Request must be multipart/form-data', 400);
         }
 
-        $fileEntry = $request->file('hasil_gambar');
+        $fileEntry = $request->file('hasil_gambar') ?? $request->file('file');
         if (!$fileEntry || $fileEntry['error'] === UPLOAD_ERR_NO_FILE) {
-            Response::error('Hasil gambar is required', 400);
+            Response::error('Hasil gambar (file) is required', 400);
         }
 
         // Save new file
@@ -186,8 +185,8 @@ class InsMaintenanceController
         // Update DB
         if ($this->insModels->updateMaintenancePhoto($id, $filename)) {
             // Delete old file if exists
-            if (!empty($maintenance['bukti_gambar'])) {
-                FileUpload::delete($maintenance['bukti_gambar']);
+            if (!empty($maintenance['hasil_gambar'])) {
+                FileUpload::delete($maintenance['hasil_gambar']);
             }
             
             Response::json($this->insModels->getMaintenanceById($id));

@@ -210,7 +210,7 @@ export default function ChecklistPage() {
 
     setIsSubmitting(true);
 
-    const inspeksiId = Math.floor(Math.random() * 900000) + 100000;
+    let inspeksiId = Math.floor(Math.random() * 900000) + 100000;
     const hasNo = allItems.some((item) => statuses[item] === STATUS.NO);
     const statusInspeksiVal = hasNo ? 'Tidak Baik' : 'Baik';
 
@@ -250,6 +250,13 @@ export default function ChecklistPage() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error('Server error');
+      
+      const resData = await res.json();
+      if (resData && resData.data && resData.data.inspeksi_id) {
+        inspeksiId = resData.data.inspeksi_id;
+      } else if (resData && resData.inspeksi_id) {
+        inspeksiId = resData.inspeksi_id;
+      }
     } catch (e) {
       console.log('Payload inspeksi tersimpan di lokal & dicatat:', payload, e);
     }

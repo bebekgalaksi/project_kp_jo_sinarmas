@@ -51,18 +51,23 @@ class FtwKesehatanController
     {
         $user = AuthMiddleware::requireFtwPetugasMedis($request);
         $data = $request->all();
-        
+
+        // Normalize status_kondisi to uppercase to match DB values (FIT/UNFIT/MONITOR)
+        if (isset($data['status_kondisi']) && is_string($data['status_kondisi'])) {
+            $data['status_kondisi'] = strtoupper(trim($data['status_kondisi']));
+        }
+
         $errors = Validator::make($data, [
             'pekerja_id'        => 'required|integer',
             'tekanan_darah'     => 'nullable|string|max:50',
             'romberg_test'      => 'nullable|string|max:50',
-            'suhu'              => 'nullable|string|max:50',
-            'nadi'              => 'nullable|string|max:50',
-            'spo2'              => 'nullable|string|max:50',
+            'suhu'              => 'nullable|numeric',
+            'nadi'              => 'nullable|integer',
+            'spo2'              => 'nullable|integer',
             'penyakit_sekarang' => 'nullable|string',
             'riwayat_penyakit'  => 'nullable|string',
-            'status_kondisi'    => 'required|string|in:Fit,Unfit,Monitor',
-            'status_dilengkapi' => 'nullable|integer',
+            'status_kondisi'    => 'required|string|in:FIT,UNFIT,MONITOR',
+            'status_dilengkapi' => 'nullable|boolean',
         ]);
 
         if (!empty($errors)) {
@@ -90,18 +95,23 @@ class FtwKesehatanController
         
         $id = (int) $request->param('kesehatan_id');
         $data = $request->all();
-        
+
+        // Normalize status_kondisi to uppercase to match DB values (FIT/UNFIT/MONITOR)
+        if (isset($data['status_kondisi']) && is_string($data['status_kondisi'])) {
+            $data['status_kondisi'] = strtoupper(trim($data['status_kondisi']));
+        }
+
         $errors = Validator::make($data, [
             'pekerja_id'        => 'required|integer',
             'tekanan_darah'     => 'nullable|string|max:50',
             'romberg_test'      => 'nullable|string|max:50',
-            'suhu'              => 'nullable|string|max:50',
-            'nadi'              => 'nullable|string|max:50',
-            'spo2'              => 'nullable|string|max:50',
+            'suhu'              => 'nullable|numeric',
+            'nadi'              => 'nullable|integer',
+            'spo2'              => 'nullable|integer',
             'penyakit_sekarang' => 'nullable|string',
             'riwayat_penyakit'  => 'nullable|string',
-            'status_kondisi'    => 'required|string|in:Fit,Unfit,Monitor',
-            'status_dilengkapi' => 'nullable|integer',
+            'status_kondisi'    => 'required|string|in:FIT,UNFIT,MONITOR',
+            'status_dilengkapi' => 'nullable|boolean',
         ]);
 
         if (!empty($errors)) {

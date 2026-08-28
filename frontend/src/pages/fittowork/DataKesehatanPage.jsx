@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { listPekerja, createKesehatan, updateKesehatan, getKesehatanByPekerja, updatePekerja, getAsal, getPekerjaan } from './api';
+import { listPekerja, createKesehatan, updateKesehatan, deleteKesehatan, getKesehatanByPekerja, updatePekerja, getAsal, getPekerjaan } from './api';
 import './DataKesehatanPage.css';
 
 const EMPTY_FORM = {
@@ -118,6 +118,28 @@ export default function DataKesehatanPage() {
       alert(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteKesehatan = async (p) => {
+    try {
+      const dataKesList = await getKesehatanByPekerja(p.pekerja_id);
+      if (!dataKesList || dataKesList.length === 0) {
+        showToast('Tidak ada data kesehatan untuk dihapus.', 'error');
+        return;
+      }
+      if (!window.confirm(`Hapus data kesehatan untuk ${p.nama_pekerja}?`)) return;
+
+      const latestKes = dataKesList[0];
+      await deleteKesehatan(latestKes.kesehatan_id);
+      // Reset status_upload back to pending since health check was removed
+      if (p.status_upload === 'uploaded') {
+        await updatePekerja(p.pekerja_id, { status_upload: 'pending' });
+      }
+      showToast('Data Kesehatan berhasil dihapus!', 'success');
+      fetchPekerja();
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus data kesehatan', 'error');
     }
   };
 
@@ -380,6 +402,13 @@ export default function DataKesehatanPage() {
                               onClick={() => openEditKesehatan(p)}
                             >
                               Edit
+                            </button>
+                            <button
+                              className="dk-btn-cancel"
+                              style={{ padding: '0.3rem 0.6rem', fontSize: '0.7rem', color: '#dc2626', border: '1px solid #fecaca', background: '#fff', borderRadius: '4px' }}
+                              onClick={() => handleDeleteKesehatan(p)}
+                            >
+                              Hapus
                             </button>
                           </div>
                         )}

@@ -162,6 +162,21 @@ class InsModels
         } else {
             $inspeksi['checklist'] = null;
         }
+
+        // Aliases matching the old FastAPI InspeksiDetailResponse contract consumed by the frontend
+        $detailKey = match ($jenis) {
+            'Emergency Lamp' => 'detail_emergency_lamp',
+            'Safety Shower'  => 'detail_safety_shower',
+            'Spill Kit'      => 'detail_spill_kit',
+            default          => null,
+        };
+        $inspeksi['detail_emergency_lamp'] = null;
+        $inspeksi['detail_safety_shower']  = null;
+        $inspeksi['detail_spill_kit']      = null;
+        if ($detailKey && $inspeksi['checklist'] !== null) {
+            $inspeksi[$detailKey] = $inspeksi['checklist'];
+        }
+        $inspeksi['temuans'] = $inspeksi['temuan'];
         
         $inspeksi['maintenance'] = $this->getMaintenanceByInspeksiId($id);
 
@@ -287,12 +302,16 @@ class InsModels
 
     public function getTemuanByInspeksiId(int $inspeksiId): array
     {
-        $sql = "SELECT temuan_id, inspeksi_id, variabel_inspeksi, catatan, bukti_gambar, submitted_at FROM ins_temuan WHERE inspeksi_id = :id";
+        $sql = "SELECT temuan_id, inspeksi_id, variabel_inspeksi, catatan, bukti_gambar FROM ins_inspeksi_temuan WHERE inspeksi_id = :id";
         $results = Database::fetchAll($sql, ['id' => $inspeksiId]);
         
         foreach ($results as &$row) {
             $row['temuan_id'] = (int) $row['temuan_id'];
             $row['inspeksi_id'] = (int) $row['inspeksi_id'];
+            // Expose a usable URL for the frontend (Apache alias: /static/inspeksi_temuan)
+            if (!empty($row['bukti_gambar']) && !str_starts_with((string)$row['bukti_gambar'], '/')) {
+                $row['bukti_gambar'] = '/static/inspeksi_temuan/' . $row['bukti_gambar'];
+            }
         }
         return $results;
     }
@@ -300,7 +319,7 @@ class InsModels
     public function createTemuan(int $inspeksiId, array $data, string $filename): ?array
     {
         $sql = "
-            INSERT INTO ins_temuan (inspeksi_id, variabel_inspeksi, catatan, bukti_gambar)
+            INSERT INTO ins_inspeksi_temuan (inspeksi_id, variabel_inspeksi, catatan, bukti_gambar)
             VALUES (:id, :variabel, :catatan, :foto)
         ";
         
@@ -315,12 +334,15 @@ class InsModels
             $id = Database::lastInsertId();
             
             // Re-fetch to return
-            $sqlFetch = "SELECT temuan_id, inspeksi_id, variabel_inspeksi, catatan, bukti_gambar, submitted_at FROM ins_temuan WHERE temuan_id = :id";
+            $sqlFetch = "SELECT temuan_id, inspeksi_id, variabel_inspeksi, catatan, bukti_gambar FROM ins_inspeksi_temuan WHERE temuan_id = :id";
             $result = Database::fetchOne($sqlFetch, ['id' => $id]);
             
             if ($result) {
                 $result['temuan_id'] = (int) $result['temuan_id'];
                 $result['inspeksi_id'] = (int) $result['inspeksi_id'];
+                if (!empty($result['bukti_gambar']) && !str_starts_with((string)$result['bukti_gambar'], '/')) {
+                    $result['bukti_gambar'] = '/static/inspeksi_temuan/' . $result['bukti_gambar'];
+                }
             }
             return $result;
             
@@ -339,8 +361,8 @@ class InsModels
         $sql = "
             SELECT 
                 m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_perbaikan, m.waktu_perbaikan, m.tindakan_perbaikan, m.nama_petugas,
-                m.status_perbaikan as status_maintenance, m.hasil_gambar as bukti_gambar, m.submitted_at,
-                i.jenis_inspeksi, i.tanggal, i.lokasi_id,
+                m.status_maintenance, m.hasil_gambar,
+                i.jenis_inspeksi, i.tanggal as tanggal_inspeksi, i.lokasi_id,
                 l.nama_lokasi, l.id_lokasi
             FROM ins_maintenance m
             JOIN ins_inspeksi i ON m.inspeksi_id = i.inspeksi_id
@@ -351,14 +373,38 @@ class InsModels
         $params = [];
         
         if (!empty($filters['status_maintenance'])) {
-            $sql .= " AND m.status_perbaikan = :status";
+            $sql .= " AND m.status_maintenance = :status";
             $params['status'] = $filters['status_maintenance'];
         }
         
-        $sql .= " ORDER BY m.submitted_at DESC";
+        $sql .= " ORDER BY m.maintenance_id DESC";
         
         $results = Database::fetchAll($sql, $params);
-        return array_map([$this, 'castMaintenance'], $results);
+        $results = array_map([$this, 'castMaintenance'], $results);
+        
+        // Populate temuan_list for each maintenance record
+        if (!empty($results)) {
+            $inspeksiIds = array_unique(array_column($results, 'inspeksi_id'));
+            $placeholders = implode(',', array_fill(0, count($inspeksiIds), '?'));
+            $temuanSql = "SELECT temuan_id, inspeksi_id, variabel_inspeksi, catatan, bukti_gambar FROM ins_inspeksi_temuan WHERE inspeksi_id IN ($placeholders)";
+            $temuanRows = Database::fetchAll($temuanSql, array_values($inspeksiIds));
+            
+            $temuanMap = [];
+            foreach ($temuanRows as $t) {
+                $t['temuan_id'] = (int) $t['temuan_id'];
+                $t['inspeksi_id'] = (int) $t['inspeksi_id'];
+                if (!empty($t['bukti_gambar']) && !str_starts_with((string)$t['bukti_gambar'], '/')) {
+                    $t['bukti_gambar'] = '/static/inspeksi_temuan/' . $t['bukti_gambar'];
+                }
+                $temuanMap[$t['inspeksi_id']][] = $t;
+            }
+            
+            foreach ($results as &$res) {
+                $res['temuan_list'] = $temuanMap[$res['inspeksi_id']] ?? [];
+            }
+        }
+        
+        return $results;
     }
 
     public function getMaintenanceById(int $id): ?array
@@ -366,8 +412,8 @@ class InsModels
         $sql = "
             SELECT 
                 m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_perbaikan, m.waktu_perbaikan, m.tindakan_perbaikan, m.nama_petugas,
-                m.status_perbaikan as status_maintenance, m.hasil_gambar as bukti_gambar, m.submitted_at,
-                i.jenis_inspeksi, i.tanggal, i.lokasi_id,
+                m.status_maintenance, m.hasil_gambar,
+                i.jenis_inspeksi, i.tanggal as tanggal_inspeksi, i.lokasi_id,
                 l.nama_lokasi, l.id_lokasi
             FROM ins_maintenance m
             JOIN ins_inspeksi i ON m.inspeksi_id = i.inspeksi_id
@@ -376,7 +422,12 @@ class InsModels
         ";
         
         $result = Database::fetchOne($sql, ['id' => $id]);
-        return $result ? $this->castMaintenance($result) : null;
+        if ($result) {
+            $result = $this->castMaintenance($result);
+            $result['temuan_list'] = $this->getTemuanByInspeksiId($result['inspeksi_id']);
+            return $result;
+        }
+        return null;
     }
 
     public function getMaintenanceByInspeksiId(int $inspeksiId): ?array
@@ -384,7 +435,7 @@ class InsModels
         $sql = "
             SELECT 
                 m.maintenance_id, m.inspeksi_id, m.user_id, m.tanggal_perbaikan, m.waktu_perbaikan, m.tindakan_perbaikan, m.nama_petugas,
-                m.status_perbaikan as status_maintenance, m.hasil_gambar as bukti_gambar, m.submitted_at
+                m.status_maintenance, m.hasil_gambar as bukti_gambar
             FROM ins_maintenance m
             WHERE m.inspeksi_id = :id
         ";
@@ -401,7 +452,7 @@ class InsModels
     public function createMaintenance(array $data, int $userId): ?array
     {
         $sql = "
-            INSERT INTO ins_maintenance (inspeksi_id, user_id, tanggal_perbaikan, waktu_perbaikan, tindakan_perbaikan, nama_petugas, status_perbaikan)
+            INSERT INTO ins_maintenance (inspeksi_id, user_id, tanggal_perbaikan, waktu_perbaikan, tindakan_perbaikan, nama_petugas, status_maintenance)
             VALUES (:inspeksi, :user_id, :tanggal_perbaikan, :waktu_perbaikan, :tindakan_perbaikan, :nama_petugas, :status)
         ";
         
@@ -455,7 +506,7 @@ class InsModels
     {
         $sql = "
             UPDATE ins_maintenance
-            SET status_perbaikan = :status
+            SET status_maintenance = :status
             WHERE maintenance_id = :id
         ";
         
@@ -488,6 +539,12 @@ class InsModels
         $row['inspeksi_id'] = (int) $row['inspeksi_id'];
         $row['lokasi_id']   = (int) $row['lokasi_id'];
         $row['user_id']     = (int) $row['user_id'];
+        // Alias matching the old FastAPI contract consumed by the frontend
+        $row['nama_inspektor'] = $row['inspektor_name'] ?? null;
+        // Trim MSSQL TIME fractional seconds: 13:48:07.0000000 -> 13:48:07
+        if (!empty($row['jam']) && str_contains((string)$row['jam'], '.')) {
+            $row['jam'] = explode('.', (string)$row['jam'])[0];
+        }
         return $row;
     }
 
@@ -498,27 +555,27 @@ class InsModels
         if (isset($row['user_id'])) {
             $row['user_id'] = (int) $row['user_id'];
         }
+
+        // Trim MSSQL TIME fractional seconds for waktu_perbaikan: 11:00:00.0000000 -> 11:00:00
+        if (!empty($row['waktu_perbaikan']) && str_contains((string)$row['waktu_perbaikan'], '.')) {
+            $row['waktu_perbaikan'] = explode('.', (string)$row['waktu_perbaikan'])[0];
+        }
         
-        // Wrap inspection and location data into objects to match original response shape
+        // Wrap inspection and location data into objects to match original response shape,
+        // but KEEP the flat keys as they are required by the frontend MaintenancePage
         if (isset($row['jenis_inspeksi'])) {
             $row['inspeksi'] = [
                 'jenis_inspeksi'   => $row['jenis_inspeksi'],
-                'tanggal'          => $row['tanggal'],
+                'tanggal'          => $row['tanggal_inspeksi'] ?? null,
                 'lokasi' => [
-                    'lokasi_id'   => (int) $row['lokasi_id'],
-                    'id_lokasi'   => $row['id_lokasi'],
-                    'nama_lokasi' => $row['nama_lokasi'],
+                    'lokasi_id'   => (int) ($row['lokasi_id'] ?? 0),
+                    'id_lokasi'   => $row['id_lokasi'] ?? null,
+                    'nama_lokasi' => $row['nama_lokasi'] ?? null,
                 ]
             ];
             
-            // Remove flat keys
-            unset(
-                $row['jenis_inspeksi'], 
-                $row['tanggal'], 
-                $row['lokasi_id'], 
-                $row['id_lokasi'], 
-                $row['nama_lokasi']
-            );
+            // Note: we do NOT unset the flat keys (jenis_inspeksi, tanggal_inspeksi, dll)
+            // because frontend components read m.jenis_inspeksi, m.nama_lokasi flatly.
         }
         
         return $row;
