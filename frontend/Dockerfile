@@ -13,15 +13,13 @@ COPY . .
 RUN npm run build
 
 # ─────────────────────────────────────────────
-# Stage 2: Serve with Nginx
+# Stage 2: Serve with Apache httpd
 # ─────────────────────────────────────────────
-FROM nginx:1.27-alpine
+FROM httpd:2.4-alpine
 
-RUN rm /etc/nginx/conf.d/default.conf
-
-COPY nginx.conf /etc/nginx/conf.d/app.conf
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY httpd.conf /usr/local/apache2/conf/httpd.conf
+COPY --from=builder /app/dist/ /usr/local/apache2/htdocs/
 
 EXPOSE 80
 
-CMD ["nginx", "-g", "daemon off;"]
+# CMD inherited from base image: ["httpd-foreground"]
