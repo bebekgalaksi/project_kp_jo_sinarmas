@@ -33,8 +33,6 @@ COPY . .
 
 RUN composer dump-autoload --optimize
 
-RUN mkdir -p /app/inspeksi_temuan && chmod -R 777 /app/inspeksi_temuan
-
 EXPOSE 8000
 
 CMD ["php", "-S", "0.0.0.0:8000", "public/index.php"]

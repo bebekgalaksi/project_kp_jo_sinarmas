@@ -42,13 +42,8 @@ class Middleware {
         $roles = array_column($rolesData, 'role_name');
         $modules = [];
         foreach ($roles as $r) {
-            if ($r === 'superadmin') {
+            if ($r === 'superadmin' || str_starts_with($r, 'ftw_')) {
                 $modules[] = 'fittowork';
-                $modules[] = 'inspeksi';
-            } elseif (str_starts_with($r, 'ftw_')) {
-                $modules[] = 'fittowork';
-            } elseif (str_starts_with($r, 'ins_')) {
-                $modules[] = 'inspeksi';
             }
         }
         $modules = array_values(array_unique($modules));
@@ -93,17 +88,5 @@ class Middleware {
 
     public static function requireFtwMedisOrEhfs(array $user): array {
         return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis', 'ftw_ehfs']);
-    }
-
-    public static function requireInsAccess(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ins_supervisor', 'ins_inspektor', 'ins_user']);
-    }
-
-    public static function requireInsSupervisor(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ins_supervisor']);
-    }
-
-    public static function requireInsInspektorUp(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ins_supervisor', 'ins_inspektor']);
     }
 }

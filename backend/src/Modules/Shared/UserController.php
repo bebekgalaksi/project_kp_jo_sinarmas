@@ -28,13 +28,8 @@ class UserController {
 
         $modules = [];
         foreach ($roles as $r) {
-            if ($r === 'superadmin') {
+            if ($r === 'superadmin' || str_starts_with($r, 'ftw_')) {
                 $modules[] = 'fittowork';
-                $modules[] = 'inspeksi';
-            } elseif (str_starts_with($r, 'ftw_')) {
-                $modules[] = 'fittowork';
-            } elseif (str_starts_with($r, 'ins_')) {
-                $modules[] = 'inspeksi';
             }
         }
         $modules = array_values(array_unique($modules));
@@ -160,15 +155,12 @@ class UserController {
             $stmtRole->execute([$rName, $rName]);
             $roleId = $stmtRole->fetchColumn();
             if (!$roleId) {
-                // Try alias mapping e.g. "Inspektor" -> "ins_inspektor", "Supervisor" -> "ins_supervisor", "Admin" -> "superadmin"
                 $alias = strtolower($rName);
-                if (str_contains($alias, 'inspektor')) $target = 'ins_inspektor';
-                elseif (str_contains($alias, 'supervisor')) $target = 'ins_supervisor';
-                elseif (str_contains($alias, 'superadmin') || str_contains($alias, 'admin')) $target = 'superadmin';
-                elseif (str_contains($alias, 'medis') || str_contains($alias, 'dokter')) $target = 'ftw_petugas_medis';
+                if (str_contains($alias, 'superadmin') || str_contains($alias, 'master') || str_contains($alias, 'admin')) $target = 'superadmin';
+                elseif (str_contains($alias, 'medis') || str_contains($alias, 'dokter') || str_contains($alias, 'perawat')) $target = 'ftw_petugas_medis';
                 elseif (str_contains($alias, 'ehfs')) $target = 'ftw_ehfs';
                 elseif (str_contains($alias, 'safety')) $target = 'ftw_safety';
-                else $target = 'ins_user';
+                else $target = 'ftw_petugas_medis';
 
                 $stmtRole->execute([$target, $target]);
                 $roleId = $stmtRole->fetchColumn();
@@ -180,8 +172,8 @@ class UserController {
         }
 
         if (empty($roleIds)) {
-            // Default to ins_user or superadmin
-            $stmtDef = $pdo->query("SELECT TOP 1 role_id FROM roles WHERE role_name = 'ins_user'");
+            // Default to ftw_petugas_medis or superadmin
+            $stmtDef = $pdo->query("SELECT TOP 1 role_id FROM roles WHERE role_name = 'ftw_petugas_medis'");
             $roleIds[] = (int)$stmtDef->fetchColumn();
         }
 
@@ -273,13 +265,11 @@ class UserController {
                 $rId = $stmtRole->fetchColumn();
                 if (!$rId) {
                     $alias = strtolower($rName);
-                    if (str_contains($alias, 'inspektor')) $target = 'ins_inspektor';
-                    elseif (str_contains($alias, 'supervisor')) $target = 'ins_supervisor';
-                    elseif (str_contains($alias, 'superadmin') || str_contains($alias, 'admin')) $target = 'superadmin';
-                    elseif (str_contains($alias, 'medis')) $target = 'ftw_petugas_medis';
+                    if (str_contains($alias, 'superadmin') || str_contains($alias, 'master') || str_contains($alias, 'admin')) $target = 'superadmin';
+                    elseif (str_contains($alias, 'medis') || str_contains($alias, 'dokter') || str_contains($alias, 'perawat')) $target = 'ftw_petugas_medis';
                     elseif (str_contains($alias, 'ehfs')) $target = 'ftw_ehfs';
                     elseif (str_contains($alias, 'safety')) $target = 'ftw_safety';
-                    else $target = 'ins_user';
+                    else $target = 'ftw_petugas_medis';
                     $stmtRole->execute([$target, $target]);
                     $rId = $stmtRole->fetchColumn();
                 }

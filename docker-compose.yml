@@ -30,8 +30,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - ./backend/inspeksi_temuan:/app/inspeksi_temuan
     restart: unless-stopped
 
   frontend:

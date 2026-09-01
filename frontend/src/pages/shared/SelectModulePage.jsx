@@ -12,18 +12,11 @@ const ALL_MODULES = [
     modules: ['fittowork'],
   },
   {
-    id: 'inspeksi',
-    title: 'INSPEKSI',
-    image: '/inspeksi_checklist.jpg',
-    path: '/inspeksi',
-    modules: ['inspeksi'],
-  },
-  {
     id: 'akun',
     title: 'PROFIL AKUN',
     image: '/account.png',
     path: '/akun',
-    modules: ['fittowork', 'inspeksi'], // accessible to everyone since they will have at least one of these
+    modules: ['fittowork'],
   },
 ];
 

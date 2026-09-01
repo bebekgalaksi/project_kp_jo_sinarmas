@@ -114,9 +114,9 @@ HTML;
         $spec = [
             'openapi' => '3.0.3',
             'info' => [
-                'title' => 'Sinarmas Integrated EHFS & Fit to Work API',
-                'description' => "Dokumentasi API terintegrasi untuk Modul Fit to Work (FTW) dan Inspeksi Keselamatan (EHFS).\n\n**Autentikasi:** Gunakan token JWT Bearer pada tombol **Authorize** setelah login melalui endpoint `/api/auth/login`.",
-                'version' => '2.0.0'
+                'title' => 'Sinarmas Fit to Work API',
+                'description' => "Dokumentasi API resmi untuk Modul Fit to Work (FTW).\n\n**Autentikasi:** Gunakan token JWT Bearer pada tombol **Authorize** setelah login melalui endpoint `/api/auth/login`.",
+                'version' => '2.1.0'
             ],
             'servers' => [
                 [
@@ -149,10 +149,7 @@ HTML;
                 ['name' => 'Fit to Work - Lookups', 'description' => 'Data master lookup formulir FTW'],
                 ['name' => 'Fit to Work - Pekerja', 'description' => 'Manajemen data pekerja'],
                 ['name' => 'Fit to Work - Kesehatan', 'description' => 'Pemeriksaan kesehatan pekerja (bisa berkali-kali dengan timestamp)'],
-                ['name' => 'Fit to Work - Rekap', 'description' => 'Rekapitulasi dan summary status pekerja'],
-                ['name' => 'Inspeksi - Lokasi', 'description' => 'Master lokasi inspeksi'],
-                ['name' => 'Inspeksi - Main', 'description' => 'Checklist & temuan inspeksi'],
-                ['name' => 'Inspeksi - Maintenance', 'description' => 'Tindak lanjut perbaikan temuan']
+                ['name' => 'Fit to Work - Rekap', 'description' => 'Rekapitulasi dan summary status pekerja']
             ],
             'paths' => [
                 '/health' => [

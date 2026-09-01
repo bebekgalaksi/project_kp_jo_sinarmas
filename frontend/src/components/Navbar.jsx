@@ -61,28 +61,6 @@ export default function Navbar({ activeModule }) {
               )}
             </>
           )}
-
-          {activeModule === 'Inspeksi' && (
-            <>
-              <Link to="/inspeksi" className={`nav-link ${location.pathname === '/inspeksi' ? 'active' : ''}`}>
-                Menu Utama
-              </Link>
-              <Link to="/inspeksi/checklist-select" className={`nav-link ${location.pathname.startsWith('/inspeksi/checklist') ? 'active' : ''}`}>
-                Checklist
-              </Link>
-              <Link to="/inspeksi/hasil" className={`nav-link ${location.pathname === '/inspeksi/hasil' ? 'active' : ''}`}>
-                Hasil Inspeksi
-              </Link>
-              {(roles.includes('ins_supervisor') || isSuperadmin) && (
-                <Link to="/inspeksi/lokasi" className={`nav-link ${location.pathname === '/inspeksi/lokasi' ? 'active' : ''}`}>
-                  Data Lokasi
-                </Link>
-              )}
-              <Link to="/inspeksi/maintenance" className={`nav-link ${location.pathname === '/inspeksi/maintenance' ? 'active' : ''}`}>
-                Maintenance
-              </Link>
-            </>
-          )}
         </nav>
 
         {/* Right Section: Controls & Profile */}

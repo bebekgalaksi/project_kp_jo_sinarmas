@@ -11,9 +11,6 @@ use App\Modules\FitToWork\LookupController;
 use App\Modules\FitToWork\PekerjaController;
 use App\Modules\FitToWork\KesehatanController;
 use App\Modules\FitToWork\RekapController;
-use App\Modules\Inspeksi\LokasiController;
-use App\Modules\Inspeksi\InspeksiController;
-use App\Modules\Inspeksi\MaintenanceController;
 use Dotenv\Dotenv;
 
 // Load .env if present
@@ -45,26 +42,12 @@ if ($uri === '') {
     $uri = '/';
 }
 
-// 1. Static file serving for /static/inspeksi_temuan/...
-if (str_starts_with($uri, '/static/inspeksi_temuan/')) {
-    $filename = basename($uri);
-    $filePath = __DIR__ . '/../inspeksi_temuan/' . $filename;
-    if (file_exists($filePath) && is_file($filePath)) {
-        $mime = mime_content_type($filePath) ?: 'application/octet-stream';
-        header("Content-Type: {$mime}");
-        header("Content-Length: " . filesize($filePath));
-        readfile($filePath);
-        exit;
-    }
-    Response::notFound("File");
-}
-
 try {
-    // 2. Health check & Docs
+    // 1. Health check & Docs
     if (($method === 'GET' || $method === 'HEAD') && $uri === '/health') {
         Response::json([
             'status' => 'ok',
-            'message' => 'Backend is running gracefully.'
+            'message' => 'Backend Fit to Work is running gracefully.'
         ]);
     }
     if (($method === 'GET' || $method === 'HEAD') && ($uri === '/docs' || $uri === '/docs/' || $uri === '/api/docs')) {
@@ -74,7 +57,7 @@ try {
         DocsController::renderOpenApiJson();
     }
 
-    // 3. Auth Endpoints
+    // 2. Auth Endpoints
     if ($method === 'POST' && $uri === '/api/auth/login') {
         AuthController::login($request);
     }
@@ -88,7 +71,7 @@ try {
         AuthController::updateProfile($request);
     }
 
-    // 4. Admin User Management
+    // 3. Admin User Management
     if ($method === 'GET' && $uri === '/api/admin/users') {
         UserController::listUsers($request);
     }
@@ -102,7 +85,7 @@ try {
         if ($method === 'DELETE') UserController::deleteUser($request, $userId);
     }
 
-    // 5. Fit to Work - Lookups
+    // 4. Fit to Work - Lookups
     if ($method === 'GET' && $uri === '/api/fittowork/lookup/asal') {
         LookupController::getAsal($request);
     }
@@ -116,7 +99,7 @@ try {
         LookupController::getPekerjaan($request);
     }
 
-    // 6. Fit to Work - Pekerja
+    // 5. Fit to Work - Pekerja
     if ($method === 'GET' && $uri === '/api/fittowork/pekerja') {
         PekerjaController::listPekerja($request);
     }
@@ -130,7 +113,7 @@ try {
         if ($method === 'DELETE') PekerjaController::deletePekerja($request, $pekerjaId);
     }
 
-    // 7. Fit to Work - Kesehatan
+    // 6. Fit to Work - Kesehatan
     if ($method === 'GET' && $uri === '/api/fittowork/kesehatan') {
         KesehatanController::listKesehatan($request);
     }
@@ -147,79 +130,12 @@ try {
         if ($method === 'DELETE') KesehatanController::deleteKesehatan($request, $kesehatanId);
     }
 
-    // 8. Fit to Work - Rekap
+    // 7. Fit to Work - Rekap
     if ($method === 'GET' && $uri === '/api/fittowork/rekap') {
         RekapController::listRekap($request);
     }
     if ($method === 'GET' && $uri === '/api/fittowork/rekap/summary') {
         RekapController::rekapSummary($request);
-    }
-
-    // 9. Inspeksi - Lokasi
-    if ($method === 'GET' && $uri === '/api/inspeksi/lokasi') {
-        LokasiController::listLokasi($request);
-    }
-    if ($method === 'POST' && $uri === '/api/inspeksi/lokasi') {
-        LokasiController::createLokasi($request);
-    }
-    if (preg_match('#^/api/inspeksi/lokasi/(\d+)$#', $uri, $m)) {
-        $lokasiId = (int)$m[1];
-        if ($method === 'GET') LokasiController::getLokasi($request, $lokasiId);
-        if ($method === 'PUT') LokasiController::updateLokasi($request, $lokasiId);
-        if ($method === 'DELETE') LokasiController::deleteLokasi($request, $lokasiId);
-    }
-
-    // 10. Inspeksi - Temuan Aliases
-    if ($method === 'POST' && ($uri === '/api/add_inspeksi_temuan' || $uri === '/api/inspeksi/add_inspeksi_temuan')) {
-        InspeksiController::addTemuan($request);
-    }
-
-    // 11. Inspeksi - Inspeksi Main
-    if ($method === 'GET' && $uri === '/api/inspeksi/inspeksi') {
-        InspeksiController::listInspeksi($request);
-    }
-    if ($method === 'POST' && $uri === '/api/inspeksi/inspeksi') {
-        InspeksiController::createInspeksi($request);
-    }
-    if (preg_match('#^/api/inspeksi/inspeksi/(\d+)$#', $uri, $m)) {
-        $inspeksiId = (int)$m[1];
-        if ($method === 'GET') InspeksiController::getDetailInspeksi($request, $inspeksiId);
-        if ($method === 'DELETE') InspeksiController::deleteInspeksi($request, $inspeksiId);
-    }
-    if (preg_match('#^/api/inspeksi/inspeksi/(\d+)/emergency-lamp$#', $uri, $m)) {
-        if ($method === 'PUT') InspeksiController::saveEmergencyLamp($request, (int)$m[1]);
-    }
-    if (preg_match('#^/api/inspeksi/inspeksi/(\d+)/safety-shower$#', $uri, $m)) {
-        if ($method === 'PUT') InspeksiController::saveSafetyShower($request, (int)$m[1]);
-    }
-    if (preg_match('#^/api/inspeksi/inspeksi/(\d+)/spill-kit$#', $uri, $m)) {
-        if ($method === 'PUT') InspeksiController::saveSpillKit($request, (int)$m[1]);
-    }
-    if (preg_match('#^/api/inspeksi/inspeksi/(\d+)/temuan$#', $uri, $m)) {
-        if ($method === 'POST') InspeksiController::addTemuan($request, (int)$m[1]);
-    }
-    if (preg_match('#^/api/inspeksi/inspeksi/(\d+)/maintenance$#', $uri, $m)) {
-        if ($method === 'POST') MaintenanceController::createMaintenance($request, (int)$m[1]);
-    }
-
-    // 12. Inspeksi - Maintenance
-    if ($method === 'GET' && $uri === '/api/inspeksi/maintenance') {
-        MaintenanceController::listMaintenance($request);
-    }
-    if ($method === 'POST' && $uri === '/api/inspeksi/maintenance') {
-        MaintenanceController::createMaintenance($request);
-    }
-    if (preg_match('#^/api/inspeksi/maintenance/(\d+)$#', $uri, $m)) {
-        $maintId = (int)$m[1];
-        if ($method === 'GET') MaintenanceController::getMaintenance($request, $maintId);
-        if ($method === 'PUT') MaintenanceController::updateMaintenance($request, $maintId);
-        if ($method === 'DELETE') MaintenanceController::deleteMaintenance($request, $maintId);
-    }
-    if (preg_match('#^/api/inspeksi/maintenance/(\d+)/status$#', $uri, $m)) {
-        if ($method === 'PATCH' || $method === 'PUT') MaintenanceController::patchStatus($request, (int)$m[1]);
-    }
-    if (preg_match('#^/api/inspeksi/maintenance/(\d+)/upload_gambar$#', $uri, $m)) {
-        if ($method === 'POST') MaintenanceController::uploadGambar($request, (int)$m[1]);
     }
 
     // 404 Route Not Found

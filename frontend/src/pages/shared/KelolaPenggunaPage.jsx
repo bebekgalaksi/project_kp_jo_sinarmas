@@ -63,7 +63,7 @@ function UserModal({ mode, initialData, onSave, onClose }) {
   const [namaLengkap, setNamaLengkap] = useState(initialData?.nama_lengkap || '');
   const [email, setEmail]             = useState(initialData?.email || '');
   const [password, setPassword]       = useState('');
-  const [role, setRole]               = useState(initialData?.role || 'Inspektor');
+  const [role, setRole]               = useState(initialData?.role || 'ftw_petugas_medis');
   const [saving, setSaving]           = useState(false);
   const [error, setError]             = useState('');
 
@@ -98,10 +98,10 @@ function UserModal({ mode, initialData, onSave, onClose }) {
   };
 
   const ROLES = [
-    { value: 'master',     label: 'Master' },
-    { value: 'Supervisor', label: 'Supervisor' },
-    { value: 'Inspektor',  label: 'Inspektor' },
-    { value: 'User',       label: 'User' },
+    { value: 'master',            label: 'Master (Superadmin)' },
+    { value: 'ftw_petugas_medis', label: 'Petugas Medis' },
+    { value: 'ftw_ehfs',          label: 'EHFS' },
+    { value: 'ftw_safety',        label: 'Safety' },
   ];
 
   return (
@@ -274,7 +274,7 @@ export default function KelolaPenggunaPage() {
 
   const totalUsers      = totalCount;
   const totalMaster     = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin')).length;
-  const totalSupervisor = users.filter(u => u.role === 'Supervisor' || u.roles?.includes('ins_supervisor')).length;
+  const totalMedis      = users.filter(u => u.roles?.includes('ftw_petugas_medis')).length;
 
   const handleSave = async (formData) => {
     if (modal.mode === 'add') {
