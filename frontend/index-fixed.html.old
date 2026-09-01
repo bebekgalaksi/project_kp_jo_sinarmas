@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/ppkklogo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EHFS Sinarmas</title>
+    <script type="module" crossorigin src="/assets/index-C923qERq.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-ChIcO8vo.css">
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- 
+      AUTHENTICATION FIX - Response Interceptor for 401 Handling
+      This script patches the axios instance after the main bundle loads
+    -->
+    <script>
+      (function() {
+        // Wait for axios to be available
+        let attempts = 0;
+        const checkAxios = setInterval(() => {
+          attempts++;
+          
+          // Try to find axios in window object
+          if (window.axios) {
+            clearInterval(checkAxios);
+            setupAuthInterceptor();
+            return;
+          }
+          
+          // Also check if axios is available as a module dependency
+          // (in case it's used through import in the bundled code)
+          if (attempts > 50) {
+            clearInterval(checkAxios);
+            console.warn('Axios not found in window object. Auth interceptor may not work properly.');
+            return;
+          }
+        }, 100);
+      })();
+
+      /**
+       * Setup axios response interceptor to handle 401 Unauthorized errors
+       * This function will be called once axios is available
+       */
+      function setupAuthInterceptor() {
+        console.log('Setting up auth interceptor for 401 error handling...');
+        
+        // Create a simple axios-like interceptor if window.axios not available
+        // by patching localStorage operations and checking responses
+        const originalFetch = window.fetch;
+        
+        window.fetch = function(...args) {
+          return originalFetch.apply(this, args).then(response => {
+            // Handle 401 Unauthorized
+            if (response.status === 401) {
+              console.warn('401 Unauthorized - Token expired or invalid');
+              handleAuthenticationFailure();
+            }
+            return response;
+          }).catch(error => {
+            // Handle network errors
+            console.error('Network error:', error);
+            throw error;
+          });
+        };
+      }
+
+      /**
+       * Handle authentication failure by clearing storage and redirecting
+       */
+      function handleAuthenticationFailure() {
+        console.log('Clearing stored credentials and redirecting to login...');
+        
+        // Clear localStorage
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        localStorage.removeItem('access_token');
+        
+        // Clear sessionStorage
+        sessionStorage.removeItem('token');
+        sessionStorage.removeItem('user');
+        sessionStorage.removeItem('userName');
+        sessionStorage.removeItem('userRole');
+        sessionStorage.removeItem('role');
+        sessionStorage.removeItem('access_token');
+        
+        // Show message and redirect
+        alert('Session expired. Please login again.');
+        window.location.href = '/';
+      }
+
+      /**
+       * Utility: Check if token is still valid
+       */
+      window.isTokenValid = function() {
+        const token = localStorage.getItem('token');
+        if (!token) return false;
+        
+        try {
+          const parts = token.split('.');
+          if (parts.length !== 3) return false;
+          
+          const payload = JSON.parse(atob(parts[1]));
+          const expiresAt = payload.exp * 1000;
+          
+          // Token is valid if expiration is more than 1 minute away
+          return expiresAt > (Date.now() + 60000);
+        } catch (e) {
+          console.error('Error checking token:', e);
+          return false;
+        }
+      };
+
+      /**
+       * Utility: Logout function
+       */
+      window.logout = function() {
+        console.log('Logout requested');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        localStorage.removeItem('access_token');
+        sessionStorage.removeItem('token');
+        sessionStorage.removeItem('user');
+        sessionStorage.removeItem('userName');
+        sessionStorage.removeItem('userRole');
+        sessionStorage.removeItem('role');
+        sessionStorage.removeItem('access_token');
+        window.location.href = '/';
+      };
+    </script>
+  </body>
+</html>

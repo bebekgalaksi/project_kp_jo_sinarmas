@@ -5,20 +5,73 @@ namespace App\Config;
 use PDO;
 use PDOException;
 use Exception;
+use Dotenv\Dotenv;
 
 class Database {
     private static ?PDO $pdo = null;
+    private static array $env = [];
+    private static bool $envLoaded = false;
+
+    private static function loadEnv(): void {
+        if (self::$envLoaded) {
+            return;
+        }
+
+        // Try multiple .env paths
+        $envPaths = [
+            'C:\\apps\\backend\\.env',        // Windows native deployment
+            __DIR__ . '/../../.env',           // Relative from Config dir
+            __DIR__ . '/../../../.env',        // Relative from src dir
+            dirname(__DIR__, 3) . '/.env',     // Fallback relative
+        ];
+
+        foreach ($envPaths as $envPath) {
+            if (file_exists($envPath)) {
+                // Parse .env file directly
+                $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+                if ($lines) {
+                    foreach ($lines as $line) {
+                        // Skip comments
+                        if (strpos(trim($line), '#') === 0) {
+                            continue;
+                        }
+                        // Parse KEY=VALUE
+                        if (strpos($line, '=') !== false) {
+                            list($key, $value) = explode('=', $line, 2);
+                            $key = trim($key);
+                            $value = trim($value);
+                            // Remove quotes if present
+                            $value = preg_replace('/^["\']|["\']$/', '', $value);
+                            self::$env[$key] = $value;
+                        }
+                    }
+                    self::$envLoaded = true;
+                    return;
+                }
+            }
+        }
+
+        self::$envLoaded = true;
+    }
+
+    private static function getEnv(string $key, string $default = ''): string {
+        self::loadEnv();
+        return self::$env[$key] ?? $default;
+    }
 
     public static function getConnection(): PDO {
         if (self::$pdo !== null) {
             return self::$pdo;
         }
 
-        $host = getenv('DB_HOST') ?: 'db';
-        $port = getenv('DB_PORT') ?: '1433';
-        $dbname = getenv('DB_NAME') ?: (getenv('DB_DATABASE') ?: 'sinarmas_integrated');
-        $user = getenv('DB_USER') ?: (getenv('DB_USERNAME') ?: 'sa');
-        $pass = getenv('DB_PASSWORD') ?: (getenv('MSSQL_SA_PASSWORD') ?: 'Sinarmas_Db_Pass_2026!');
+        // Load .env file if not already loaded
+        self::loadEnv();
+
+        $host = self::getEnv('DB_HOST');
+        $port = self::getEnv('DB_PORT');
+        $dbname = self::getEnv('DB_NAME');
+        $user = self::getEnv('DB_USER');
+        $pass = self::getEnv('DB_PASSWORD');
 
         // Check if DATABASE_URL or SYNC_DATABASE_URL is provided
         $dbUrl = getenv('SYNC_DATABASE_URL') ?: getenv('DATABASE_URL');
