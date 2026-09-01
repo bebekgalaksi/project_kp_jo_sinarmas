@@ -19,7 +19,7 @@ if (!file_exists($envFile)) {
     $envFile = __DIR__ . '/../../.env';
 }
 if (file_exists($envFile)) {
-    $dotenv = Dotenv::createImmutable(dirname($envFile), basename($envFile));
+    $dotenv = Dotenv::createUnsafeImmutable(dirname($envFile), basename($envFile));
     $dotenv->safeLoad();
 }
 

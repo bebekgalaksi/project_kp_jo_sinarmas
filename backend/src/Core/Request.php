@@ -17,12 +17,20 @@ class Request {
 
     private function extractHeaders(): array {
         $headers = [];
+        if (function_exists('getallheaders')) {
+            $all = getallheaders();
+            if (is_array($all)) {
+                foreach ($all as $key => $value) {
+                    $headers[strtolower($key)] = $value;
+                }
+            }
+        }
         foreach ($_SERVER as $key => $value) {
             if (str_starts_with($key, 'HTTP_')) {
                 $name = str_replace('_', '-', strtolower(substr($key, 5)));
                 $headers[$name] = $value;
-            } elseif (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH'])) {
-                $name = str_replace('_', '-', strtolower($key));
+            } elseif (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH', 'REDIRECT_HTTP_AUTHORIZATION'])) {
+                $name = str_replace(['redirect_', '_'], ['', '-'], strtolower($key));
                 $headers[$name] = $value;
             }
         }

@@ -211,15 +211,23 @@ function UserModal({ mode, initialData, onSave, onClose }) {
 
 export default function KelolaPenggunaPage() {
   const navigate  = useNavigate();
-  const { user } = useContext(AuthContext);
-  const isSuperadmin = user?.roles?.includes('superadmin') || (sessionStorage.getItem('userRole') || '').toLowerCase() === 'master';
+  const { user, loading: authLoading } = useContext(AuthContext);
+  
+  const storedRole = (sessionStorage.getItem('userRole') || sessionStorage.getItem('role') || localStorage.getItem('role') || '').toLowerCase();
+  const isSuperadmin = Boolean(
+    user?.roles?.includes('superadmin') || 
+    user?.role?.toLowerCase() === 'master' || 
+    user?.role?.toLowerCase() === 'superadmin' || 
+    storedRole === 'master' || 
+    storedRole === 'superadmin'
+  );
 
-  // Guard: hanya superadmin
+  // Guard: hanya superadmin (tunggu authLoading selesai sebelum redirect)
   useEffect(() => {
-    if (!isSuperadmin) {
+    if (!authLoading && !isSuperadmin) {
       navigate('/select-module', { replace: true });
     }
-  }, [isSuperadmin, navigate]);
+  }, [isSuperadmin, authLoading, navigate]);
 
   const [users, setUsers]               = useState([]);
   const [loading, setLoading]           = useState(true);
@@ -257,7 +265,7 @@ export default function KelolaPenggunaPage() {
 
       const res  = await fetch(`/api/admin/users?${q.toString()}`);
       const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Gagal memuat data user.');
+      if (!res.ok) throw new Error(json.detail || json.error?.message || 'Gagal memuat data user.');
       
       setUsers(json.data || []);
       setTotalCount(json.total || 0);
@@ -269,12 +277,15 @@ export default function KelolaPenggunaPage() {
   };
 
   useEffect(() => { 
-    fetchUsers(); 
-  }, [page, debouncedSearch]);
+    if (isSuperadmin) {
+      fetchUsers(); 
+    }
+  }, [page, debouncedSearch, isSuperadmin]);
 
   const totalUsers      = totalCount;
-  const totalMaster     = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin')).length;
-  const totalMedis      = users.filter(u => u.roles?.includes('ftw_petugas_medis')).length;
+  const totalMaster     = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin') || u.nama_lengkap === 'master').length;
+  const totalMedis      = users.filter(u => u.roles?.includes('ftw_petugas_medis') || u.role === 'Petugas Medis').length;
+  const totalSupervisor = users.filter(u => u.roles?.includes('ins_supervisor') || u.roles?.includes('ftw_ehfs') || u.role === 'Supervisor').length;
 
   const handleSave = async (formData) => {
     if (modal.mode === 'add') {
@@ -487,8 +498,8 @@ export default function KelolaPenggunaPage() {
                       </td>
                       <td style={{ color: '#64748b' }}>{user.email || '-'}</td>
                       <td>
-                        <span className={`kp-role-pill ${user.role || 'User'}`}>
-                          {user.role || 'User'}
+                        <span className={`kp-role-pill ${(user.roles && user.roles[0]) || user.role || 'User'}`}>
+                          {user.role || (user.roles && user.roles.map(r => r === 'superadmin' ? 'Master' : r.replace('ftw_', '').replace('ins_', '')).join(', ')) || 'User'}
                         </span>
                       </td>
                       <td>

@@ -344,12 +344,12 @@ export default function DataPekerjaPage() {
                       <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
                       <td>{p.umur ?? '—'}</td>
-                      <td>{asalList.find(a => a.asal_id === p.asal_id)?.nama_asal || '—'}</td>
-                      <td>{karyawanList.find(k => k.karyawan_id === p.karyawan_id)?.tipe_karyawan || '—'}</td>
-                      <td>{vendorList.find(v => v.vendor_id === p.vendor_id)?.nama_vendor || '—'}</td>
+                      <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal || '—'}</td>
+                      <td>{p.tipe_karyawan || p.karyawan_tipe || karyawanList.find(k => String(k.karyawan_id) === String(p.karyawan_id))?.tipe_karyawan || '—'}</td>
+                      <td>{p.nama_vendor || p.vendor_nama || vendorList.find(v => String(v.vendor_id) === String(p.vendor_id))?.nama_vendor || '—'}</td>
                       <td>
                         <span title={p.deskripsi_pekerjaan || ''}>
-                          {p.nama_pekerjaan || pekerjaanList.find(pk => pk.pekerjaan_id === p.pekerjaan_id)?.jenis_pekerjaan || '—'}
+                          {p.nama_pekerjaan || p.jenis_pekerjaan || pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan || '—'}
                         </span>
                       </td>
                       <td>{p.area_kerja || '—'}</td>
@@ -623,26 +623,26 @@ export default function DataPekerjaPage() {
                 </div>
                 <div className="dp-view-item">
                   <label>Asal</label>
-                  <span>{asalList.find(a => a.asal_id === viewTarget.asal_id)?.nama_asal || '—'}</span>
+                  <span>{viewTarget.nama_asal || viewTarget.asal_nama || asalList.find(a => String(a.asal_id) === String(viewTarget.asal_id))?.nama_asal || '—'}</span>
                 </div>
 
                 {/* Tampilkan tipe karyawan / vendor secara dinamis jika ada */}
-                {viewTarget.karyawan_id && (
+                {(viewTarget.karyawan_id || viewTarget.tipe_karyawan || viewTarget.karyawan_tipe) && (
                   <div className="dp-view-item">
                     <label>Tipe Karyawan</label>
-                    <span>{karyawanList.find(k => k.karyawan_id === viewTarget.karyawan_id)?.tipe_karyawan || '—'}</span>
+                    <span>{viewTarget.tipe_karyawan || viewTarget.karyawan_tipe || karyawanList.find(k => String(k.karyawan_id) === String(viewTarget.karyawan_id))?.tipe_karyawan || '—'}</span>
                   </div>
                 )}
-                {viewTarget.vendor_id && (
+                {(viewTarget.vendor_id || viewTarget.nama_vendor || viewTarget.vendor_nama) && (
                   <div className="dp-view-item">
                     <label>Vendor</label>
-                    <span>{vendorList.find(v => v.vendor_id === viewTarget.vendor_id)?.nama_vendor || '—'}</span>
+                    <span>{viewTarget.nama_vendor || viewTarget.vendor_nama || vendorList.find(v => String(v.vendor_id) === String(viewTarget.vendor_id))?.nama_vendor || '—'}</span>
                   </div>
                 )}
 
                 <div className="dp-view-item">
                   <label>Jenis Pekerjaan</label>
-                  <span>{pekerjaanList.find(pk => pk.pekerjaan_id === viewTarget.pekerjaan_id)?.jenis_pekerjaan || '—'}</span>
+                  <span>{viewTarget.jenis_pekerjaan || pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(viewTarget.pekerjaan_id))?.jenis_pekerjaan || '—'}</span>
                 </div>
                 <div className="dp-view-item">
                   <label>Nama Pekerjaan (Spesifik)</label>

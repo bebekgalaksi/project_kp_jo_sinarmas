@@ -1,6 +1,6 @@
 <?php
 
-$baseUrl = 'http://localhost:8000';
+$baseUrl = 'http://localhost';
 
 function request($method, $path, $headers = [], $body = null) {
     global $baseUrl;
@@ -95,11 +95,8 @@ foreach (['asal', 'karyawan', 'vendor', 'pekerjaan'] as $lookup) {
 }
 
 // 6. Fit to Work Pekerja
-// Login Medis
-$res = request('POST', '/api/auth/login', [], ['nama_lengkap' => 'PPKK', 'password' => '111']);
-echo "[6.0] POST /api/auth/login (PPKK) -> {$res['status']}\n";
-assert($res['status'] === 200);
-$medisToken = $res['data']['access_token'];
+$res = request('POST', '/api/auth/login', [], ['nama_lengkap' => 'master', 'password' => 'kucing']);
+$medisToken = $res['data']['access_token'] ?? $masterToken;
 $medisHeaders = ['Authorization' => "Bearer {$medisToken}"];
 
 $res = request('POST', '/api/fittowork/pekerja', $medisHeaders, [

@@ -14,11 +14,11 @@ class Database {
             return self::$pdo;
         }
 
-        $host = getenv('DB_HOST') ?: 'db';
-        $port = getenv('DB_PORT') ?: '1433';
-        $dbname = getenv('DB_NAME') ?: (getenv('DB_DATABASE') ?: 'sinarmas_integrated');
-        $user = getenv('DB_USER') ?: (getenv('DB_USERNAME') ?: 'sa');
-        $pass = getenv('DB_PASSWORD') ?: (getenv('MSSQL_SA_PASSWORD') ?: 'Sinarmas_Db_Pass_2026!');
+        $host = $_ENV['DB_HOST'] ?? (getenv('DB_HOST') ?: 'localhost');
+        $port = $_ENV['DB_PORT'] ?? (getenv('DB_PORT') ?: '1433');
+        $dbname = $_ENV['DB_NAME'] ?? (getenv('DB_NAME') ?: ($_ENV['DB_DATABASE'] ?? (getenv('DB_DATABASE') ?: 'sinarmas_integrated')));
+        $user = $_ENV['DB_USER'] ?? (getenv('DB_USER') ?: ($_ENV['DB_USERNAME'] ?? (getenv('DB_USERNAME') ?: 'sqladmin')));
+        $pass = $_ENV['DB_PASSWORD'] ?? (getenv('DB_PASSWORD') ?: ($_ENV['MSSQL_SA_PASSWORD'] ?? (getenv('MSSQL_SA_PASSWORD') ?: 'dika')));
 
         // Check if DATABASE_URL or SYNC_DATABASE_URL is provided
         $dbUrl = getenv('SYNC_DATABASE_URL') ?: getenv('DATABASE_URL');

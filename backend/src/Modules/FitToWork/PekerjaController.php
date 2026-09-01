@@ -15,10 +15,17 @@ class PekerjaController {
             'nama_pekerja' => $row['nama_pekerja'],
             'umur' => isset($row['umur']) && $row['umur'] !== null ? (int)$row['umur'] : null,
             'asal_id' => isset($row['asal_id']) && $row['asal_id'] !== null ? (int)$row['asal_id'] : null,
+            'asal_nama' => $row['asal_nama'] ?? null,
+            'nama_asal' => $row['asal_nama'] ?? null,
             'karyawan_id' => isset($row['karyawan_id']) && $row['karyawan_id'] !== null ? (int)$row['karyawan_id'] : null,
+            'karyawan_tipe' => $row['karyawan_tipe'] ?? null,
+            'tipe_karyawan' => $row['karyawan_tipe'] ?? null,
             'vendor_id' => isset($row['vendor_id']) && $row['vendor_id'] !== null ? (int)$row['vendor_id'] : null,
+            'vendor_nama' => $row['vendor_nama'] ?? null,
+            'nama_vendor' => $row['vendor_nama'] ?? null,
             'nama_pekerjaan' => $row['nama_pekerjaan'] ?? null,
             'pekerjaan_id' => isset($row['pekerjaan_id']) && $row['pekerjaan_id'] !== null ? (int)$row['pekerjaan_id'] : null,
+            'jenis_pekerjaan' => $row['jenis_pekerjaan'] ?? null,
             'deskripsi_pekerjaan' => $row['deskripsi_pekerjaan'] ?? null,
             'area_kerja' => $row['area_kerja'] ?? null,
             'nama_safety' => $row['nama_safety'] ?? null,
@@ -63,10 +70,18 @@ class PekerjaController {
         $pdo = Database::getConnection();
         $sql = "
             SELECT p.*,
+                   a.nama_asal AS asal_nama,
+                   k.tipe_karyawan AS karyawan_tipe,
+                   v.nama_vendor AS vendor_nama,
+                   pk.jenis_pekerjaan AS jenis_pekerjaan,
                    (SELECT COUNT(*) FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id) AS total_kesehatan,
                    (SELECT TOP 1 h.status_kondisi FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_status_kondisi,
                    (SELECT TOP 1 h.submitted_at FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_kesehatan_at
             FROM ftw_pekerja p
+            LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+            LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+            LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
+            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
             WHERE {$whereSql}
             ORDER BY p.submitted_at DESC
         ";
@@ -85,10 +100,18 @@ class PekerjaController {
         $pdo = Database::getConnection();
         $sql = "
             SELECT p.*,
+                   a.nama_asal AS asal_nama,
+                   k.tipe_karyawan AS karyawan_tipe,
+                   v.nama_vendor AS vendor_nama,
+                   pk.jenis_pekerjaan AS jenis_pekerjaan,
                    (SELECT COUNT(*) FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id) AS total_kesehatan,
                    (SELECT TOP 1 h.status_kondisi FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_status_kondisi,
                    (SELECT TOP 1 h.submitted_at FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_kesehatan_at
             FROM ftw_pekerja p
+            LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+            LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+            LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
+            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
             WHERE p.pekerja_id = ?
         ";
         $stmt = $pdo->prepare($sql);
