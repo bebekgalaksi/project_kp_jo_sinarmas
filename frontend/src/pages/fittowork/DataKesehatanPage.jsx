@@ -533,8 +533,8 @@ export default function DataKesehatanPage() {
                         <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
                         <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
                         <td>{p.umur ?? '—'}</td>
-                        <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal ?? '—'}</td>
-                        <td>{p.jenis_pekerjaan || pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan ?? p.nama_pekerjaan ?? '—'}</td>
+                        <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal || '—'}</td>
+                        <td>{p.jenis_pekerjaan || pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan || p.nama_pekerjaan || '—'}</td>
                         <td>{p.area_kerja ?? '—'}</td>
                         <td>
                           <div className="dk-status-cell">
