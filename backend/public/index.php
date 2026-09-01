@@ -4,6 +4,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\DocsController;
 use App\Modules\Shared\AuthController;
 use App\Modules\Shared\UserController;
 use App\Modules\FitToWork\LookupController;
@@ -59,12 +60,18 @@ if (str_starts_with($uri, '/static/inspeksi_temuan/')) {
 }
 
 try {
-    // 2. Health check
-    if ($method === 'GET' && $uri === '/health') {
+    // 2. Health check & Docs
+    if (($method === 'GET' || $method === 'HEAD') && $uri === '/health') {
         Response::json([
             'status' => 'ok',
             'message' => 'Backend is running gracefully.'
         ]);
+    }
+    if (($method === 'GET' || $method === 'HEAD') && ($uri === '/docs' || $uri === '/docs/' || $uri === '/api/docs')) {
+        DocsController::renderSwaggerUI();
+    }
+    if (($method === 'GET' || $method === 'HEAD') && ($uri === '/docs/openapi.json' || $uri === '/api/openapi.json')) {
+        DocsController::renderOpenApiJson();
     }
 
     // 3. Auth Endpoints

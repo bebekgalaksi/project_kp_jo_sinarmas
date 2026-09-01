@@ -1,7 +1,8 @@
 -- =============================================================================
 -- DUMP DATABASE: sinarmas_integrated
--- Exported: 2026-08-27 06:13:43
+-- Updated: 2026-09-01 10:55:00
 -- Complete Schema & Data (Compatible with MSSQL 2019, 2022, 2025 & Azure SQL)
+-- Integrated Modules: Fit to Work (Multiple Examinations & Timestamps) & Inspeksi
 -- =============================================================================
 
 SET ANSI_NULLS ON;
@@ -493,13 +494,15 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET IDENTITY_INSERT [dbo].[ftw_kesehatan] ON;
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 2)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (2, 1, N'110/70', N'Negatif', 38.0, 60, 98, N'Demam', N'Autoimun', N'UNFIT', N'Pendik', 1, '2026-08-10');
+    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (2, 1, N'110/70', N'Negatif', 38.0, 60, 98, N'Demam', N'Autoimun', N'UNFIT', N'Pendik', 1, '2026-08-10 08:30:00.0000000 +07:00');
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 3)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (3, 4, N'120/80', N'Negatif', 37.0, 90, 99, N'-', N'-', N'FIT', N'PPKK', 1, '2026-08-11');
+    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (3, 4, N'120/80', N'Negatif', 37.0, 90, 99, N'-', N'-', N'FIT', N'PPKK', 1, '2026-08-11 09:15:00.0000000 +07:00');
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 4)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (4, 5, N'120/80', N'Negatif', 37.0, 78, 99, N'-', N'-', N'FIT', N'Bayu', 1, '2026-08-20');
+    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (4, 5, N'120/80', N'Negatif', 37.0, 78, 99, N'-', N'-', N'FIT', N'Bayu', 1, '2026-08-20 08:00:00.0000000 +07:00');
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 5)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (5, 6, N'120/80', N'Negatif', 36.0, 90, 97, N'-', N'-', N'FIT', N'PPKK', 1, '2026-08-20');
+    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (5, 6, N'120/80', N'Negatif', 36.0, 90, 97, N'-', N'-', N'FIT', N'PPKK', 1, '2026-08-20 10:20:00.0000000 +07:00');
+IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 6)
+    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (6, 1, N'120/80', N'Negatif', 36.6, 76, 99, N'-', N'Autoimun', N'FIT', N'Pendik', 1, '2026-08-10 14:45:00.0000000 +07:00');
 SET IDENTITY_INSERT [dbo].[ftw_kesehatan] OFF;
 GO
 

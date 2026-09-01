@@ -59,7 +59,7 @@ export default function RekapPage() {
   const groupedData = useMemo(() => {
     const groups = {};
     data.forEach(curr => {
-      const dateStr = formatDate(curr.submitted_at);
+      const dateStr = formatDate(curr.kesehatan_submitted_at || curr.submitted_at);
       if (!groups[dateStr]) groups[dateStr] = [];
       groups[dateStr].push(curr);
     });
@@ -130,13 +130,14 @@ export default function RekapPage() {
               {date} <span className="rekap-count-header">{groupedData[date].length}</span>
             </h2>
             <div className="rekap-list">
-              {groupedData[date].map(pekerja => {
+              {groupedData[date].map((pekerja, pIdx) => {
                   const isFit = pekerja.status_kondisi === 'FIT';
                   const isUnfit = pekerja.status_kondisi && !isFit;
+                  const itemKey = pekerja.kesehatan_id ? `kes-${pekerja.kesehatan_id}` : `pek-${pekerja.pekerja_id}-${pIdx}`;
                   
                   return (
                     <div 
-                      key={pekerja.pekerja_id} 
+                      key={itemKey} 
                       className="rekap-card clickable-card"
                       onClick={() => setSelectedPekerja(pekerja)}
                       tabIndex={0}
@@ -158,10 +159,15 @@ export default function RekapPage() {
                           {pekerja.area_kerja || 'All'} {pekerja.nama_pekerjaan ? `(${pekerja.nama_pekerjaan})` : ''}
                         </div>
                       </div>
-                      <div className="rekap-info-right">
+                      <div className="rekap-info-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.2rem' }}>
                         <span className="rekap-vendor">
                             {pekerja.vendor_nama || pekerja.karyawan_tipe || pekerja.asal_nama || '-'}
                         </span>
+                        {pekerja.kesehatan_submitted_at && (
+                          <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                            🕒 {new Date(pekerja.kesehatan_submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );

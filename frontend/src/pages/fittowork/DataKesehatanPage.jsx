@@ -1,8 +1,45 @@
 import { useEffect, useState, useMemo, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { listPekerja, createKesehatan, updateKesehatan, getKesehatanByPekerja, updatePekerja, getAsal, getPekerjaan } from './api';
+import {
+  listPekerja,
+  createKesehatan,
+  updateKesehatan,
+  deleteKesehatan,
+  getKesehatanByPekerja,
+  getAsal,
+  getPekerjaan
+} from './api';
 import './DataKesehatanPage.css';
+
+const getCurrentDateTimeLocal = () => {
+  const now = new Date();
+  const offset = now.getTimezoneOffset();
+  const local = new Date(now.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 16);
+};
+
+const formatToDateTimeLocal = (dateStr) => {
+  if (!dateStr) return getCurrentDateTimeLocal();
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return getCurrentDateTimeLocal();
+  const offset = date.getTimezoneOffset();
+  const local = new Date(date.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 16);
+};
+
+const formatDateTimeDisplay = (dateStr) => {
+  if (!dateStr) return '-';
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return '-';
+  return date.toLocaleString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
 
 const EMPTY_FORM = {
   status_kondisi: 'FIT',
@@ -14,21 +51,14 @@ const EMPTY_FORM = {
   penyakit_sekarang: '',
   riwayat_penyakit: '',
   petugas_medis: '',
-  submitted_at: null
+  submitted_at: ''
 };
-
-function StatusBadge({ value }) {
-  if (value === 'uploaded') return <span className="dk-badge uploaded">Uploaded</span>;
-  if (value === 'pending') return <span className="dk-badge pending">Pending</span>;
-  return <span className="dk-badge default">{value || 'N/A'}</span>;
-}
 
 export default function DataKesehatanPage() {
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
 
   const userName = user?.nama_lengkap || '-';
-  const role = user?.roles ? user.roles[0] : null;
 
   const [pekerjaList, setPekerjaList] = useState([]);
   const [asalList, setAsalList] = useState([]);
@@ -45,11 +75,13 @@ export default function DataKesehatanPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
+  // History State
+  const [historyPekerja, setHistoryPekerja] = useState(null);
+  const [historyList, setHistoryList] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
   // Toast
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
-
-  // ── Auth guard ──
-
 
   // ── Fetch Data ──
   const fetchPekerja = async () => {
@@ -81,12 +113,14 @@ export default function DataKesehatanPage() {
         if (targetPekerja) {
           setTargetPekerja(null);
           setEditingKesehatanId(null);
+        } else if (historyPekerja) {
+          setHistoryPekerja(null);
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [targetPekerja]);
+  }, [targetPekerja, historyPekerja]);
 
   // ── Helpers ──
   const showToast = (msg, type = 'success') => {
@@ -102,36 +136,55 @@ export default function DataKesehatanPage() {
   const openInputKesehatan = (p) => {
     setTargetPekerja(p);
     setEditingKesehatanId(null);
-    setForm({ ...EMPTY_FORM, petugas_medis: userName });
+    setForm({
+      ...EMPTY_FORM,
+      petugas_medis: userName,
+      submitted_at: getCurrentDateTimeLocal()
+    });
   };
 
-  const openEditKesehatan = async (p) => {
+  const openHistory = async (p) => {
+    setHistoryPekerja(p);
+    setHistoryLoading(true);
     try {
-      setLoading(true);
       const dataKesList = await getKesehatanByPekerja(p.pekerja_id);
-      if (dataKesList && dataKesList.length > 0) {
-        const latestKes = dataKesList[0];
-        setTargetPekerja(p);
-        setEditingKesehatanId(latestKes.kesehatan_id);
-        setForm({
-          status_kondisi: latestKes.status_kondisi || 'FIT',
-          tekanan_darah: latestKes.tekanan_darah || '',
-          nadi: latestKes.nadi || '',
-          suhu: latestKes.suhu || '',
-          spo2: latestKes.spo2 || '',
-          romberg_test: latestKes.romberg_test || 'Negatif',
-          penyakit_sekarang: latestKes.penyakit_sekarang || '-',
-          riwayat_penyakit: latestKes.riwayat_penyakit || '-',
-          petugas_medis: latestKes.petugas_medis || userName,
-          submitted_at: latestKes.submitted_at || null
-        });
-      } else {
-        openInputKesehatan(p);
-      }
+      setHistoryList(dataKesList || []);
     } catch (err) {
-      alert(err.message);
+      showToast(err.message || 'Gagal mengambil riwayat kesehatan.', 'error');
     } finally {
-      setLoading(false);
+      setHistoryLoading(false);
+    }
+  };
+
+  const openEditSpecificKesehatan = (p, kes) => {
+    setTargetPekerja(p);
+    setEditingKesehatanId(kes.kesehatan_id);
+    setForm({
+      status_kondisi: kes.status_kondisi || 'FIT',
+      tekanan_darah: kes.tekanan_darah || '',
+      nadi: kes.nadi || '',
+      suhu: kes.suhu || '',
+      spo2: kes.spo2 || '',
+      romberg_test: kes.romberg_test || 'Negatif',
+      penyakit_sekarang: kes.penyakit_sekarang || '-',
+      riwayat_penyakit: kes.riwayat_penyakit || '-',
+      petugas_medis: kes.petugas_medis || userName,
+      submitted_at: formatToDateTimeLocal(kes.submitted_at)
+    });
+  };
+
+  const handleDeleteKesehatan = async (kesehatanId) => {
+    if (!window.confirm('Hapus data pemeriksaan ini dari riwayat?')) return;
+    try {
+      await deleteKesehatan(kesehatanId);
+      showToast('Pemeriksaan berhasil dihapus.', 'success');
+      if (historyPekerja) {
+        const updated = await getKesehatanByPekerja(historyPekerja.pekerja_id);
+        setHistoryList(updated || []);
+      }
+      fetchPekerja();
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus pemeriksaan.', 'error');
     }
   };
 
@@ -161,7 +214,7 @@ export default function DataKesehatanPage() {
       const spo2 = parseInt(currentForm.spo2, 10);
       if (isNaN(spo2) || spo2 < 96) return 'UNFIT';
 
-      // Helper for ISBLANK that also accepts common empty placeholders since fields are now required
+      // Helper for ISBLANK
       const isBlank = (val) => {
         if (!val) return true;
         const s = val.trim().toLowerCase();
@@ -184,7 +237,7 @@ export default function DataKesehatanPage() {
     const { name, value } = e.target;
     setForm(prev => {
       const nextForm = { ...prev, [name]: value };
-      if (name !== 'status_kondisi') {
+      if (name !== 'status_kondisi' && name !== 'submitted_at') {
         nextForm.status_kondisi = calculateStatus(nextForm);
       }
       return nextForm;
@@ -198,7 +251,6 @@ export default function DataKesehatanPage() {
     try {
       setSaving(true);
 
-      // 1. Format payload
       const payloadKesehatan = {
         pekerja_id: targetPekerja.pekerja_id,
         status_kondisi: form.status_kondisi,
@@ -210,22 +262,24 @@ export default function DataKesehatanPage() {
         penyakit_sekarang: form.penyakit_sekarang || null,
         riwayat_penyakit: form.riwayat_penyakit || null,
         petugas_medis: form.petugas_medis || userName,
+        submitted_at: form.submitted_at || null,
         status_dilengkapi: true
       };
 
-      // 2. Kirim data kesehatan
       if (editingKesehatanId) {
         await updateKesehatan(editingKesehatanId, payloadKesehatan);
+        showToast('Data Pemeriksaan berhasil diperbarui!', 'success');
       } else {
         await createKesehatan(payloadKesehatan);
-        if (targetPekerja.status_upload !== 'uploaded') {
-          await updatePekerja(targetPekerja.pekerja_id, { status_upload: 'uploaded' });
-        }
+        showToast('Data Pemeriksaan baru berhasil disimpan!', 'success');
       }
 
-      showToast('Data Kesehatan berhasil disimpan!', 'success');
       setTargetPekerja(null);
       setEditingKesehatanId(null);
+      if (historyPekerja) {
+        const updated = await getKesehatanByPekerja(historyPekerja.pekerja_id);
+        setHistoryList(updated || []);
+      }
       fetchPekerja(); // Refresh list
 
     } catch (err) {
@@ -241,21 +295,25 @@ export default function DataKesehatanPage() {
       // 1. Search text
       const term = searchQuery.toLowerCase();
       const matchName = p.nama_pekerja?.toLowerCase().includes(term);
-      const matchJob = p.pekerjaan?.jenis_pekerjaan?.toLowerCase().includes(term);
-      const matchAsal = p.asal?.nama_asal?.toLowerCase().includes(term);
+      const matchJob = (pekerjaanList.find(pk => pk.pekerjaan_id === p.pekerjaan_id)?.jenis_pekerjaan || p.nama_pekerjaan || '').toLowerCase().includes(term);
+      const matchAsal = (asalList.find(a => a.asal_id === p.asal_id)?.nama_asal || '').toLowerCase().includes(term);
       if (searchQuery && !(matchName || matchJob || matchAsal)) return false;
 
       // 2. Status Filter
-      if (filterStatus !== 'all' && p.status_upload !== filterStatus) return false;
+      if (filterStatus !== 'all') {
+        const hasChecks = (p.total_kesehatan > 0) || (p.status_upload === 'uploaded');
+        if (filterStatus === 'uploaded' && !hasChecks) return false;
+        if (filterStatus === 'pending' && hasChecks) return false;
+      }
 
       return true;
     });
-  }, [pekerjaList, searchQuery, filterStatus]);
+  }, [pekerjaList, asalList, pekerjaanList, searchQuery, filterStatus]);
 
   // Statistik
   const stats = useMemo(() => {
     const total = pekerjaList.length;
-    const uploaded = pekerjaList.filter(p => p.status_upload === 'uploaded').length;
+    const uploaded = pekerjaList.filter(p => (p.total_kesehatan > 0) || (p.status_upload === 'uploaded')).length;
     const pending = total - uploaded;
     return { total, uploaded, pending };
   }, [pekerjaList]);
@@ -311,8 +369,8 @@ export default function DataKesehatanPage() {
             onChange={e => setFilterStatus(e.target.value)}
           >
             <option value="all">Semua Status</option>
-            <option value="pending">Pending</option>
-            <option value="uploaded">Uploaded</option>
+            <option value="pending">Pending (Belum Cek)</option>
+            <option value="uploaded">Uploaded (Sudah Cek)</option>
           </select>
 
           <div className="dk-search-wrap">
@@ -329,8 +387,6 @@ export default function DataKesehatanPage() {
             />
           </div>
         </div>
-
-
 
         {/* Data Table */}
         <div className="dk-table-wrap">
@@ -356,50 +412,79 @@ export default function DataKesehatanPage() {
                     <th>ASAL</th>
                     <th>JENIS PEKERJAAN</th>
                     <th>AREA KERJA</th>
-                    <th>STATUS UPLOAD</th>
+                    <th>STATUS PEMERIKSAAN</th>
                     <th>AKSI</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((p, idx) => (
-                    <tr key={p.pekerja_id}>
-                      <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
-                      <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
-                      <td>{p.umur ?? '—'}</td>
-                      <td>{asalList.find(a => a.asal_id === p.asal_id)?.nama_asal ?? '—'}</td>
-                      <td>{pekerjaanList.find(pk => pk.pekerjaan_id === p.pekerjaan_id)?.jenis_pekerjaan ?? '—'}</td>
-                      <td>{p.area_kerja ?? '—'}</td>
-                      <td><StatusBadge value={p.status_upload} /></td>
-                      <td>
-                        {p.status_upload === 'pending' ? (
-                          <button
-                            className="dk-add-btn"
-                            style={{ padding: '0.4rem 0.8rem', fontSize: '0.7rem' }}
-                            onClick={() => openInputKesehatan(p)}
-                          >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <line x1="12" y1="5" x2="12" y2="19"></line>
-                              <line x1="5" y1="12" x2="19" y2="12"></line>
-                            </svg>
-                            Input Kesehatan
-                          </button>
-                        ) : (
-                          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.7rem', color: '#16a34a', fontStyle: 'italic' }}>
-                              Telah Diupload
-                            </span>
-                            <button
-                              className="dk-btn-cancel"
-                              style={{ padding: '0.3rem 0.6rem', fontSize: '0.7rem', color: '#0f172a', border: '1px solid #cbd5e1', background: '#fff', borderRadius: '4px' }}
-                              onClick={() => openEditKesehatan(p)}
-                            >
-                              Edit
-                            </button>
+                  {filtered.map((p, idx) => {
+                    const checkCount = p.total_kesehatan ?? (p.status_upload === 'uploaded' ? 1 : 0);
+                    const hasChecked = checkCount > 0;
+
+                    return (
+                      <tr key={p.pekerja_id}>
+                        <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
+                        <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
+                        <td>{p.umur ?? '—'}</td>
+                        <td>{asalList.find(a => a.asal_id === p.asal_id)?.nama_asal ?? '—'}</td>
+                        <td>{pekerjaanList.find(pk => pk.pekerjaan_id === p.pekerjaan_id)?.jenis_pekerjaan ?? p.nama_pekerjaan ?? '—'}</td>
+                        <td>{p.area_kerja ?? '—'}</td>
+                        <td>
+                          <div className="dk-status-cell">
+                            {hasChecked ? (
+                              <>
+                                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                                  <span className="dk-badge-count checked">{checkCount}x Cek</span>
+                                  {p.latest_status_kondisi && (
+                                    <span className={`dk-badge-status ${p.latest_status_kondisi === 'FIT' ? 'fit' : 'unfit'}`}>
+                                      {p.latest_status_kondisi}
+                                    </span>
+                                  )}
+                                </div>
+                                {p.latest_kesehatan_at && (
+                                  <span className="dk-last-check">
+                                    🕒 {formatDateTimeDisplay(p.latest_kesehatan_at)}
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="dk-badge-count pending">Belum Cek</span>
+                            )}
                           </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>
+                          <div className="dk-actions-wrap">
+                            <button
+                              className="dk-add-btn"
+                              style={{ padding: '0.4rem 0.8rem', fontSize: '0.7rem' }}
+                              onClick={() => openInputKesehatan(p)}
+                              title="Input pemeriksaan kesehatan"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                              </svg>
+                              {hasChecked ? '+ Input Baru' : 'Input Kesehatan'}
+                            </button>
+
+                            {hasChecked && (
+                              <button
+                                className="dk-history-btn"
+                                onClick={() => openHistory(p)}
+                                title="Lihat riwayat pemeriksaan pekerja ini"
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '13px', height: '13px' }}>
+                                  <circle cx="12" cy="12" r="10"></circle>
+                                  <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                Riwayat ({checkCount})
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -407,12 +492,19 @@ export default function DataKesehatanPage() {
         </div>
       </main>
 
-      {/* ── Modal Input Kesehatan ── */}
+      {/* ── Modal Input / Edit Kesehatan ── */}
       {targetPekerja && (
         <div className="dk-overlay" onClick={(e) => { if (e.target === e.currentTarget) setTargetPekerja(null); }}>
           <div className="dk-modal">
             <div className="dk-modal-header">
-              <h2 className="dk-modal-title">{editingKesehatanId ? 'Edit Data Kesehatan' : 'Input Data Kesehatan'}</h2>
+              <div>
+                <h2 className="dk-modal-title">
+                  {editingKesehatanId ? 'Edit Pemeriksaan Kesehatan' : 'Input Pemeriksaan Kesehatan'}
+                </h2>
+                <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem' }}>
+                  Pekerja: <strong style={{ color: '#0f172a' }}>{targetPekerja.nama_pekerja}</strong>
+                </div>
+              </div>
               <button className="dk-modal-close" onClick={() => { setTargetPekerja(null); setEditingKesehatanId(null); }}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -423,14 +515,27 @@ export default function DataKesehatanPage() {
 
             <form onSubmit={handleSubmit}>
               <div className="dk-modal-body">
-                <div style={{ marginBottom: '1.2rem', padding: '0.8rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e8edf3' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600, marginBottom: '0.2rem' }}>Pekerja</div>
-                  <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>{targetPekerja.nama_pekerja}</div>
-                  {form.submitted_at && (
-                    <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.4rem', fontStyle: 'italic' }}>
-                      Terakhir diupdate pada {new Date(form.submitted_at).toLocaleString('id-ID')}
-                    </div>
-                  )}
+                {/* Waktu Pemeriksaan */}
+                <div style={{ marginBottom: '1.2rem', padding: '0.9rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <label className="dk-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#1e293b', fontWeight: 700 }}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '15px', height: '15px', color: '#f97316' }}>
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Waktu & Tanggal Pemeriksaan <span style={{ color: 'red' }}>*</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    className="dk-form-input"
+                    name="submitted_at"
+                    value={form.submitted_at || getCurrentDateTimeLocal()}
+                    onChange={handleChange}
+                    required
+                    style={{ background: '#fff', marginTop: '0.4rem', fontWeight: 600 }}
+                  />
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.35rem', display: 'block' }}>
+                    Catat jam & tanggal saat pemeriksaan dilakukan. Dapat disesuaikan bila input data susulan.
+                  </span>
                 </div>
 
                 <div className="dk-form-grid">
@@ -514,10 +619,141 @@ export default function DataKesehatanPage() {
               <div className="dk-modal-footer">
                 <button type="button" className="dk-btn-cancel" onClick={() => { setTargetPekerja(null); setEditingKesehatanId(null); }} disabled={saving}>Batal</button>
                 <button type="submit" className="dk-btn-save" disabled={saving}>
-                  {saving ? 'Menyimpan...' : (editingKesehatanId ? 'Update Data Kesehatan' : 'Simpan Data Kesehatan')}
+                  {saving ? 'Menyimpan...' : (editingKesehatanId ? 'Perbarui Pemeriksaan' : 'Simpan Pemeriksaan')}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal Riwayat Pemeriksaan ── */}
+      {historyPekerja && (
+        <div className="dk-overlay" onClick={(e) => { if (e.target === e.currentTarget) setHistoryPekerja(null); }}>
+          <div className="dk-modal dk-history-modal">
+            <div className="dk-modal-header">
+              <div>
+                <h2 className="dk-modal-title">Riwayat Pemeriksaan Kesehatan</h2>
+                <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem' }}>
+                  Pekerja: <strong style={{ color: '#0f172a' }}>{historyPekerja.nama_pekerja}</strong> ({historyList.length} kali pemeriksaan)
+                </div>
+              </div>
+              <button className="dk-modal-close" onClick={() => setHistoryPekerja(null)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <div className="dk-modal-body">
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1rem' }}>
+                <button
+                  className="dk-add-btn"
+                  style={{ fontSize: '0.75rem', padding: '0.45rem 0.9rem' }}
+                  onClick={() => {
+                    openInputKesehatan(historyPekerja);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  + Tambah Pemeriksaan Baru
+                </button>
+              </div>
+
+              {historyLoading ? (
+                <div className="dk-loading">Memuat riwayat pemeriksaan...</div>
+              ) : historyList.length === 0 ? (
+                <div className="dk-history-empty">
+                  Belum ada catatan pemeriksaan kesehatan untuk pekerja ini.
+                </div>
+              ) : (
+                <div className="dk-history-list">
+                  {historyList.map((item, idx) => (
+                    <div key={item.kesehatan_id} className="dk-history-card">
+                      <div className="dk-history-card-header">
+                        <div className="dk-history-card-time">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '15px', height: '15px', color: '#64748b' }}>
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                          </svg>
+                          <span>{formatDateTimeDisplay(item.submitted_at)}</span>
+                          <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 500 }}>
+                            (Pemeriksaan #{historyList.length - idx})
+                          </span>
+                        </div>
+                        <span className={`dk-badge-status ${item.status_kondisi === 'FIT' ? 'fit' : 'unfit'}`}>
+                          {item.status_kondisi || 'FIT'}
+                        </span>
+                      </div>
+
+                      <div className="dk-history-vitals-grid">
+                        <div className="dk-vital-box">
+                          <div className="dk-vital-label">Tekanan Darah</div>
+                          <div className="dk-vital-value">{item.tekanan_darah || '-'}</div>
+                        </div>
+                        <div className="dk-vital-box">
+                          <div className="dk-vital-label">Nadi</div>
+                          <div className="dk-vital-value">{item.nadi ? `${item.nadi} bpm` : '-'}</div>
+                        </div>
+                        <div className="dk-vital-box">
+                          <div className="dk-vital-label">Suhu</div>
+                          <div className="dk-vital-value">{item.suhu ? `${item.suhu} °C` : '-'}</div>
+                        </div>
+                        <div className="dk-vital-box">
+                          <div className="dk-vital-label">SpO2</div>
+                          <div className="dk-vital-value">{item.spo2 ? `${item.spo2} %` : '-'}</div>
+                        </div>
+                        <div className="dk-vital-box">
+                          <div className="dk-vital-label">Romberg</div>
+                          <div className="dk-vital-value">{item.romberg_test || '-'}</div>
+                        </div>
+                      </div>
+
+                      {(item.penyakit_sekarang || item.riwayat_penyakit) && (
+                        <div className="dk-history-notes">
+                          <div><strong>Keluhan Saat Ini:</strong> {item.penyakit_sekarang || '-'}</div>
+                          <div style={{ marginTop: '0.2rem' }}><strong>Riwayat Penyakit:</strong> {item.riwayat_penyakit || '-'}</div>
+                        </div>
+                      )}
+
+                      <div className="dk-history-card-footer">
+                        <span className="dk-history-examiner">
+                          Pemeriksa: {item.petugas_medis || '-'}
+                        </span>
+                        <div style={{ display: 'flex', gap: '0.4rem' }}>
+                          <button
+                            className="dk-history-btn"
+                            style={{ padding: '0.25rem 0.55rem' }}
+                            onClick={() => openEditSpecificKesehatan(historyPekerja, item)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="dk-btn-danger"
+                            onClick={() => handleDeleteKesehatan(item.kesehatan_id)}
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="dk-modal-footer">
+              <button
+                type="button"
+                className="dk-btn-cancel"
+                onClick={() => setHistoryPekerja(null)}
+              >
+                Tutup
+              </button>
+            </div>
           </div>
         </div>
       )}

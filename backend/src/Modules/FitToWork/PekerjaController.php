@@ -23,7 +23,10 @@ class PekerjaController {
             'area_kerja' => $row['area_kerja'] ?? null,
             'nama_safety' => $row['nama_safety'] ?? null,
             'submitted_at' => $row['submitted_at'] ?? null,
-            'status_upload' => $row['status_upload'] ?? null
+            'status_upload' => $row['status_upload'] ?? null,
+            'total_kesehatan' => isset($row['total_kesehatan']) ? (int)$row['total_kesehatan'] : 0,
+            'latest_status_kondisi' => $row['latest_status_kondisi'] ?? null,
+            'latest_kesehatan_at' => $row['latest_kesehatan_at'] ?? null
         ];
     }
 
@@ -40,25 +43,34 @@ class PekerjaController {
         $params = [];
 
         if ($areaKerja) {
-            $where[] = "area_kerja LIKE ?";
+            $where[] = "p.area_kerja LIKE ?";
             $params[] = "%{$areaKerja}%";
         }
         if ($statusUpload) {
-            $where[] = "status_upload = ?";
+            $where[] = "p.status_upload = ?";
             $params[] = $statusUpload;
         }
         if ($tanggalDari) {
-            $where[] = "CAST(submitted_at AS DATE) >= ?";
+            $where[] = "CAST(p.submitted_at AS DATE) >= ?";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $where[] = "CAST(submitted_at AS DATE) <= ?";
+            $where[] = "CAST(p.submitted_at AS DATE) <= ?";
             $params[] = $tanggalSampai;
         }
 
         $whereSql = implode(" AND ", $where);
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare("SELECT * FROM ftw_pekerja WHERE {$whereSql} ORDER BY submitted_at DESC");
+        $sql = "
+            SELECT p.*,
+                   (SELECT COUNT(*) FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id) AS total_kesehatan,
+                   (SELECT TOP 1 h.status_kondisi FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_status_kondisi,
+                   (SELECT TOP 1 h.submitted_at FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_kesehatan_at
+            FROM ftw_pekerja p
+            WHERE {$whereSql}
+            ORDER BY p.submitted_at DESC
+        ";
+        $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
 
@@ -71,7 +83,15 @@ class PekerjaController {
         Middleware::requireFtwMedisOrSafety($user);
 
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare("SELECT * FROM ftw_pekerja WHERE pekerja_id = ?");
+        $sql = "
+            SELECT p.*,
+                   (SELECT COUNT(*) FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id) AS total_kesehatan,
+                   (SELECT TOP 1 h.status_kondisi FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_status_kondisi,
+                   (SELECT TOP 1 h.submitted_at FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_kesehatan_at
+            FROM ftw_pekerja p
+            WHERE p.pekerja_id = ?
+        ";
+        $stmt = $pdo->prepare($sql);
         $stmt->execute([$pekerjaId]);
         $row = $stmt->fetch();
 

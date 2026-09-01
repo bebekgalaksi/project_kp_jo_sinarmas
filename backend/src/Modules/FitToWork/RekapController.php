@@ -24,7 +24,7 @@ class RekapController {
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
-                h.status_kondisi, h.tekanan_darah, h.suhu, h.nadi, h.spo2, h.romberg_test,
+                h.kesehatan_id, h.status_kondisi, h.tekanan_darah, h.suhu, h.nadi, h.spo2, h.romberg_test,
                 h.penyakit_sekarang, h.riwayat_penyakit, h.petugas_medis, h.status_dilengkapi,
                 h.submitted_at AS kesehatan_submitted_at
             FROM ftw_pekerja p
@@ -45,15 +45,15 @@ class RekapController {
             $params[] = $statusKondisi;
         }
         if ($tanggalDari) {
-            $sql .= " AND CAST(p.submitted_at AS DATE) >= ?";
+            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS DATE) >= ?";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $sql .= " AND CAST(p.submitted_at AS DATE) <= ?";
+            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS DATE) <= ?";
             $params[] = $tanggalSampai;
         }
 
-        $sql .= " ORDER BY p.submitted_at DESC";
+        $sql .= " ORDER BY COALESCE(h.submitted_at, p.submitted_at) DESC, p.pekerja_id DESC";
 
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare($sql);
@@ -64,10 +64,13 @@ class RekapController {
         foreach ($rows as $r) {
             $data[] = [
                 'pekerja_id' => (int)$r['pekerja_id'],
+                'kesehatan_id' => isset($r['kesehatan_id']) && $r['kesehatan_id'] !== null ? (int)$r['kesehatan_id'] : null,
                 'nama_pekerja' => $r['nama_pekerja'],
                 'area_kerja' => $r['area_kerja'] ?? null,
                 'nama_pekerjaan' => $r['nama_pekerjaan'] ?? null,
-                'submitted_at' => $r['submitted_at'] ?? null,
+                'submitted_at' => $r['kesehatan_submitted_at'] ?? $r['submitted_at'],
+                'pekerja_submitted_at' => $r['submitted_at'] ?? null,
+                'kesehatan_submitted_at' => $r['kesehatan_submitted_at'] ?? null,
                 'asal_nama' => $r['asal_nama'] ?? null,
                 'vendor_nama' => $r['vendor_nama'] ?? null,
                 'karyawan_tipe' => $r['karyawan_tipe'] ?? null,
@@ -80,8 +83,7 @@ class RekapController {
                 'penyakit_sekarang' => $r['penyakit_sekarang'] ?? null,
                 'riwayat_penyakit' => $r['riwayat_penyakit'] ?? null,
                 'petugas_medis' => $r['petugas_medis'] ?? null,
-                'status_dilengkapi' => $r['status_dilengkapi'] ?? null,
-                'kesehatan_submitted_at' => $r['kesehatan_submitted_at'] ?? null,
+                'status_dilengkapi' => $r['status_dilengkapi'] ?? null
             ];
         }
 

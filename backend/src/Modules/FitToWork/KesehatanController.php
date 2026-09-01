@@ -84,30 +84,70 @@ class KesehatanController {
             $statusDilengkapi = ($body['status_dilengkapi'] === true || $body['status_dilengkapi'] === 1 || $body['status_dilengkapi'] === '1' || $body['status_dilengkapi'] === 'Lengkap') ? 1 : 0;
         }
 
+        $submittedAt = null;
+        if (!empty($body['submitted_at'])) {
+            $time = strtotime($body['submitted_at']);
+            if ($time !== false) {
+                $submittedAt = date('Y-m-d H:i:s', $time);
+            }
+        }
+
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare("
-            INSERT INTO ftw_kesehatan (
-                pekerja_id, status_kondisi, tekanan_darah, suhu, nadi, spo2,
-                romberg_test, penyakit_sekarang, riwayat_penyakit, petugas_medis,
-                submitted_at, status_dilengkapi
-            )
-            OUTPUT INSERTED.*
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
-        ");
-        $stmt->execute([
-            $pekerjaId,
-            $body['status_kondisi'] ?? 'Fit',
-            $body['tekanan_darah'] ?? null,
-            isset($body['suhu']) && $body['suhu'] !== '' ? (float)$body['suhu'] : null,
-            isset($body['nadi']) && $body['nadi'] !== '' ? (int)$body['nadi'] : null,
-            isset($body['spo2']) && $body['spo2'] !== '' ? (int)$body['spo2'] : null,
-            (string)$romberg,
-            $body['penyakit_sekarang'] ?? null,
-            $body['riwayat_penyakit'] ?? null,
-            $petugasMedis,
-            $statusDilengkapi
-        ]);
+        if ($submittedAt !== null) {
+            $sql = "
+                INSERT INTO ftw_kesehatan (
+                    pekerja_id, status_kondisi, tekanan_darah, suhu, nadi, spo2,
+                    romberg_test, penyakit_sekarang, riwayat_penyakit, petugas_medis,
+                    submitted_at, status_dilengkapi
+                )
+                OUTPUT INSERTED.*
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ";
+            $params = [
+                $pekerjaId,
+                $body['status_kondisi'] ?? 'Fit',
+                $body['tekanan_darah'] ?? null,
+                isset($body['suhu']) && $body['suhu'] !== '' ? (float)$body['suhu'] : null,
+                isset($body['nadi']) && $body['nadi'] !== '' ? (int)$body['nadi'] : null,
+                isset($body['spo2']) && $body['spo2'] !== '' ? (int)$body['spo2'] : null,
+                (string)$romberg,
+                $body['penyakit_sekarang'] ?? null,
+                $body['riwayat_penyakit'] ?? null,
+                $petugasMedis,
+                $submittedAt,
+                $statusDilengkapi
+            ];
+        } else {
+            $sql = "
+                INSERT INTO ftw_kesehatan (
+                    pekerja_id, status_kondisi, tekanan_darah, suhu, nadi, spo2,
+                    romberg_test, penyakit_sekarang, riwayat_penyakit, petugas_medis,
+                    submitted_at, status_dilengkapi
+                )
+                OUTPUT INSERTED.*
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            ";
+            $params = [
+                $pekerjaId,
+                $body['status_kondisi'] ?? 'Fit',
+                $body['tekanan_darah'] ?? null,
+                isset($body['suhu']) && $body['suhu'] !== '' ? (float)$body['suhu'] : null,
+                isset($body['nadi']) && $body['nadi'] !== '' ? (int)$body['nadi'] : null,
+                isset($body['spo2']) && $body['spo2'] !== '' ? (int)$body['spo2'] : null,
+                (string)$romberg,
+                $body['penyakit_sekarang'] ?? null,
+                $body['riwayat_penyakit'] ?? null,
+                $petugasMedis,
+                $statusDilengkapi
+            ];
+        }
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
         $row = $stmt->fetch();
+
+        // Update worker's status_upload to 'uploaded'
+        $pdo->prepare("UPDATE ftw_pekerja SET status_upload = 'uploaded' WHERE pekerja_id = ?")->execute([$pekerjaId]);
 
         Response::json(self::formatKesehatan($row), 201);
     }
@@ -128,7 +168,7 @@ class KesehatanController {
         $fields = [
             'status_kondisi', 'tekanan_darah', 'suhu', 'nadi', 'spo2',
             'romberg_test', 'penyakit_sekarang', 'riwayat_penyakit',
-            'petugas_medis', 'status_dilengkapi'
+            'petugas_medis', 'status_dilengkapi', 'submitted_at'
         ];
 
         $updates = [];
@@ -141,6 +181,14 @@ class KesehatanController {
                 }
                 if ($f === 'status_dilengkapi') {
                     $val = ($val === true || $val === 1 || $val === '1' || $val === 'Lengkap') ? 1 : 0;
+                }
+                if ($f === 'submitted_at') {
+                    if (!empty($val)) {
+                        $time = strtotime($val);
+                        $val = $time !== false ? date('Y-m-d H:i:s', $time) : $existing['submitted_at'];
+                    } else {
+                        $val = $existing['submitted_at'];
+                    }
                 }
                 $updates[] = "{$f} = ?";
                 $params[] = $val;
@@ -165,13 +213,30 @@ class KesehatanController {
         Middleware::requireFtwPetugasMedis($user);
 
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare("SELECT kesehatan_id FROM ftw_kesehatan WHERE kesehatan_id = ?");
+        $stmt = $pdo->prepare("SELECT kesehatan_id, pekerja_id FROM ftw_kesehatan WHERE kesehatan_id = ?");
         $stmt->execute([$kesehatanId]);
-        if (!$stmt->fetch()) {
+        $row = $stmt->fetch();
+        if (!$row) {
             Response::notFound("Data kesehatan");
         }
 
+        $pekerjaId = (int)$row['pekerja_id'];
+
         $pdo->prepare("DELETE FROM ftw_kesehatan WHERE kesehatan_id = ?")->execute([$kesehatanId]);
-        Response::json(["success" => true, "message" => "Data kesehatan berhasil dihapus."], 200);
+
+        // Check if worker still has any health records left
+        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM ftw_kesehatan WHERE pekerja_id = ?");
+        $countStmt->execute([$pekerjaId]);
+        $remaining = (int)$countStmt->fetchColumn();
+
+        if ($remaining === 0) {
+            $pdo->prepare("UPDATE ftw_pekerja SET status_upload = 'pending' WHERE pekerja_id = ?")->execute([$pekerjaId]);
+        }
+
+        Response::json([
+            "success" => true,
+            "message" => "Data kesehatan berhasil dihapus.",
+            "remaining_count" => $remaining
+        ], 200);
     }
 }
