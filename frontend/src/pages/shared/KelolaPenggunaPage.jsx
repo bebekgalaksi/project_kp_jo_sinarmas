@@ -211,15 +211,15 @@ function UserModal({ mode, initialData, onSave, onClose }) {
 
 export default function KelolaPenggunaPage() {
   const navigate  = useNavigate();
-  const { user } = useContext(AuthContext);
+  const { user, loading: authLoading } = useContext(AuthContext);
   const isSuperadmin = user?.roles?.includes('superadmin') || (sessionStorage.getItem('userRole') || '').toLowerCase() === 'master';
 
   // Guard: hanya superadmin
   useEffect(() => {
-    if (!isSuperadmin) {
+    if (!authLoading && user && !isSuperadmin) {
       navigate('/select-module', { replace: true });
     }
-  }, [isSuperadmin, navigate]);
+  }, [authLoading, user, isSuperadmin, navigate]);
 
   const [users, setUsers]               = useState([]);
   const [loading, setLoading]           = useState(true);
@@ -269,12 +269,14 @@ export default function KelolaPenggunaPage() {
   };
 
   useEffect(() => { 
-    fetchUsers(); 
-  }, [page, debouncedSearch]);
+    if (isSuperadmin) {
+      fetchUsers(); 
+    }
+  }, [isSuperadmin, page, debouncedSearch]);
 
   const totalUsers      = totalCount;
   const totalMaster     = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin')).length;
-  const totalMedis      = users.filter(u => u.roles?.includes('ftw_petugas_medis')).length;
+  const totalMedis      = users.filter(u => u.roles?.includes('ftw_petugas_medis') || u.role === 'ftw_petugas_medis').length;
 
   const handleSave = async (formData) => {
     if (modal.mode === 'add') {
@@ -325,7 +327,24 @@ export default function KelolaPenggunaPage() {
     }
   };
 
-  if (!isSuperadmin) return null;
+  if (authLoading) {
+    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif', color: '#64748b' }}>Memuat...</div>;
+  }
+
+  if (!isSuperadmin) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', fontFamily: 'sans-serif', gap: '1rem', background: '#f8fafc' }}>
+        <h2 style={{ color: '#0f172a', margin: 0 }}>Akses Terbatas</h2>
+        <p style={{ color: '#64748b', margin: 0 }}>Hanya akun Master (Superadmin) yang dapat mengakses Kelola Pengguna.</p>
+        <button
+          onClick={() => navigate('/select-module')}
+          style={{ padding: '0.6rem 1.2rem', background: '#f97316', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}
+        >
+          Kembali ke Pilih Modul
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="kp-root">
@@ -415,13 +434,12 @@ export default function KelolaPenggunaPage() {
           <div className="kp-stat-card">
             <div className="kp-stat-icon green">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
               </svg>
             </div>
             <div>
-              <div className="kp-stat-val">{totalSupervisor}</div>
-              <div className="kp-stat-lbl">Supervisor</div>
+              <div className="kp-stat-val">{totalMedis}</div>
+              <div className="kp-stat-lbl">Petugas Medis</div>
             </div>
           </div>
         </div>

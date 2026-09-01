@@ -12,6 +12,13 @@ const ALL_MODULES = [
     modules: ['fittowork'],
   },
   {
+    id: 'admin_users',
+    title: 'KELOLA PENGGUNA',
+    image: '/ftw_data_pekerja.png',
+    path: '/admin/users',
+    superadminOnly: true,
+  },
+  {
     id: 'akun',
     title: 'PROFIL AKUN',
     image: '/account.png',
@@ -27,11 +34,12 @@ const SelectModulePage = () => {
   const userName = user?.nama_lengkap || 'Pengguna';
   const roles = user?.roles || [];
   const userModules = user?.modules || [];
-  const isSuperadmin = roles.includes('superadmin');
+  const isSuperadmin = roles.includes('superadmin') || (sessionStorage.getItem('userRole') || '').toLowerCase() === 'master';
 
-  const visibleModules = isSuperadmin
-    ? ALL_MODULES
-    : ALL_MODULES.filter((m) => m.modules.some((mod) => userModules.includes(mod)));
+  const visibleModules = ALL_MODULES.filter((m) => {
+    if (m.superadminOnly) return isSuperadmin;
+    return isSuperadmin || m.modules?.some((mod) => userModules.includes(mod));
+  });
 
   const handleLogout = () => {
     logout();
