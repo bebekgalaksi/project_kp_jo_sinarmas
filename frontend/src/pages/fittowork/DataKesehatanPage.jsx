@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useContext } from 'react';
+import { useEffect, useState, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
@@ -59,6 +59,9 @@ export default function DataKesehatanPage() {
   const { user, logout } = useContext(AuthContext);
 
   const userName = user?.nama_lengkap || '-';
+  const roles = user?.roles || [];
+  const isSuperadmin = roles.includes('superadmin');
+  const canSwitchModule = Boolean(user);
 
   const [pekerjaList, setPekerjaList] = useState([]);
   const [asalList, setAsalList] = useState([]);
@@ -106,21 +109,90 @@ export default function DataKesehatanPage() {
     fetchPekerja();
   }, []);
 
-  // ── Keyboard Accessibility ──
+  const searchInputRef = useRef(null);
+
+  // ── Keyboard Accessibility & Form Navigation ──
   useEffect(() => {
     const handleKeyDown = (e) => {
+      // 1. If currently in search box, pressing Esc clears search and blurs
+      if (e.target === searchInputRef.current && e.key === 'Escape') {
+        setSearchQuery('');
+        searchInputRef.current?.blur();
+        return;
+      }
+
+      // 2. Focus search box on '/' or 'Ctrl+K' / 'Cmd+K'
+      if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && !targetPekerja && !historyPekerja) {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      // 3. Escape key handling
       if (e.key === 'Escape') {
         if (targetPekerja) {
           setTargetPekerja(null);
           setEditingKesehatanId(null);
         } else if (historyPekerja) {
           setHistoryPekerja(null);
+        } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+          // Navigate back to Fit to Work dashboard
+          navigate('/fittowork');
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [targetPekerja, historyPekerja]);
+  }, [targetPekerja, historyPekerja, navigate]);
+
+  // Autofocus first editable field when modal opens
+  useEffect(() => {
+    if (targetPekerja) {
+      setTimeout(() => {
+        const firstInput = document.querySelector('input[name="tekanan_darah"]');
+        firstInput?.focus();
+      }, 50);
+    }
+  }, [targetPekerja]);
+
+  // Smart Form KeyDown: Enter moves down to next input field, Ctrl+Enter submits
+  const handleFormKeyDown = (e) => {
+    // Quick submit with Ctrl+Enter or Cmd+Enter from anywhere in the form
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      handleSubmit(e);
+      return;
+    }
+
+    // Enter navigation to move down to next input
+    if (e.key === 'Enter') {
+      const target = e.target;
+      const formEl = target.form;
+      if (!formEl) return;
+
+      // Allow Shift+Enter in textareas for newline
+      if (target.tagName === 'TEXTAREA' && e.shiftKey) {
+        return;
+      }
+
+      if (target.type === 'submit') return;
+
+      e.preventDefault();
+
+      // Find all editable controls
+      const elements = Array.from(
+        formEl.querySelectorAll('input:not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]), button[type="submit"]:not([disabled])')
+      );
+
+      const currentIndex = elements.indexOf(target);
+      if (currentIndex > -1 && currentIndex < elements.length - 1) {
+        elements[currentIndex + 1]?.focus();
+      } else if (currentIndex === elements.length - 1) {
+        handleSubmit(e);
+      }
+    }
+  };
 
   // ── Helpers ──
   const showToast = (msg, type = 'success') => {
@@ -262,7 +334,7 @@ export default function DataKesehatanPage() {
         penyakit_sekarang: form.penyakit_sekarang || null,
         riwayat_penyakit: form.riwayat_penyakit || null,
         petugas_medis: form.petugas_medis || userName,
-        submitted_at: form.submitted_at || null,
+        submitted_at: form.submitted_at || getCurrentDateTimeLocal(),
         status_dilengkapi: true
       };
 
@@ -322,25 +394,59 @@ export default function DataKesehatanPage() {
     <div className="dk-root">
       {/* ── Header ── */}
       <header className="dk-header">
-        <span className="dk-brand">SINARMAS</span>
-        <div className="dk-header-right">
-          <span className="dk-user-name">{userName}</span>
-          <button className="dk-signout-btn" onClick={handleSignOut}>SIGN OUT</button>
+        <div className="app-header-brand-wrap">
+          <span className="dk-brand">SINARMAS</span>
+          <span className="app-module-badge">Fit to Work</span>
+        </div>
+        <div className="app-header-right">
+          <div className="app-header-user">
+            <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+            <span className="app-header-username">{userName}</span>
+          </div>
+          {canSwitchModule && (
+            <button
+              id="switch-module-btn"
+              className="app-btn-switch-module"
+              onClick={() => navigate('/select-module')}
+              title="Pindah atau ganti modul aplikasi"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Ganti Modul</span>
+            </button>
+          )}
+          <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Sign Out</span>
+          </button>
         </div>
       </header>
 
       {/* ── Main ── */}
       <main className="dk-main">
-        <div className="dk-page-header">
-          <div>
-            <button className="dk-back-btn" onClick={() => navigate('/fittowork')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <div className="app-subpage-header">
+          <div className="app-subpage-title-wrap">
+            <button className="app-subpage-back-btn" onClick={() => navigate('/fittowork')} title="Kembali ke Dashboard Fit to Work">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
-              Kembali
+              <span>Kembali</span>
             </button>
-            <h1 className="dk-page-title">Data Kesehatan Pekerja</h1>
+            <div className="app-subpage-divider"></div>
+            <div>
+              <span className="app-subpage-breadcrumb">Fit to Work</span>
+              <h1 className="dk-page-title" style={{ margin: 0 }}>Data Kesehatan Pekerja</h1>
+            </div>
           </div>
         </div>
 
@@ -379,6 +485,7 @@ export default function DataKesehatanPage() {
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input
+              ref={searchInputRef}
               type="text"
               className="dk-search"
               placeholder="Cari pekerja, asal, atau jenis..."
@@ -513,28 +620,45 @@ export default function DataKesehatanPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown}>
               <div className="dk-modal-body">
                 {/* Waktu Pemeriksaan */}
                 <div style={{ marginBottom: '1.2rem', padding: '0.9rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <label className="dk-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#1e293b', fontWeight: 700 }}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '15px', height: '15px', color: '#f97316' }}>
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
-                    Waktu & Tanggal Pemeriksaan <span style={{ color: 'red' }}>*</span>
-                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                    <label className="dk-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#1e293b', fontWeight: 700, margin: 0 }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '15px', height: '15px', color: '#f97316' }}>
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                      Waktu & Tanggal Pemeriksaan
+                    </label>
+                    <span style={{ fontSize: '0.72rem', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#475569', padding: '2px 8px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '11px', height: '11px' }}>
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                      </svg>
+                      Terkunci
+                    </span>
+                  </div>
                   <input
                     type="datetime-local"
                     className="dk-form-input"
                     name="submitted_at"
                     value={form.submitted_at || getCurrentDateTimeLocal()}
-                    onChange={handleChange}
-                    required
-                    style={{ background: '#fff', marginTop: '0.4rem', fontWeight: 600 }}
+                    readOnly
+                    disabled
+                    style={{
+                      background: '#f1f5f9',
+                      marginTop: '0.2rem',
+                      fontWeight: 600,
+                      cursor: 'not-allowed',
+                      color: '#475569',
+                      borderColor: '#cbd5e1',
+                      width: '100%'
+                    }}
                   />
-                  <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.35rem', display: 'block' }}>
-                    Catat jam & tanggal saat pemeriksaan dilakukan. Dapat disesuaikan bila input data susulan.
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.4rem', display: 'block' }}>
+                    Waktu & tanggal pemeriksaan tercatat otomatis saat input data dan terkunci (tidak dapat diubah).
                   </span>
                 </div>
 

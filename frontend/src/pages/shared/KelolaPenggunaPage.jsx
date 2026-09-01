@@ -31,9 +31,9 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
           <div className="kp-delete-warning">
             <div className="kp-delete-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                <path d="M10 11v6"/><path d="M14 11v6"/>
-                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" /><path d="M14 11v6" />
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
               </svg>
             </div>
             <p className="kp-delete-text">
@@ -61,11 +61,11 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
 /* --- Modal Tambah / Edit User --- */
 function UserModal({ mode, initialData, onSave, onClose }) {
   const [namaLengkap, setNamaLengkap] = useState(initialData?.nama_lengkap || '');
-  const [email, setEmail]             = useState(initialData?.email || '');
-  const [password, setPassword]       = useState('');
-  const [role, setRole]               = useState(initialData?.role || 'ftw_petugas_medis');
-  const [saving, setSaving]           = useState(false);
-  const [error, setError]             = useState('');
+  const [email, setEmail] = useState(initialData?.email || '');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState(initialData?.role || 'ftw_petugas_medis');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -98,10 +98,10 @@ function UserModal({ mode, initialData, onSave, onClose }) {
   };
 
   const ROLES = [
-    { value: 'master',            label: 'Master (Superadmin)' },
+    { value: 'master', label: 'Master (Superadmin)' },
     { value: 'ftw_petugas_medis', label: 'Petugas Medis' },
-    { value: 'ftw_ehfs',          label: 'EHFS' },
-    { value: 'ftw_safety',        label: 'Safety' },
+    { value: 'ftw_ehfs', label: 'EHFS' },
+    { value: 'ftw_safety', label: 'Safety' },
   ];
 
   return (
@@ -210,15 +210,15 @@ function UserModal({ mode, initialData, onSave, onClose }) {
 }
 
 export default function KelolaPenggunaPage() {
-  const navigate  = useNavigate();
+  const navigate = useNavigate();
   const { user, loading: authLoading } = useContext(AuthContext);
-  
+
   const storedRole = (sessionStorage.getItem('userRole') || sessionStorage.getItem('role') || localStorage.getItem('role') || '').toLowerCase();
   const isSuperadmin = Boolean(
-    user?.roles?.includes('superadmin') || 
-    user?.role?.toLowerCase() === 'master' || 
-    user?.role?.toLowerCase() === 'superadmin' || 
-    storedRole === 'master' || 
+    user?.roles?.includes('superadmin') ||
+    user?.role?.toLowerCase() === 'master' ||
+    user?.role?.toLowerCase() === 'superadmin' ||
+    storedRole === 'master' ||
     storedRole === 'superadmin'
   );
 
@@ -229,18 +229,18 @@ export default function KelolaPenggunaPage() {
     }
   }, [isSuperadmin, authLoading, navigate]);
 
-  const [users, setUsers]               = useState([]);
-  const [loading, setLoading]           = useState(true);
-  const [fetchError, setFetchError]     = useState('');
-  const [search, setSearch]             = useState('');
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
+  const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [page, setPage]                 = useState(1);
+  const [page, setPage] = useState(1);
   const size = 10;
-  const [totalCount, setTotalCount]     = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
 
-  const [modal, setModal]               = useState(null);       // null | { mode: 'add'|'edit', data }
+  const [modal, setModal] = useState(null);       // null | { mode: 'add'|'edit', data }
   const [deleteTarget, setDeleteTarget] = useState(null);       // user to delete
-  const [deleting, setDeleting]         = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Debounce search
   useEffect(() => {
@@ -263,10 +263,10 @@ export default function KelolaPenggunaPage() {
       const q = new URLSearchParams({ page, size });
       if (debouncedSearch) q.append('search', debouncedSearch);
 
-      const res  = await fetch(`/api/admin/users?${q.toString()}`);
+      const res = await fetch(`/api/admin/users?${q.toString()}`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || json.error?.message || 'Gagal memuat data user.');
-      
+
       setUsers(json.data || []);
       setTotalCount(json.total || 0);
     } catch (e) {
@@ -276,40 +276,40 @@ export default function KelolaPenggunaPage() {
     }
   };
 
-  useEffect(() => { 
+  useEffect(() => {
     if (isSuperadmin) {
-      fetchUsers(); 
+      fetchUsers();
     }
   }, [page, debouncedSearch, isSuperadmin]);
 
-  const totalUsers      = totalCount;
-  const totalMaster     = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin') || u.nama_lengkap === 'master').length;
-  const totalMedis      = users.filter(u => u.roles?.includes('ftw_petugas_medis') || u.role === 'Petugas Medis').length;
+  const totalUsers = totalCount;
+  const totalMaster = users.filter(u => u.role === 'master' || u.roles?.includes('superadmin') || u.nama_lengkap === 'master').length;
+  const totalMedis = users.filter(u => u.roles?.includes('ftw_petugas_medis') || u.role === 'Petugas Medis').length;
   const totalSupervisor = users.filter(u => u.roles?.includes('ins_supervisor') || u.roles?.includes('ftw_ehfs') || u.role === 'Supervisor').length;
 
   const handleSave = async (formData) => {
     if (modal.mode === 'add') {
-      const res  = await fetch('/api/admin/users', {
-        method:  'POST',
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
+        body: JSON.stringify({
           nama_lengkap: formData.nama_lengkap,
-          email:        formData.email,
-          password:     formData.password,
-          role:         formData.role,
+          email: formData.email,
+          password: formData.password,
+          role: formData.role,
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || 'Gagal menambah user.');
     } else {
-      const res  = await fetch(`/api/admin/users/${formData.user_id}`, {
-        method:  'PUT',
+      const res = await fetch(`/api/admin/users/${formData.user_id}`, {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({
+        body: JSON.stringify({
           nama_lengkap: formData.nama_lengkap,
-          email:        formData.email,
-          password:     formData.password || null,
-          role:         formData.role,
+          email: formData.email,
+          password: formData.password || null,
+          role: formData.role,
         }),
       });
       const json = await res.json();
@@ -323,7 +323,7 @@ export default function KelolaPenggunaPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const res  = await fetch(`/api/admin/users/${deleteTarget.user_id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/users/${deleteTarget.user_id}`, { method: 'DELETE' });
       const json = await res.json();
       if (!res.ok) throw new Error(json.detail || 'Gagal menghapus user.');
       setDeleteTarget(null);
@@ -336,7 +336,24 @@ export default function KelolaPenggunaPage() {
     }
   };
 
-  if (!isSuperadmin) return null;
+  if (authLoading) {
+    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif', color: '#64748b' }}>Memuat...</div>;
+  }
+
+  if (!isSuperadmin) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', fontFamily: 'sans-serif', gap: '1rem', background: '#f8fafc' }}>
+        <h2 style={{ color: '#0f172a', margin: 0 }}>Akses Terbatas</h2>
+        <p style={{ color: '#64748b', margin: 0 }}>Hanya akun Master (Superadmin) yang dapat mengakses Kelola Pengguna.</p>
+        <button
+          onClick={() => navigate('/select-module')}
+          style={{ padding: '0.6rem 1.2rem', background: '#f97316', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}
+        >
+          Kembali ke Pilih Modul
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="kp-root">
@@ -356,7 +373,7 @@ export default function KelolaPenggunaPage() {
 
         <span className="kp-master-badge">
           <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
           </svg>
           Master
         </span>
@@ -374,7 +391,7 @@ export default function KelolaPenggunaPage() {
           <div className="kp-toolbar-right">
             <div className="kp-search-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
               <input
                 id="kp-search-input"
@@ -391,7 +408,7 @@ export default function KelolaPenggunaPage() {
               onClick={() => setModal({ mode: 'add', data: null })}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
               </svg>
               Tambah User
             </button>
@@ -403,8 +420,8 @@ export default function KelolaPenggunaPage() {
           <div className="kp-stat-card">
             <div className="kp-stat-icon orange">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
             </div>
             <div>
@@ -415,7 +432,7 @@ export default function KelolaPenggunaPage() {
           <div className="kp-stat-card">
             <div className="kp-stat-icon blue">
               <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
             </div>
             <div>
@@ -426,13 +443,12 @@ export default function KelolaPenggunaPage() {
           <div className="kp-stat-card">
             <div className="kp-stat-icon green">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
               </svg>
             </div>
             <div>
-              <div className="kp-stat-val">{totalSupervisor}</div>
-              <div className="kp-stat-lbl">Supervisor</div>
+              <div className="kp-stat-val">{totalMedis}</div>
+              <div className="kp-stat-lbl">Petugas Medis</div>
             </div>
           </div>
         </div>
@@ -441,8 +457,8 @@ export default function KelolaPenggunaPage() {
         {fetchError && (
           <div className="kp-error-bar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
+              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
             {fetchError}
           </div>
@@ -464,10 +480,10 @@ export default function KelolaPenggunaPage() {
             ) : users.length === 0 ? (
               <div className="kp-empty">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
                 <p className="kp-empty-text">
                   {search ? 'Tidak ada user yang cocok dengan pencarian.' : 'Belum ada data pengguna.'}
@@ -510,8 +526,8 @@ export default function KelolaPenggunaPage() {
                             onClick={() => setModal({ mode: 'edit', data: user })}
                           >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                             </svg>
                             Edit
                           </button>
@@ -521,9 +537,9 @@ export default function KelolaPenggunaPage() {
                             onClick={() => setDeleteTarget(user)}
                           >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="3 6 5 6 21 6"/>
-                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                              <path d="M10 11v6"/><path d="M14 11v6"/>
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6" /><path d="M14 11v6" />
                             </svg>
                             Hapus
                           </button>
@@ -539,16 +555,16 @@ export default function KelolaPenggunaPage() {
           {/* Pagination Controls */}
           {totalCount > size && (
             <div className="kp-pagination">
-              <button 
-                className="kp-btn kp-btn-ghost" 
+              <button
+                className="kp-btn kp-btn-ghost"
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page === 1}
               >
                 Prev
               </button>
               <span className="kp-page-info">Halaman {page} dari {Math.ceil(totalCount / size)}</span>
-              <button 
-                className="kp-btn kp-btn-ghost" 
+              <button
+                className="kp-btn kp-btn-ghost"
                 onClick={() => setPage(p => p + 1)}
                 disabled={page >= Math.ceil(totalCount / size)}
               >
