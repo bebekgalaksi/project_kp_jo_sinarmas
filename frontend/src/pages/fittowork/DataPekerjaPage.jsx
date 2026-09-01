@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useContext } from 'react';
+import { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
@@ -43,6 +43,9 @@ export default function DataPekerjaPage() {
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
   const userName = user?.nama_lengkap || '-';
+  const roles = user?.roles || [];
+  const isSuperadmin = roles.includes('superadmin');
+  const canSwitchModule = Boolean(user);
 
   // ── Data states ──
   const [pekerjaList, setPekerjaList] = useState([]);
@@ -93,18 +96,80 @@ export default function DataPekerjaPage() {
 
   useEffect(() => { loadPekerja(); }, [loadPekerja]);
 
+  const searchInputRef = useRef(null);
+
   // ── Keyboard Accessibility ──
   useEffect(() => {
     const handleKeyDown = (e) => {
+      // 1. Clear search and blur if in search box
+      if (e.target === searchInputRef.current && e.key === 'Escape') {
+        setSearch('');
+        searchInputRef.current?.blur();
+        return;
+      }
+
+      // 2. Global search shortcut '/' or 'Ctrl+K'
+      if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && !modal && !delTarget && !viewTarget) {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      // 3. Escape key
       if (e.key === 'Escape') {
         if (modal) closeModal();
         else if (delTarget) setDelTarget(null);
         else if (viewTarget) setViewTarget(null);
+        else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+          navigate('/fittowork');
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modal, delTarget, viewTarget]);
+  }, [modal, delTarget, viewTarget, navigate]);
+
+  // Autofocus first editable field when modal opens
+  useEffect(() => {
+    if (modal) {
+      setTimeout(() => {
+        const firstInput = document.querySelector('.dp-modal input[name="nama_pekerja"]');
+        firstInput?.focus();
+      }, 50);
+    }
+  }, [modal]);
+
+  // Smart Form KeyDown: Enter moves down to next input field, Ctrl+Enter submits
+  const handleFormKeyDown = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      handleSave(e);
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      const target = e.target;
+      const formEl = target.form || target.closest('form') || target.closest('.dp-modal-body');
+      if (!formEl) return;
+
+      if (target.tagName === 'TEXTAREA' && e.shiftKey) return;
+      if (target.type === 'submit') return;
+
+      e.preventDefault();
+
+      const elements = Array.from(
+        formEl.querySelectorAll('input:not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]), button.dp-btn-save')
+      );
+
+      const currentIndex = elements.indexOf(target);
+      if (currentIndex > -1 && currentIndex < elements.length - 1) {
+        elements[currentIndex + 1]?.focus();
+      } else if (currentIndex === elements.length - 1) {
+        handleSave(e);
+      }
+    }
+  };
 
   // ── Toast helper ──
   const showToast = (msg, type = 'success') => setToast({ msg, type });
@@ -232,37 +297,71 @@ export default function DataPekerjaPage() {
 
       {/* ── Header ── */}
       <header className="dp-header">
-        <span className="dp-brand">SINARMAS</span>
-        <div className="dp-header-right">
-          <span className="dp-user-name">{userName}</span>
-          <button className="dp-signout-btn" onClick={handleSignOut}>SIGN OUT</button>
+        <div className="app-header-brand-wrap">
+          <span className="dp-brand">SINARMAS</span>
+          <span className="app-module-badge">Fit to Work</span>
+        </div>
+        <div className="app-header-right">
+          <div className="app-header-user">
+            <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+            <span className="app-header-username">{userName}</span>
+          </div>
+          {canSwitchModule && (
+            <button
+              id="switch-module-btn"
+              className="app-btn-switch-module"
+              onClick={() => navigate('/select-module')}
+              title="Pindah atau ganti modul aplikasi"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Ganti Modul</span>
+            </button>
+          )}
+          <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Sign Out</span>
+          </button>
         </div>
       </header>
 
       {/* ── Main ── */}
       <main className="dp-main">
+        <div className="app-subpage-header">
+          <div className="app-subpage-title-wrap">
+            <button className="app-subpage-back-btn" onClick={() => navigate('/fittowork')} title="Kembali ke Dashboard Fit to Work">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              <span>Kembali</span>
+            </button>
+            <div className="app-subpage-divider"></div>
+            <div>
+              <span className="app-subpage-breadcrumb">Fit to Work</span>
+              <h1 className="dp-page-title" style={{ margin: 0 }}>Data Pekerja</h1>
+            </div>
+          </div>
 
-        {/* Page header */}
-        <div style={{ marginBottom: '1rem' }}>
-          <button className="dp-back-btn" onClick={() => navigate('/fittowork')}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-              strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
-            Kembali
-          </button>
-        </div>
-        <div className="dp-page-header">
-          <h1 className="dp-page-title">Data Pekerja</h1>
-          <button id="tambah-pekerja-btn" className="dp-add-btn" onClick={openAdd}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-              strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Tambah Pekerja
-          </button>
+          <div className="app-subpage-actions">
+            <button id="tambah-pekerja-btn" className="dp-add-btn" onClick={openAdd}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Tambah Pekerja
+            </button>
+          </div>
         </div>
 
         {/* Stats */}
@@ -285,6 +384,7 @@ export default function DataPekerjaPage() {
               <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
             <input
+              ref={searchInputRef}
               className="dp-search"
               type="text"
               placeholder="Cari nama, area, pekerjaan…"
@@ -415,7 +515,7 @@ export default function DataPekerjaPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown}>
               <div className="dp-modal-body">
                 <div className="dp-form-grid">
 

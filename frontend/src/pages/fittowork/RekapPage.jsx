@@ -8,6 +8,9 @@ export default function RekapPage() {
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
   const userName = user?.nama_lengkap || '-';
+  const roles = user?.roles || [];
+  const isSuperadmin = roles.includes('superadmin');
+  const canSwitchModule = Boolean(user);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -22,11 +25,17 @@ export default function RekapPage() {
   // ── Keyboard Accessibility ──
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setSelectedPekerja(null);
+      if (e.key === 'Escape') {
+        if (selectedPekerja) {
+          setSelectedPekerja(null);
+        } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+          navigate('/fittowork');
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedPekerja]);
+  }, [selectedPekerja, navigate]);
 
   useEffect(() => {
     listRekap()
@@ -183,24 +192,58 @@ export default function RekapPage() {
     <div className="rekap-page">
       {/* Header */}
       <header className="rekap-top-header">
-         <span className="rekap-brand">SINARMAS</span>
-         <div className="rekap-header-right">
-           <span className="rekap-user-name">{userName}</span>
-           <button className="rekap-signout-btn" onClick={handleSignOut}>SIGN OUT</button>
-         </div>
+        <div className="app-header-brand-wrap">
+          <span className="rekap-brand">SINARMAS</span>
+          <span className="app-module-badge">Fit to Work</span>
+        </div>
+        <div className="app-header-right">
+          <div className="app-header-user">
+            <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+            <span className="app-header-username">{userName}</span>
+          </div>
+          {canSwitchModule && (
+            <button
+              id="switch-module-btn"
+              className="app-btn-switch-module"
+              onClick={() => navigate('/select-module')}
+              title="Pindah atau ganti modul aplikasi"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Ganti Modul</span>
+            </button>
+          )}
+          <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Sign Out</span>
+          </button>
+        </div>
       </header>
 
       <main className="rekap-main">
-        <div className="rekap-page-header">
-          <div>
-            <button className="rekap-back-btn" onClick={() => navigate('/fittowork')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="19" y1="12" x2="5" y2="12" />
-                <polyline points="12 19 5 12 12 5" />
+        <div className="app-subpage-header">
+          <div className="app-subpage-title-wrap">
+            <button className="app-subpage-back-btn" onClick={() => navigate('/fittowork')} title="Kembali ke Dashboard Fit to Work">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
-              Kembali
+              <span>Kembali</span>
             </button>
-            <h1 className="rekap-page-title">Rekap Kondisi Pekerja</h1>
+            <div className="app-subpage-divider"></div>
+            <div>
+              <span className="app-subpage-breadcrumb">Fit to Work</span>
+              <h1 className="rekap-page-title" style={{ margin: 0 }}>Rekap Kondisi Pekerja</h1>
+            </div>
           </div>
         </div>
         
@@ -249,6 +292,16 @@ export default function RekapPage() {
                 <p><strong>Petugas Medis:</strong> {selectedPekerja.petugas_medis || '-'}</p>
                 <p><strong>Status Dilengkapi:</strong> {selectedPekerja.status_dilengkapi ? 'Ya' : 'Tidak'}</p>
               </div>
+            </div>
+            <div style={{ padding: '0.9rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', background: '#f8fafc', borderRadius: '0 0 12px 12px' }}>
+              <button
+                type="button"
+                className="rekap-signout-btn"
+                style={{ padding: '0.4rem 1rem', background: '#ffffff', color: '#475569', fontWeight: 600, borderColor: '#cbd5e1' }}
+                onClick={() => setSelectedPekerja(null)}
+              >
+                Tutup
+              </button>
             </div>
           </div>
         </div>

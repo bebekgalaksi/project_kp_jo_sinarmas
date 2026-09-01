@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import './HomePage.css';
@@ -35,11 +35,22 @@ export default function HomePage() {
   const roles = user?.roles || [];
   const isSuperadmin = roles.includes('superadmin');
   const userModules = user?.modules || [];
-  const canSwitchModule = isSuperadmin || userModules.length > 1;
+  const canSwitchModule = Boolean(user);
 
   const visibleItems = ALL_ITEMS.filter((item) =>
     item.roles.some((role) => roles.includes(role))
   );
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === '1' && visibleItems[0]) navigate(visibleItems[0].path);
+      if (e.key === '2' && visibleItems[1]) navigate(visibleItems[1].path);
+      if (e.key === '3' && visibleItems[2]) navigate(visibleItems[2].path);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [visibleItems, navigate]);
 
   const handleLogout = () => {
     logout();
@@ -50,19 +61,39 @@ export default function HomePage() {
     <div className="home-root">
       {/* ── Header ── */}
       <header className="home-header">
-        <span className="home-brand">SINARMAS</span>
-        <div className="home-header-right">
-          <span className="home-user-name">{userName}</span>
+        <div className="app-header-brand-wrap">
+          <span className="home-brand">SINARMAS</span>
+          <span className="app-module-badge">Fit to Work</span>
+        </div>
+        <div className="app-header-right">
+          <div className="app-header-user">
+            <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+            <span className="app-header-username">{userName}</span>
+          </div>
           {canSwitchModule && (
             <button
-              className="home-switch-btn"
+              id="switch-module-btn"
+              className="app-btn-switch-module"
               onClick={() => navigate('/select-module')}
+              title="Pindah atau ganti modul aplikasi"
             >
-              GANTI MODUL
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Ganti Modul</span>
             </button>
           )}
-          <button id="sign-out-btn" className="home-signout-btn" onClick={handleLogout}>
-            SIGN OUT
+          <button id="sign-out-btn" className="app-btn-signout" onClick={handleLogout} title="Keluar dari akun">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Sign Out</span>
           </button>
         </div>
       </header>
