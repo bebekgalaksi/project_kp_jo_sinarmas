@@ -25,8 +25,7 @@ export default function Navbar({ activeModule }) {
         {/* Left Section: Brand & Module Title */}
         <div className="navbar-left">
           <Link to="/" className="navbar-brand">
-            <span className="brand-dot"></span>
-            <span className="brand-text">SINARMAS</span>
+            <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="navbar-brand-logo" />
             <span className="brand-sub">EHFS</span>
           </Link>
 

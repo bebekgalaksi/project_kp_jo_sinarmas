@@ -30,6 +30,16 @@
 
 .akun-header-center {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.akun-header-logo {
+  height: 22px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 0.25rem;
 }
 
 .akun-header-right {

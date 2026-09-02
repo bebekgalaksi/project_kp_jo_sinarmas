@@ -314,6 +314,14 @@ input:focus, select:focus, textarea:focus {
   gap: 0.65rem;
 }
 
+.header-brand-logo,
+.app-header-brand-logo {
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
 .app-module-badge {
   font-size: 0.68rem;
   font-weight: 700;

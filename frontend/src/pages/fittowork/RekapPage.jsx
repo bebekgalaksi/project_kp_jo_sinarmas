@@ -193,7 +193,7 @@ export default function RekapPage() {
       {/* Header */}
       <header className="rekap-top-header">
         <div className="app-header-brand-wrap">
-          <span className="rekap-brand">SINARMAS</span>
+          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">

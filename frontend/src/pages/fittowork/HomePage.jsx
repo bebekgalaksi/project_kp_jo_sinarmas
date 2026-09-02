@@ -62,7 +62,7 @@ export default function HomePage() {
       {/* ── Header ── */}
       <header className="home-header">
         <div className="app-header-brand-wrap">
-          <span className="home-brand">SINARMAS</span>
+          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">

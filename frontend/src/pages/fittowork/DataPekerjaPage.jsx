@@ -298,7 +298,7 @@ export default function DataPekerjaPage() {
       {/* ── Header ── */}
       <header className="dp-header">
         <div className="app-header-brand-wrap">
-          <span className="dp-brand">SINARMAS</span>
+          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">

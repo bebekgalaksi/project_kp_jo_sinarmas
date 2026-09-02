@@ -42,7 +42,7 @@ const SelectModulePage = () => {
     <div className="select-module-root">
       {/* ── Header ── */}
       <header className="select-module-header">
-        <span className="select-module-brand">SINARMAS</span>
+        <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
         <div className="select-module-header-right">
           <span className="select-module-user">{userName}</span>
           <button id="sign-out-btn" className="select-module-signout-btn" onClick={handleLogout}>
