@@ -561,29 +561,28 @@ export default function DataKesehatanPage() {
                         <td>
                           <div className="dk-actions-wrap">
                             <button
-                              className="dk-add-btn"
-                              style={{ padding: '0.4rem 0.8rem', fontSize: '0.7rem' }}
+                              className="dk-table-action-btn dk-btn-input"
                               onClick={() => openInputKesehatan(p)}
                               title="Input pemeriksaan kesehatan"
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                 <line x1="12" y1="5" x2="12" y2="19"></line>
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                               </svg>
-                              {hasChecked ? 'Input Baru' : 'Input Kesehatan'}
+                              <span>{hasChecked ? 'Input Baru' : 'Input Kesehatan'}</span>
                             </button>
 
                             {hasChecked && (
                               <button
-                                className="dk-history-btn"
+                                className="dk-table-action-btn dk-btn-history"
                                 onClick={() => openHistory(p)}
                                 title="Lihat riwayat pemeriksaan pekerja ini"
                               >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '13px', height: '13px' }}>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                   <circle cx="12" cy="12" r="10"></circle>
                                   <polyline points="12 6 12 12 16 14"></polyline>
                                 </svg>
-                                Riwayat ({checkCount})
+                                <span>Riwayat ({checkCount})</span>
                               </button>
                             )}
                           </div>
@@ -621,47 +620,25 @@ export default function DataKesehatanPage() {
 
             <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown}>
               <div className="dk-modal-body">
-                {/* Waktu Pemeriksaan */}
-                <div style={{ marginBottom: '1.2rem', padding: '0.9rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                    <label className="dk-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#1e293b', fontWeight: 700, margin: 0 }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '15px', height: '15px', color: '#f97316' }}>
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polyline points="12 6 12 12 16 14"></polyline>
-                      </svg>
-                      Waktu & Tanggal Pemeriksaan
-                    </label>
-                    <span style={{ fontSize: '0.72rem', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#475569', padding: '2px 8px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: '11px', height: '11px' }}>
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                      </svg>
-                      Terkunci
-                    </span>
-                  </div>
-                  <input
-                    type="datetime-local"
-                    className="dk-form-input"
-                    name="submitted_at"
-                    value={form.submitted_at || getCurrentDateTimeLocal()}
-                    readOnly
-                    disabled
-                    style={{
-                      background: '#f1f5f9',
-                      marginTop: '0.2rem',
-                      fontWeight: 600,
-                      cursor: 'not-allowed',
-                      color: '#475569',
-                      borderColor: '#cbd5e1',
-                      width: '100%'
-                    }}
-                  />
-                  <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.4rem', display: 'block' }}>
-                    Waktu & tanggal pemeriksaan tercatat otomatis saat input data dan terkunci (tidak dapat diubah).
-                  </span>
-                </div>
-
                 <div className="dk-form-grid">
+                  <div className="dk-form-group">
+                    <label className="dk-form-label">Waktu & Tanggal Pemeriksaan <span style={{ color: 'red' }}>*</span></label>
+                    <input
+                      type="datetime-local"
+                      className="dk-form-input"
+                      name="submitted_at"
+                      value={form.submitted_at || getCurrentDateTimeLocal()}
+                      readOnly
+                      disabled
+                      style={{
+                        backgroundColor: '#f1f5f9',
+                        color: '#475569',
+                        cursor: 'not-allowed',
+                        borderColor: '#cbd5e1',
+                        fontWeight: 600
+                      }}
+                    />
+                  </div>
                   <div className="dk-form-group">
                     <label className="dk-form-label">Status Kondisi</label>
                     <input

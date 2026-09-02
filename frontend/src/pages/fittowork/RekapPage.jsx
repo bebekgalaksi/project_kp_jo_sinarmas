@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useContext } from 'react';
+import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { listRekap } from './api';
@@ -17,6 +17,11 @@ export default function RekapPage() {
   const [selectedDate, setSelectedDate] = useState('All');
   const [selectedPekerja, setSelectedPekerja] = useState(null);
 
+  // Filter States
+  const [searchName, setSearchName] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'FIT', 'UNFIT', 'BELUM_DIPERIKSA'
+  const searchInputRef = useRef(null);
+
   const handleSignOut = () => {
     logout();
     navigate('/login');
@@ -25,6 +30,22 @@ export default function RekapPage() {
   // ── Keyboard Accessibility ──
   useEffect(() => {
     const handleKeyDown = (e) => {
+      // 1. If currently in search box, pressing Esc clears search and blurs
+      if (e.target === searchInputRef.current && e.key === 'Escape') {
+        setSearchName('');
+        searchInputRef.current?.blur();
+        return;
+      }
+
+      // 2. Focus search box on '/' or 'Ctrl+K' / 'Cmd+K'
+      if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && !selectedPekerja) {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      // 3. Escape key handling
       if (e.key === 'Escape') {
         if (selectedPekerja) {
           setSelectedPekerja(null);
@@ -65,15 +86,41 @@ export default function RekapPage() {
     return `${day} ${month} ${year}`;
   };
 
+  // ── Filtered Data ──
+  const filteredData = useMemo(() => {
+    return data.filter(curr => {
+      // 1. Filter Nama Pekerja
+      if (searchName.trim()) {
+        const query = searchName.trim().toLowerCase();
+        const nama = (curr.nama_pekerja || '').toLowerCase();
+        if (!nama.includes(query)) return false;
+      }
+
+      // 2. Filter Fit / Unfit
+      if (filterStatus !== 'all') {
+        const status = (curr.status_kondisi || '').toUpperCase();
+        if (filterStatus === 'FIT') {
+          if (status !== 'FIT') return false;
+        } else if (filterStatus === 'UNFIT') {
+          if (status !== 'UNFIT' && (status === 'FIT' || !status)) return false;
+        } else if (filterStatus === 'BELUM_DIPERIKSA') {
+          if (status !== '') return false;
+        }
+      }
+
+      return true;
+    });
+  }, [data, searchName, filterStatus]);
+
   const groupedData = useMemo(() => {
     const groups = {};
-    data.forEach(curr => {
+    filteredData.forEach(curr => {
       const dateStr = formatDate(curr.kesehatan_submitted_at || curr.submitted_at);
       if (!groups[dateStr]) groups[dateStr] = [];
       groups[dateStr].push(curr);
     });
     return groups;
-  }, [data]);
+  }, [filteredData]);
 
   const dates = useMemo(() => {
     return Object.keys(groupedData).sort((a, b) => {
@@ -109,7 +156,8 @@ export default function RekapPage() {
           className={`rekap-date-btn ${selectedDate === 'All' ? 'active' : ''}`}
           onClick={() => setSelectedDate('All')}
         >
-          All
+          <span>All</span>
+          <span className="rekap-count">{filteredData.length}</span>
         </button>
         {dates.map(date => (
           <button
@@ -117,7 +165,8 @@ export default function RekapPage() {
             className={`rekap-date-btn ${selectedDate === date ? 'active' : ''}`}
             onClick={() => setSelectedDate(date)}
           >
-            {date} <span className="rekap-count">{groupedData[date].length}</span>
+            <span>{date}</span>
+            <span className="rekap-count">{groupedData[date].length}</span>
           </button>
         ))}
       </div>
@@ -125,10 +174,35 @@ export default function RekapPage() {
   };
 
   const renderContent = () => {
-    const displayDates = selectedDate === 'All' ? dates : [selectedDate];
+    const isFiltered = searchName.trim() !== '' || filterStatus !== 'all';
+    const displayDates = selectedDate === 'All' ? dates : (dates.includes(selectedDate) ? [selectedDate] : []);
 
     if (displayDates.length === 0) {
-      return <div className="rekap-empty">Belum ada data pekerja.</div>;
+      return (
+        <div className="rekap-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="rekap-empty-icon">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#334155', marginBottom: '0.35rem' }}>
+            {isFiltered ? 'Tidak ada data pekerja yang cocok dengan filter.' : 'Belum ada data pekerja.'}
+          </div>
+          {isFiltered && (
+            <button
+              type="button"
+              className="rekap-reset-btn"
+              onClick={() => {
+                setSearchName('');
+                setFilterStatus('all');
+                setSelectedDate('All');
+              }}
+            >
+              Reset Filter
+            </button>
+          )}
+        </div>
+      );
     }
 
     return (
@@ -136,7 +210,8 @@ export default function RekapPage() {
         {displayDates.map(date => (
           <div key={date} className="rekap-date-section">
             <h2 className="rekap-date-header">
-              {date} <span className="rekap-count-header">{groupedData[date].length}</span>
+              <span>{date}</span>
+              <span className="rekap-count-header">{groupedData[date].length}</span>
             </h2>
             <div className="rekap-list">
               {groupedData[date].map((pekerja, pIdx) => {
@@ -243,6 +318,48 @@ export default function RekapPage() {
               <span className="app-subpage-breadcrumb">Fit to Work</span>
               <h1 className="rekap-page-title" style={{ margin: 0 }}>Rekap Kondisi Pekerja</h1>
             </div>
+          </div>
+        </div>
+
+        {/* Toolbar Filter & Search */}
+        <div className="rekap-toolbar">
+          <div className="rekap-filter-select-wrap">
+            <select
+              className="rekap-filter-select"
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              title="Filter status Fit / Unfit"
+            >
+              <option value="all">Semua Status (Fit & Unfit)</option>
+              <option value="FIT">FIT</option>
+              <option value="UNFIT">UNFIT</option>
+              <option value="BELUM_DIPERIKSA">Belum Diperiksa</option>
+            </select>
+          </div>
+
+          <div className="rekap-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="rekap-search-input"
+              placeholder="Cari nama pekerja... (Tekan '/' untuk fokus)"
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
+            />
+            {searchName && (
+              <button
+                type="button"
+                className="rekap-search-clear-btn"
+                onClick={() => setSearchName('')}
+                title="Hapus pencarian"
+              >
+                ✕
+              </button>
+            )}
           </div>
         </div>
 

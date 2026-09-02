@@ -264,6 +264,7 @@
   color: #1e293b;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 .dk-table tbody tr {
@@ -851,10 +852,57 @@
 }
 
 .dk-actions-wrap {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.dk-table-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.75rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+  line-height: 1.2;
+}
+
+.dk-table-action-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.dk-table-action-btn.dk-btn-input {
+  background: #f97316;
+  color: #ffffff;
+  border: 1px solid #f97316;
+}
+
+.dk-table-action-btn.dk-btn-input:hover {
+  background: #ea6c0a;
+  border-color: #ea6c0a;
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.25);
+}
+
+.dk-table-action-btn.dk-btn-history {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.dk-table-action-btn.dk-btn-history:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-color: #94a3b8;
 }
 
 .dk-history-btn {
