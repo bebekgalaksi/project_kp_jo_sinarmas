@@ -79,7 +79,7 @@ class RekapController {
                 'suhu' => isset($r['suhu']) && $r['suhu'] !== null ? (float)$r['suhu'] : null,
                 'nadi' => isset($r['nadi']) && $r['nadi'] !== null ? (int)$r['nadi'] : null,
                 'spo2' => isset($r['spo2']) && $r['spo2'] !== null ? (int)$r['spo2'] : null,
-                'romberg_test' => isset($r['romberg_test']) && $r['romberg_test'] !== null ? (bool)$r['romberg_test'] : null,
+                'romberg_test' => $r['romberg_test'] ?? null,
                 'penyakit_sekarang' => $r['penyakit_sekarang'] ?? null,
                 'riwayat_penyakit' => $r['riwayat_penyakit'] ?? null,
                 'petugas_medis' => $r['petugas_medis'] ?? null,

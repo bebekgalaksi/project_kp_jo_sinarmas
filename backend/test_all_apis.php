@@ -14,6 +14,7 @@ function request($method, $path, $headers = [], $body = null) {
 
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
 
     if ($body !== null) {
         if (is_array($body)) {

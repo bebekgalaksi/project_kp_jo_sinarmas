@@ -63,7 +63,6 @@ export default function HomePage() {
       <header className="home-header">
         <div className="app-header-brand-wrap">
           <span className="home-brand">SINARMAS</span>
-          <span className="app-module-badge">Fit to Work</span>
         </div>
         <div className="app-header-right">
           <div className="app-header-user">

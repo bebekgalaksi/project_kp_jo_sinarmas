@@ -86,9 +86,12 @@ class KesehatanController {
 
         $submittedAt = null;
         if (!empty($body['submitted_at'])) {
-            $time = strtotime($body['submitted_at']);
-            if ($time !== false) {
-                $submittedAt = date('Y-m-d H:i:s', $time);
+            try {
+                $dt = new \DateTime($body['submitted_at']);
+                $dt->setTimezone(new \DateTimeZone('Asia/Jakarta'));
+                $submittedAt = $dt->format('Y-m-d H:i:s.u P');
+            } catch (\Exception $e) {
+                $submittedAt = null;
             }
         }
 
@@ -125,7 +128,7 @@ class KesehatanController {
                     submitted_at, status_dilengkapi
                 )
                 OUTPUT INSERTED.*
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00'), ?)
             ";
             $params = [
                 $pekerjaId,
@@ -184,8 +187,13 @@ class KesehatanController {
                 }
                 if ($f === 'submitted_at') {
                     if (!empty($val)) {
-                        $time = strtotime($val);
-                        $val = $time !== false ? date('Y-m-d H:i:s', $time) : $existing['submitted_at'];
+                        try {
+                            $dt = new \DateTime($val);
+                            $dt->setTimezone(new \DateTimeZone('Asia/Jakarta'));
+                            $val = $dt->format('Y-m-d H:i:s.u P');
+                        } catch (\Exception $e) {
+                            $val = $existing['submitted_at'];
+                        }
                     } else {
                         $val = $existing['submitted_at'];
                     }

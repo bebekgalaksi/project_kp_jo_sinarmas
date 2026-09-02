@@ -53,15 +53,15 @@ export default function RekapPage() {
     if (!dateString) return 'Belum Diperiksa';
     const dateObj = new Date(dateString);
     if (isNaN(dateObj.getTime())) return 'Tanggal Tidak Valid';
-    
+
     const months = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
     const day = dateObj.getDate();
     const month = months[dateObj.getMonth()];
     const year = dateObj.getFullYear();
-    
+
     return `${day} ${month} ${year}`;
   };
 
@@ -79,20 +79,20 @@ export default function RekapPage() {
     return Object.keys(groupedData).sort((a, b) => {
       if (a === 'Belum Diperiksa') return 1;
       if (b === 'Belum Diperiksa') return -1;
-      
+
       const parseDate = (str) => {
-          const parts = str.split(' ');
-          const months = [
-            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
-            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-          ];
-          if(parts.length !== 3) return new Date(0);
-          const day = parseInt(parts[0], 10);
-          const month = months.indexOf(parts[1]);
-          const year = parseInt(parts[2], 10);
-          return new Date(year, month, day);
+        const parts = str.split(' ');
+        const months = [
+          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        if (parts.length !== 3) return new Date(0);
+        const day = parseInt(parts[0], 10);
+        const month = months.indexOf(parts[1]);
+        const year = parseInt(parts[2], 10);
+        return new Date(year, month, day);
       };
-      
+
       return parseDate(b).getTime() - parseDate(a).getTime();
     });
   }, [groupedData]);
@@ -105,15 +105,15 @@ export default function RekapPage() {
   const renderSidebar = () => {
     return (
       <div className="rekap-sidebar">
-        <button 
+        <button
           className={`rekap-date-btn ${selectedDate === 'All' ? 'active' : ''}`}
           onClick={() => setSelectedDate('All')}
         >
           All
         </button>
         {dates.map(date => (
-          <button 
-            key={date} 
+          <button
+            key={date}
             className={`rekap-date-btn ${selectedDate === date ? 'active' : ''}`}
             onClick={() => setSelectedDate(date)}
           >
@@ -128,7 +128,7 @@ export default function RekapPage() {
     const displayDates = selectedDate === 'All' ? dates : [selectedDate];
 
     if (displayDates.length === 0) {
-        return <div className="rekap-empty">Belum ada data pekerja.</div>;
+      return <div className="rekap-empty">Belum ada data pekerja.</div>;
     }
 
     return (
@@ -140,46 +140,46 @@ export default function RekapPage() {
             </h2>
             <div className="rekap-list">
               {groupedData[date].map((pekerja, pIdx) => {
-                  const isFit = pekerja.status_kondisi === 'FIT';
-                  const isUnfit = pekerja.status_kondisi && !isFit;
-                  const itemKey = pekerja.kesehatan_id ? `kes-${pekerja.kesehatan_id}` : `pek-${pekerja.pekerja_id}-${pIdx}`;
-                  
-                  return (
-                    <div 
-                      key={itemKey} 
-                      className="rekap-card clickable-card"
-                      onClick={() => setSelectedPekerja(pekerja)}
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedPekerja(pekerja);
-                        }
-                      }}
-                    >
-                      <div className="rekap-info-left">
-                        <div className="rekap-name-status" style={{ color: getStatusColor(pekerja.status_kondisi) }}>
-                          {isUnfit && <span style={{fontWeight: 'bold'}}>! </span>}
-                          <span style={{ fontWeight: isUnfit ? 'bold' : 'normal' }}>
-                            {pekerja.nama_pekerja} {pekerja.status_kondisi ? `(${pekerja.status_kondisi})` : '(Belum Diperiksa)'}
-                          </span>
-                        </div>
-                        <div className="rekap-area">
-                          {pekerja.area_kerja || 'All'} {pekerja.nama_pekerjaan ? `(${pekerja.nama_pekerjaan})` : ''}
-                        </div>
-                      </div>
-                      <div className="rekap-info-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.2rem' }}>
-                        <span className="rekap-vendor">
-                            {pekerja.vendor_nama || pekerja.karyawan_tipe || pekerja.asal_nama || '-'}
+                const isFit = pekerja.status_kondisi === 'FIT';
+                const isUnfit = pekerja.status_kondisi && !isFit;
+                const itemKey = pekerja.kesehatan_id ? `kes-${pekerja.kesehatan_id}` : `pek-${pekerja.pekerja_id}-${pIdx}`;
+
+                return (
+                  <div
+                    key={itemKey}
+                    className="rekap-card clickable-card"
+                    onClick={() => setSelectedPekerja(pekerja)}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedPekerja(pekerja);
+                      }
+                    }}
+                  >
+                    <div className="rekap-info-left">
+                      <div className="rekap-name-status" style={{ color: getStatusColor(pekerja.status_kondisi) }}>
+                        {isUnfit && <span style={{ fontWeight: 'bold' }}>! </span>}
+                        <span style={{ fontWeight: isUnfit ? 'bold' : 'normal' }}>
+                          {pekerja.nama_pekerja} {pekerja.status_kondisi ? `(${pekerja.status_kondisi})` : '(Belum Diperiksa)'}
                         </span>
-                        {pekerja.kesehatan_submitted_at && (
-                          <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
-                            🕒 {new Date(pekerja.kesehatan_submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        )}
+                      </div>
+                      <div className="rekap-area">
+                        {pekerja.area_kerja || 'All'} {pekerja.nama_pekerjaan ? `(${pekerja.nama_pekerjaan})` : ''}
                       </div>
                     </div>
-                  );
+                    <div className="rekap-info-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.2rem' }}>
+                      <span className="rekap-vendor">
+                        {pekerja.vendor_nama || pekerja.karyawan_tipe || pekerja.asal_nama || '-'}
+                      </span>
+                      {pekerja.kesehatan_submitted_at && (
+                        <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                          🕒 {new Date(pekerja.kesehatan_submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
               })}
             </div>
           </div>
@@ -194,7 +194,6 @@ export default function RekapPage() {
       <header className="rekap-top-header">
         <div className="app-header-brand-wrap">
           <span className="rekap-brand">SINARMAS</span>
-          <span className="app-module-badge">Fit to Work</span>
         </div>
         <div className="app-header-right">
           <div className="app-header-user">
@@ -246,7 +245,7 @@ export default function RekapPage() {
             </div>
           </div>
         </div>
-        
+
         {loading ? (
           <div className="rekap-loading">Memuat rekap data...</div>
         ) : error ? (
@@ -286,7 +285,7 @@ export default function RekapPage() {
                 <p><strong>Suhu:</strong> {selectedPekerja.suhu ? `${selectedPekerja.suhu} °C` : '-'}</p>
                 <p><strong>Nadi:</strong> {selectedPekerja.nadi ? `${selectedPekerja.nadi} x/menit` : '-'}</p>
                 <p><strong>SpO2:</strong> {selectedPekerja.spo2 ? `${selectedPekerja.spo2} %` : '-'}</p>
-                <p><strong>Romberg Test:</strong> {selectedPekerja.romberg_test || '-'}</p>
+                <p><strong>Romberg Test:</strong> {selectedPekerja.romberg_test !== null && selectedPekerja.romberg_test !== undefined && selectedPekerja.romberg_test !== '' ? (typeof selectedPekerja.romberg_test === 'boolean' ? (selectedPekerja.romberg_test ? 'Positif' : 'Negatif') : String(selectedPekerja.romberg_test)) : '-'}</p>
                 <p><strong>Penyakit Sekarang:</strong> {selectedPekerja.penyakit_sekarang || '-'}</p>
                 <p><strong>Riwayat Penyakit:</strong> {selectedPekerja.riwayat_penyakit || '-'}</p>
                 <p><strong>Petugas Medis:</strong> {selectedPekerja.petugas_medis || '-'}</p>

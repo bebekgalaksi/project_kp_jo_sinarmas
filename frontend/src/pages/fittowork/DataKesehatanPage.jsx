@@ -396,7 +396,6 @@ export default function DataKesehatanPage() {
       <header className="dk-header">
         <div className="app-header-brand-wrap">
           <span className="dk-brand">SINARMAS</span>
-          <span className="app-module-badge">Fit to Work</span>
         </div>
         <div className="app-header-right">
           <div className="app-header-user">
@@ -571,7 +570,7 @@ export default function DataKesehatanPage() {
                                 <line x1="12" y1="5" x2="12" y2="19"></line>
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                               </svg>
-                              {hasChecked ? '+ Input Baru' : 'Input Kesehatan'}
+                              {hasChecked ? 'Input Baru' : 'Input Kesehatan'}
                             </button>
 
                             {hasChecked && (
@@ -783,7 +782,7 @@ export default function DataKesehatanPage() {
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                   </svg>
-                  + Tambah Pemeriksaan Baru
+                  Tambah Pemeriksaan Baru
                 </button>
               </div>
 

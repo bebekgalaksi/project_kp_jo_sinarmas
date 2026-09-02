@@ -299,7 +299,6 @@ export default function DataPekerjaPage() {
       <header className="dp-header">
         <div className="app-header-brand-wrap">
           <span className="dp-brand">SINARMAS</span>
-          <span className="app-module-badge">Fit to Work</span>
         </div>
         <div className="app-header-right">
           <div className="app-header-user">
@@ -429,9 +428,9 @@ export default function DataPekerjaPage() {
                 </thead>
                 <tbody>
                   {filtered.map((p, idx) => (
-                    <tr 
-                      key={p.pekerja_id} 
-                      className="dp-clickable-row" 
+                    <tr
+                      key={p.pekerja_id}
+                      className="dp-clickable-row"
                       onClick={() => setViewTarget(p)}
                       tabIndex={0}
                       onKeyDown={(e) => {
