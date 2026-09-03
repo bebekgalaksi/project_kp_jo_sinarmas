@@ -131,6 +131,12 @@ else
     echo -e "${YELLOW}ℹ File ${TARGET_DIR}/backend/.env sudah ada (tidak ditimpa agar konfigurasi DB aman).${NC}"
 fi
 
+# Pastikan DB_HOST menggunakan 127.0.0.1 bukan 'db' (karena Apache berjalan di host OS, bukan docker container)
+if grep -q "^DB_HOST=db" "$TARGET_DIR/backend/.env" 2>/dev/null; then
+    sed -i 's/^DB_HOST=db/DB_HOST=127.0.0.1/' "$TARGET_DIR/backend/.env"
+    echo -e "${GREEN}✓ DB_HOST otomatis disesuaikan ke 127.0.0.1.${NC}"
+fi
+
 # Atur hak akses agar user http (Apache) bisa membaca & mengeksekusi
 chown -R http:http "$TARGET_DIR"
 chmod -R 755 "$TARGET_DIR"
