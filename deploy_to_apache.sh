@@ -52,7 +52,16 @@ if [ ! -f "${HTTPD_CONF}.orig" ]; then
     cp "$HTTPD_CONF" "${HTTPD_CONF}.orig"
 fi
 
-# Aktifkan mod_rewrite
+# 1. Switch MPM to prefork (wajib untuk mod_php non-threadsafe di CachyOS/Arch)
+sed -i 's/^LoadModule mpm_event_module/#LoadModule mpm_event_module/' "$HTTPD_CONF"
+sed -i 's/^#LoadModule mpm_prefork_module/LoadModule mpm_prefork_module/' "$HTTPD_CONF"
+
+# 2. Set ServerName localhost agar tidak warning
+if ! grep -q "^ServerName" "$HTTPD_CONF"; then
+    sed -i 's/#ServerName www.example.com:80/ServerName localhost:80/' "$HTTPD_CONF"
+fi
+
+# 3. Aktifkan mod_rewrite
 sed -i 's/#LoadModule rewrite_module modules\/mod_rewrite.so/LoadModule rewrite_module modules\/mod_rewrite.so/' "$HTTPD_CONF"
 
 # Ubah AllowOverride None menjadi AllowOverride All di dalam blok /srv/http
