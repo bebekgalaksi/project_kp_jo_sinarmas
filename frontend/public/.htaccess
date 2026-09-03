@@ -1,0 +1,19 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # 1. Arahkan seluruh endpoint API, health check, dan dokumentasi ke backend PHP
+  RewriteRule ^(api/.*|health|docs.*)$ backend/public/index.php [QSA,L]
+
+  # 2. Jika file atau folder fisik ada (gambar, css, js), layani langsung
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # 3. Fallback seluruh rute halaman React SPA ke index.html
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Keamanan: Cegah akses langsung ke file .env atau composer jika berada di folder publik
+<FilesMatch "^\.env|composer\.(json|lock)$">
+  Require all denied
+</FilesMatch>

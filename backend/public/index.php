@@ -38,6 +38,9 @@ if ($method === 'OPTIONS') {
 $request = new Request();
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $uri = rtrim($uri, '/');
+if (preg_match('#(/api(?:/.*)?|/health|/docs(?:/.*)?)#', $uri, $matches)) {
+    $uri = $matches[1];
+}
 if ($uri === '') {
     $uri = '/';
 }

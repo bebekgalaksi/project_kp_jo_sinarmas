@@ -21,8 +21,9 @@ Thumbs.db
 # Build
 dist/
 build/
+apache_deploy/
 .next/
-out/
+.out/
 
 # Logs
 logs/
