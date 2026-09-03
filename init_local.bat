@@ -1,10 +1,10 @@
 @echo off
 REM ==============================================================================
-REM SINARMAS EHFS: WINDOWS 1-CLICK NATIVE LOCAL INITIALIZER (PORT 8821)
-REM 100% Native - Tanpa Docker
+REM SINARMAS EHFS: WINDOWS 1-CLICK APACHE STANDALONE INITIALIZER (PORT 8821)
+REM 100% Native - Tanpa Docker - Tanpa XAMPP
 REM ==============================================================================
 echo ==================================================================
-echo      SINARMAS EHFS: WINDOWS NATIVE APACHE INITIALIZER (PORT 8821)
+echo   SINARMAS EHFS: APACHE STANDALONE WINDOWS INITIALIZER (PORT 8821)
 echo ==================================================================
 echo.
 
@@ -44,12 +44,15 @@ echo.
 echo [3/3] Folder %OUTPUT_DIR% selesai dibuat!
 echo.
 echo ==================================================================
-echo   CARA JALANKAN DI APACHE XAMPP:
+echo   CARA JALANKAN DI APACHE STANDALONE WINDOWS (C:\Apache24):
 echo ==================================================================
-echo 1. Salin/drag folder "%OUTPUT_DIR%" ke "C:\xampp\htdocs\"
-echo 2. Di file "C:\xampp\apache\conf\httpd.conf", tambahkan baris:
+echo 1. Salin/drag seluruh isi folder "%OUTPUT_DIR%" ke "C:\Apache24\htdocs\"
+echo 2. Di file "C:\Apache24\conf\httpd.conf", pastikan ada baris:
 echo       Listen %TARGET_PORT%
-echo 3. Start Apache di XAMPP Control Panel.
+echo       LoadModule rewrite_module modules/mod_rewrite.so
+echo       AllowOverride All (pada blok Directory C:/Apache24/htdocs)
+echo 3. Jalankan Apache di Command Prompt Administrator:
+echo       C:\Apache24\bin\httpd.exe
 echo 4. Buka browser di: http://localhost:%TARGET_PORT%/
 echo ==================================================================
 echo.
