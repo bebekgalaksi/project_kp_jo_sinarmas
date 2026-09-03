@@ -516,3 +516,49 @@
     width: 100%;
   }
 }
+
+/* ─── Rekap Stats Bar ─── */
+.rekap-stats {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.rekap-stat-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.8rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 140px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rekap-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.rekap-stat-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  margin-bottom: 0.25rem;
+  text-transform: uppercase;
+}
+
+.rekap-stat-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.rekap-stat-card.fit .rekap-stat-value { color: #16a34a; }
+.rekap-stat-card.unfit .rekap-stat-value { color: #dc2626; }
+.rekap-stat-card.monitor .rekap-stat-value { color: #d97706; }
+.rekap-stat-card.pending .rekap-stat-value { color: #64748b; }

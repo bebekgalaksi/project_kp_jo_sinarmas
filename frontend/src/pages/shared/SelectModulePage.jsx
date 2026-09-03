@@ -7,14 +7,14 @@ const ALL_MODULES = [
   {
     id: 'fittowork',
     title: 'FIT TO WORK',
-    image: '/ftw_ppkklogo.png',
+    image: '/ftw_ppkklogo.webp',
     path: '/fittowork',
     modules: ['fittowork'],
   },
   {
     id: 'akun',
     title: 'PROFIL AKUN',
-    image: '/account.png',
+    image: '/account.webp',
     path: '/akun',
     modules: ['fittowork'],
   },
@@ -42,7 +42,7 @@ const SelectModulePage = () => {
     <div className="select-module-root">
       {/* ── Header ── */}
       <header className="select-module-header">
-        <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+        <img src="/sinarmas_logo_head.webp" alt="Sinarmas" className="header-brand-logo" />
         <div className="select-module-header-right">
           <span className="select-module-user">{userName}</span>
           <button id="sign-out-btn" className="select-module-signout-btn" onClick={handleLogout}>
@@ -67,7 +67,7 @@ const SelectModulePage = () => {
               onClick={() => navigate(item.path)}
             >
               <div className="select-module-card-image-wrap">
-                <img src={item.image} alt={item.title} className="select-module-card-img" />
+                <img src={item.image} alt={item.title} className="select-module-card-img" loading="lazy" decoding="async" />
               </div>
               <div className="select-module-card-body">
                 <h2 className="select-module-card-title">{item.title}</h2>

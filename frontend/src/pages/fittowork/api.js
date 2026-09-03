@@ -1,7 +1,8 @@
 /**
- * api.js - Lapisan terpusat untuk komunikasi dengan FastAPI backend
- * Semua request melalui proxy Vite -> http://localhost:9210
+ * api.js - Lapisan terpusat untuk komunikasi dengan backend
+ * Terintegrasi dengan customFetch terpusat
  */
+import { customFetch } from '../../api/fetchWrapper';
 
 // --- Token helpers -------------------------------------------â”€
 export const getToken = () => localStorage.getItem('token');
@@ -22,20 +23,11 @@ export function clearSession() {
   localStorage.removeItem('userName');
 }
 
-// --- Base fetch dengan Authorization header otomatis -----------
+// --- Base fetch terpusat melalui customFetch -----------
 async function apiFetch(path, options = {}) {
-  const token = getToken();
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...options.headers,
-  };
-
-  const res = await fetch(path, { ...options, headers });
+  const res = await customFetch(path, options);
 
   if (res.status === 401) {
-    clearSession();
-    window.location.href = '/login';
     throw new Error('Sesi berakhir. Silakan login ulang.');
   }
 
@@ -170,8 +162,8 @@ export async function getRekapSummary(params = {}) {
 }
 
 export async function getRekapByPekerja(pekerjaId) {
-  const res = await apiFetch(`/api/fittowork/rekap/${pekerjaId}`);
-  if (!res.ok) throw new Error('Data rekap pekerja tidak ditemukan.');
+  const res = await apiFetch(`/api/fittowork/kesehatan/pekerja/${pekerjaId}`);
+  if (!res.ok) throw new Error('Data kesehatan pekerja tidak ditemukan.');
   return res.json();
 }
 

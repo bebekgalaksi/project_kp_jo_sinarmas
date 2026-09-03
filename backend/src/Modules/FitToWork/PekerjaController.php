@@ -58,33 +58,72 @@ class PekerjaController {
             $params[] = $statusUpload;
         }
         if ($tanggalDari) {
-            $where[] = "CAST(p.submitted_at AS DATE) >= ?";
-            $params[] = $tanggalDari;
+            $dtDari = trim($tanggalDari);
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dtDari)) {
+                $where[] = "p.submitted_at >= ?";
+                $params[] = "{$dtDari} 00:00:00";
+            } else {
+                $where[] = "CAST(p.submitted_at AS DATE) >= ?";
+                $params[] = $dtDari;
+            }
         }
         if ($tanggalSampai) {
-            $where[] = "CAST(p.submitted_at AS DATE) <= ?";
-            $params[] = $tanggalSampai;
+            $dtSampai = trim($tanggalSampai);
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dtSampai)) {
+                $where[] = "p.submitted_at <= ?";
+                $params[] = "{$dtSampai} 23:59:59.999";
+            } else {
+                $where[] = "CAST(p.submitted_at AS DATE) <= ?";
+                $params[] = $dtSampai;
+            }
         }
 
         $whereSql = implode(" AND ", $where);
         $pdo = Database::getConnection();
         $sql = "
+            WITH KesehatanAgg AS (
+                SELECT 
+                    pekerja_id,
+                    COUNT(*) AS total_kesehatan
+                FROM ftw_kesehatan
+                GROUP BY pekerja_id
+            ),
+            LatestKesehatan AS (
+                SELECT 
+                    pekerja_id,
+                    status_kondisi,
+                    submitted_at,
+                    ROW_NUMBER() OVER (PARTITION BY pekerja_id ORDER BY submitted_at DESC, kesehatan_id DESC) AS rn
+                FROM ftw_kesehatan
+            )
             SELECT p.*,
                    a.nama_asal AS asal_nama,
                    k.tipe_karyawan AS karyawan_tipe,
                    v.nama_vendor AS vendor_nama,
                    pk.jenis_pekerjaan AS jenis_pekerjaan,
-                   (SELECT COUNT(*) FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id) AS total_kesehatan,
-                   (SELECT TOP 1 h.status_kondisi FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_status_kondisi,
-                   (SELECT TOP 1 h.submitted_at FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_kesehatan_at
+                   COALESCE(ka.total_kesehatan, 0) AS total_kesehatan,
+                   lk.status_kondisi AS latest_status_kondisi,
+                   lk.submitted_at AS latest_kesehatan_at
             FROM ftw_pekerja p
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN KesehatanAgg ka ON p.pekerja_id = ka.pekerja_id
+            LEFT JOIN LatestKesehatan lk ON p.pekerja_id = lk.pekerja_id AND lk.rn = 1
             WHERE {$whereSql}
             ORDER BY p.submitted_at DESC
         ";
+
+        $page = (int)$request->getQuery('page', 0);
+        $size = (int)$request->getQuery('size', 0);
+        if ($size > 0) {
+            $skip = max(0, ($page > 0 ? $page - 1 : 0) * $size);
+            $sql .= " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+            $params[] = $skip;
+            $params[] = $size;
+        }
+
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll();

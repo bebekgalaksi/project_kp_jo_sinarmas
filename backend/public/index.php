@@ -143,5 +143,7 @@ try {
 
 } catch (\Throwable $e) {
     error_log("Unhandled Exception at {$method} {$uri}: " . $e->getMessage() . "\n" . $e->getTraceAsString());
-    Response::error("Terjadi kesalahan internal server: " . $e->getMessage(), 500, 'ERR_INTERNAL_SERVER');
+    $isDev = in_array(strtolower(getenv('APP_ENV') ?: 'production'), ['local', 'development', 'dev'], true);
+    $msg = $isDev ? ("Terjadi kesalahan internal server: " . $e->getMessage()) : "Terjadi kesalahan internal pada server. Silakan hubungi administrator.";
+    Response::error($msg, 500, 'ERR_INTERNAL_SERVER');
 }

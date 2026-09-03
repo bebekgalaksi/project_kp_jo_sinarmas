@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { listRekap } from './api';
+import { listRekap, getRekapSummary } from './api';
 import './RekapPage.css';
 
 export default function RekapPage() {
@@ -17,10 +17,21 @@ export default function RekapPage() {
   const [selectedDate, setSelectedDate] = useState('All');
   const [selectedPekerja, setSelectedPekerja] = useState(null);
 
-  // Filter States
   const [searchName, setSearchName] = useState('');
+  const [debouncedSearchName, setDebouncedSearchName] = useState('');
   const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'FIT', 'UNFIT', 'BELUM_DIPERIKSA'
+  const [visibleDateCount, setVisibleDateCount] = useState(15);
+  const [summary, setSummary] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
   const searchInputRef = useRef(null);
+
+  // Debounce searchName input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchName(searchName);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchName]);
 
   const handleSignOut = () => {
     logout();
@@ -68,6 +79,13 @@ export default function RekapPage() {
         setError(err.message || 'Gagal memuat rekap.');
         setLoading(false);
       });
+
+    getRekapSummary()
+      .then(res => {
+        setSummary(res);
+        setSummaryLoading(false);
+      })
+      .catch(() => setSummaryLoading(false));
   }, []);
 
   const formatDate = (dateString) => {
@@ -89,9 +107,9 @@ export default function RekapPage() {
   // ── Filtered Data ──
   const filteredData = useMemo(() => {
     return data.filter(curr => {
-      // 1. Filter Nama Pekerja
-      if (searchName.trim()) {
-        const query = searchName.trim().toLowerCase();
+      // 1. Filter Nama Pekerja (debounced)
+      if (debouncedSearchName.trim()) {
+        const query = debouncedSearchName.trim().toLowerCase();
         const nama = (curr.nama_pekerja || '').toLowerCase();
         if (!nama.includes(query)) return false;
       }
@@ -110,7 +128,7 @@ export default function RekapPage() {
 
       return true;
     });
-  }, [data, searchName, filterStatus]);
+  }, [data, debouncedSearchName, filterStatus]);
 
   const groupedData = useMemo(() => {
     const groups = {};
@@ -174,8 +192,11 @@ export default function RekapPage() {
   };
 
   const renderContent = () => {
-    const isFiltered = searchName.trim() !== '' || filterStatus !== 'all';
-    const displayDates = selectedDate === 'All' ? dates : (dates.includes(selectedDate) ? [selectedDate] : []);
+    const isFiltered = debouncedSearchName.trim() !== '' || filterStatus !== 'all';
+    const isAll = selectedDate === 'All';
+    const allDisplayDates = isAll ? dates : (dates.includes(selectedDate) ? [selectedDate] : []);
+    const displayDates = isAll ? allDisplayDates.slice(0, visibleDateCount) : allDisplayDates;
+    const hasMoreDates = isAll && allDisplayDates.length > visibleDateCount;
 
     if (displayDates.length === 0) {
       return (
@@ -194,8 +215,10 @@ export default function RekapPage() {
               className="rekap-reset-btn"
               onClick={() => {
                 setSearchName('');
+                setDebouncedSearchName('');
                 setFilterStatus('all');
                 setSelectedDate('All');
+                setVisibleDateCount(15);
               }}
             >
               Reset Filter
@@ -259,6 +282,18 @@ export default function RekapPage() {
             </div>
           </div>
         ))}
+        {hasMoreDates && (
+          <div style={{ textAlign: 'center', padding: '1.2rem 0 2rem' }}>
+            <button
+              type="button"
+              className="rekap-reset-btn"
+              onClick={() => setVisibleDateCount(prev => prev + 15)}
+              style={{ background: '#0284c7', color: '#ffffff', borderColor: '#0284c7', padding: '0.6rem 1.4rem', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Tampilkan Lebih Banyak Tanggal ({allDisplayDates.length - visibleDateCount} tanggal lagi)
+            </button>
+          </div>
+        )}
       </div>
     );
   };
@@ -268,7 +303,7 @@ export default function RekapPage() {
       {/* Header */}
       <header className="rekap-top-header">
         <div className="app-header-brand-wrap">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+          <img src="/sinarmas_logo_head.webp" alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">
@@ -318,6 +353,30 @@ export default function RekapPage() {
               <span className="app-subpage-breadcrumb">Fit to Work</span>
               <h1 className="rekap-page-title" style={{ margin: 0 }}>Rekap Kondisi Pekerja</h1>
             </div>
+          </div>
+        </div>
+
+        {/* Stats Overview Bar */}
+        <div className="rekap-stats">
+          <div className="rekap-stat-card">
+            <span className="rekap-stat-label">Total Pekerja</span>
+            <span className="rekap-stat-value">{summaryLoading ? '…' : (summary?.total_pekerja ?? 0)}</span>
+          </div>
+          <div className="rekap-stat-card fit">
+            <span className="rekap-stat-label">Fit</span>
+            <span className="rekap-stat-value">{summaryLoading ? '…' : (summary?.fit ?? 0)}</span>
+          </div>
+          <div className="rekap-stat-card unfit">
+            <span className="rekap-stat-label">Unfit</span>
+            <span className="rekap-stat-value">{summaryLoading ? '…' : (summary?.unfit ?? 0)}</span>
+          </div>
+          <div className="rekap-stat-card monitor">
+            <span className="rekap-stat-label">Monitor</span>
+            <span className="rekap-stat-value">{summaryLoading ? '…' : (summary?.monitor ?? 0)}</span>
+          </div>
+          <div className="rekap-stat-card pending">
+            <span className="rekap-stat-label">Belum Diperiksa</span>
+            <span className="rekap-stat-value">{summaryLoading ? '…' : (summary?.belum_diperiksa ?? 0)}</span>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useContext, useRef } from 'react';
+import { useState, useEffect, useCallback, useContext, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
@@ -57,6 +57,7 @@ export default function DataPekerjaPage() {
   // ── UI states ──
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [toast, setToast] = useState(null);   // { msg, type }
   const [modal, setModal] = useState(false);  // tambah/edit
   const [editId, setEditId] = useState(null);   // null = add, id = edit
@@ -68,6 +69,14 @@ export default function DataPekerjaPage() {
   // ── Auth guard ──
   // Removed custom Auth guard, handled by ProtectedRoute
 
+
+  // ── Debounce search ──
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // ── Load lookup data ──
   useEffect(() => {
@@ -175,11 +184,15 @@ export default function DataPekerjaPage() {
   const showToast = (msg, type = 'success') => setToast({ msg, type });
 
   // ── Filtered list ──
-  const filtered = pekerjaList.filter(p =>
-    p.nama_pekerja?.toLowerCase().includes(search.toLowerCase()) ||
-    p.area_kerja?.toLowerCase().includes(search.toLowerCase()) ||
-    p.nama_pekerjaan?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    if (!q) return pekerjaList;
+    return pekerjaList.filter(p =>
+      p.nama_pekerja?.toLowerCase().includes(q) ||
+      p.area_kerja?.toLowerCase().includes(q) ||
+      p.nama_pekerjaan?.toLowerCase().includes(q)
+    );
+  }, [pekerjaList, debouncedSearch]);
 
   // ── Open modal: add ──
   const openAdd = () => {
@@ -298,7 +311,7 @@ export default function DataPekerjaPage() {
       {/* ── Header ── */}
       <header className="dp-header">
         <div className="app-header-brand-wrap">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+          <img src="/sinarmas_logo_head.webp" alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">

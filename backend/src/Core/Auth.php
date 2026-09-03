@@ -41,7 +41,25 @@ class Auth {
         return [];
     }
 
+    public static function hashPassword(string $plain): string {
+        return password_hash($plain, PASSWORD_BCRYPT);
+    }
+
     public static function verifyPassword(string $plain, string $stored): bool {
-        return $plain === $stored;
+        // 1. If stored is a valid hash (e.g. Bcrypt), verify via password_verify
+        if (password_verify($plain, $stored)) {
+            return true;
+        }
+
+        // 2. Backward compatibility: if stored is legacy plaintext
+        if (hash_equals($stored, $plain)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public static function needsRehash(string $stored): bool {
+        return password_needs_rehash($stored, PASSWORD_BCRYPT);
     }
 }

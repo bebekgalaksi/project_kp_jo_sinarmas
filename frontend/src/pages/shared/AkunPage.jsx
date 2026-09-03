@@ -106,7 +106,7 @@ export default function AkunPage() {
         </div>
         
         <div className="akun-header-center">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="akun-header-logo" />
+          <img src="/sinarmas_logo_head.webp" alt="Sinarmas" className="akun-header-logo" />
           <h1 className="akun-header-title">Profil Pengguna</h1>
         </div>
 

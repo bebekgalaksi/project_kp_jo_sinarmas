@@ -2,6 +2,7 @@ FROM php:8.3-cli-bookworm
 
 ENV ACCEPT_EULA=Y
 ENV DEBIAN_FRONTEND=noninteractive
+ENV PHP_CLI_SERVER_WORKERS=4
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gnupg2 \

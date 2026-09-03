@@ -49,7 +49,7 @@ const LoginPage = () => {
     <div className="login-root">
       <div className="login-container">
         <div className="brand-logo-wrap">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="login-brand-logo" />
+          <img src="/sinarmas_logo_head.webp" alt="Sinarmas" className="login-brand-logo" />
         </div>
         <h1 className="brand-title">EHFS Portal</h1>
         <p className="brand-subtitle">Masuk untuk membuka sesi Fit to Work.</p>

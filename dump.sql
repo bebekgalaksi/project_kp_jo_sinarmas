@@ -180,6 +180,25 @@ IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_ftw_kesehatan_pek
 GO
 
 -- ---------------------------------------------------------------------------
+-- Performance Indexes (Non-Clustered)
+-- ---------------------------------------------------------------------------
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_kesehatan_pekerja_id' AND object_id = OBJECT_ID(N'dbo.ftw_kesehatan'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_kesehatan_pekerja_id] ON [dbo].[ftw_kesehatan] ([pekerja_id]) INCLUDE ([status_kondisi], [submitted_at]);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_kesehatan_submitted_at' AND object_id = OBJECT_ID(N'dbo.ftw_kesehatan'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_kesehatan_submitted_at] ON [dbo].[ftw_kesehatan] ([submitted_at] DESC);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_pekerja_submitted_at' AND object_id = OBJECT_ID(N'dbo.ftw_pekerja'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_pekerja_submitted_at] ON [dbo].[ftw_pekerja] ([submitted_at] DESC);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_pekerja_area_kerja' AND object_id = OBJECT_ID(N'dbo.ftw_pekerja'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_pekerja_area_kerja] ON [dbo].[ftw_pekerja] ([area_kerja]);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_user_roles_user_id' AND object_id = OBJECT_ID(N'dbo.user_roles'))
+    CREATE NONCLUSTERED INDEX [IX_user_roles_user_id] ON [dbo].[user_roles] ([user_id]) INCLUDE ([role_id]);
+GO
+
+-- ---------------------------------------------------------------------------
 -- Data Seed / Dump
 -- ---------------------------------------------------------------------------
 -- Data for: users

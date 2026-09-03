@@ -7,21 +7,21 @@ const ALL_ITEMS = [
   {
     id: '01',
     title: 'DATA PEKERJA',
-    image: '/ftw_data_pekerja.png',
+    image: '/ftw_data_pekerja.webp',
     path: '/fittowork/pekerja',
     roles: ['ftw_petugas_medis', 'ftw_safety', 'superadmin'],
   },
   {
     id: '02',
     title: 'DATA KESEHATAN PEKERJA',
-    image: '/ftw_data_kesehatan.png',
+    image: '/ftw_data_kesehatan.webp',
     path: '/fittowork/kesehatan',
     roles: ['ftw_petugas_medis', 'superadmin'],
   },
   {
     id: '03',
     title: 'REKAP KONDISI PEKERJA',
-    image: '/ftw_data_rekap.png',
+    image: '/ftw_data_rekap.webp',
     path: '/fittowork/rekap',
     roles: ['ftw_petugas_medis', 'ftw_ehfs', 'superadmin'],
   },
@@ -62,7 +62,7 @@ export default function HomePage() {
       {/* ── Header ── */}
       <header className="home-header">
         <div className="app-header-brand-wrap">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+          <img src="/sinarmas_logo_head.webp" alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">
@@ -112,7 +112,7 @@ export default function HomePage() {
               onClick={() => navigate(item.path)}
             >
               <div className="home-card-image-wrap">
-                <img src={item.image} alt={item.title} className="home-card-img" />
+                <img src={item.image} alt={item.title} className="home-card-img" loading="lazy" decoding="async" />
               </div>
               <div className="home-card-body">
                 <h2 className="home-card-title">{item.title}</h2>

@@ -45,6 +45,14 @@ class AuthController {
             Response::unauthorized("Nama pengguna atau kata sandi tidak cocok.");
         }
 
+        // Auto-rehash legacy plaintext or outdated hashes seamlessly
+        if (Auth::needsRehash($user['password'])) {
+            $newHash = Auth::hashPassword($password);
+            $stmtRehash = $pdo->prepare("UPDATE users SET password = ?, updated_at = SYSDATETIMEOFFSET() WHERE user_id = ?");
+            $stmtRehash->execute([$newHash, (int)$user['user_id']]);
+            $user['password'] = $newHash;
+        }
+
         // Fetch roles & modules
         $stmtRoles = $pdo->prepare("
             SELECT r.role_name 
@@ -94,11 +102,12 @@ class AuthController {
             Response::validation("Password baru tidak boleh kosong.");
         }
 
+        $hashedPassword = Auth::hashPassword($newPassword);
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("UPDATE users SET password = ?, updated_at = SYSDATETIMEOFFSET() WHERE user_id = ?");
-        $stmt->execute([$newPassword, (int)$currentUser['user_id']]);
+        $stmt->execute([$hashedPassword, (int)$currentUser['user_id']]);
 
-        $currentUser['password'] = $newPassword;
+        $currentUser['password'] = $hashedPassword;
         Response::json(self::formatUserResponse($currentUser));
     }
 
@@ -124,7 +133,7 @@ class AuthController {
             $currentUser['email'] = $email ?: null;
         }
         if ($password) {
-            $currentUser['password'] = $password;
+            $currentUser['password'] = Auth::hashPassword($password);
         }
 
         $stmtUpdate = $pdo->prepare("

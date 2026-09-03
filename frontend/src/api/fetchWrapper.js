@@ -47,7 +47,9 @@ export const customFetch = async (url, options = {}) => {
         localStorage.removeItem('user');
         sessionStorage.removeItem('token');
         sessionStorage.removeItem('user');
-        window.location.href = '/login';
+        if (window.location.pathname !== '/login') {
+            window.location.href = '/login';
+        }
     }
 
     return response;
