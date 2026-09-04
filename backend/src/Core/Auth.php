@@ -9,14 +9,15 @@ use Exception;
 
 class Auth {
     public static function getSecretKey(): string {
-        return getenv('SECRET_KEY') ?: (getenv('JWT_SECRET_KEY') ?: 'sinarmas_super_secret_jwt_key_2026_integrated');
+        return Env::get('SECRET_KEY') ?: (Env::get('JWT_SECRET_KEY') ?: 'sinarmas_super_secret_jwt_key_2026_integrated');
     }
 
     public static function getAlgorithm(): string {
         return 'HS256';
     }
 
-    public static function createAccessToken($subject, int $expiresMinutes = 480): string {
+    public static function createAccessToken($subject, ?int $expiresMinutes = null): string {
+        $expiresMinutes = $expiresMinutes ?? (int)Env::get('JWT_ACCESS_EXPIRE_MINUTES', 480);
         $issuedAt = time();
         $expire = $issuedAt + ($expiresMinutes * 60);
 

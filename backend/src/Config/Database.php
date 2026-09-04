@@ -5,6 +5,7 @@ namespace App\Config;
 use PDO;
 use PDOException;
 use Exception;
+use App\Core\Env;
 
 class Database {
     private static ?PDO $pdo = null;
@@ -14,14 +15,14 @@ class Database {
             return self::$pdo;
         }
 
-        $host = $_ENV['DB_HOST'] ?? (getenv('DB_HOST') ?: 'localhost');
-        $port = $_ENV['DB_PORT'] ?? (getenv('DB_PORT') ?: '1433');
-        $dbname = $_ENV['DB_NAME'] ?? (getenv('DB_NAME') ?: ($_ENV['DB_DATABASE'] ?? (getenv('DB_DATABASE') ?: 'sinarmas_integrated')));
-        $user = $_ENV['DB_USER'] ?? (getenv('DB_USER') ?: ($_ENV['DB_USERNAME'] ?? (getenv('DB_USERNAME') ?: 'sqladmin')));
-        $pass = $_ENV['DB_PASSWORD'] ?? (getenv('DB_PASSWORD') ?: ($_ENV['MSSQL_SA_PASSWORD'] ?? (getenv('MSSQL_SA_PASSWORD') ?: 'dika')));
+        $host = Env::get('DB_HOST', 'localhost');
+        $port = Env::get('DB_PORT', '1433');
+        $dbname = Env::get('DB_NAME', 'sinarmas_integrated');
+        $user = Env::get('DB_USER', 'sqladmin');
+        $pass = Env::get('DB_PASSWORD', '');
 
         // Check if DATABASE_URL or SYNC_DATABASE_URL is provided
-        $dbUrl = getenv('SYNC_DATABASE_URL') ?: getenv('DATABASE_URL');
+        $dbUrl = Env::get('SYNC_DATABASE_URL') ?: Env::get('DATABASE_URL');
         if ($dbUrl) {
             // e.g. mssql+pyodbc://sa:password@db:1433/sinarmas_integrated?...
             if (preg_match('/:\/\/([^:]+):([^@]+)@([^:\/]+)(?::(\d+))?\/([^?]+)/', $dbUrl, $matches)) {

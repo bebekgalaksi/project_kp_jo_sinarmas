@@ -12,16 +12,10 @@ use App\Modules\FitToWork\PekerjaController;
 use App\Modules\FitToWork\KesehatanController;
 use App\Modules\FitToWork\RekapController;
 use Dotenv\Dotenv;
+use App\Core\Env;
 
-// Load .env if present
-$envFile = __DIR__ . '/../.env';
-if (!file_exists($envFile)) {
-    $envFile = __DIR__ . '/../../.env';
-}
-if (file_exists($envFile)) {
-    $dotenv = Dotenv::createUnsafeImmutable(dirname($envFile), basename($envFile));
-    $dotenv->safeLoad();
-}
+// Initialize & load environment variables via phpdotenv
+Env::load();
 
 // Global CORS headers
 header('Access-Control-Allow-Origin: *');
