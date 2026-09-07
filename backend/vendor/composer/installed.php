@@ -3,11 +3,11 @@
         'name' => 'sinarmas/backend',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '84683c0f598ea4729625597cf899f8e04a6d15dd',
+        'reference' => '316e5ca4e199dd3cda442866d37d380c81e44e77',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'dev' => true,
+        'dev' => false,
     ),
     'versions' => array(
         'firebase/php-jwt' => array(
@@ -40,7 +40,7 @@
         'sinarmas/backend' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '84683c0f598ea4729625597cf899f8e04a6d15dd',
+            'reference' => '316e5ca4e199dd3cda442866d37d380c81e44e77',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

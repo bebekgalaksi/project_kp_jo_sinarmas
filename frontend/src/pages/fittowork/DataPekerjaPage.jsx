@@ -518,6 +518,56 @@ export default function DataPekerjaPage() {
               <div className="dp-modal-body">
                 <div className="dp-form-grid">
 
+                  {/* Asal */}
+                  <div className="dp-form-group">
+                    <label className="dp-form-label">ASAL</label>
+                    <select name="asal_id" className="dp-form-select" value={form.asal_id} onChange={handleChange}>
+                      <option value="">— Pilih Asal —</option>
+                      {asalList.map(a => (
+                        <option key={a.asal_id} value={a.asal_id}>{a.nama_asal}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Tipe Karyawan — tampil hanya jika Asal = Karyawan SMART */}
+                  {(() => {
+                    const nama = asalList.find(a => String(a.asal_id) === String(form.asal_id))?.nama_asal || '';
+                    const isKaryawanSmart = nama.toLowerCase().includes('karyawan smart');
+                    const isVendor = nama.toLowerCase().includes('vendor') || nama.toLowerCase().includes('kontraktor');
+                    // Asal belum dipilih → tampilkan field gabungan "Vendor/Karyawan" dalam keadaan disabled
+                    if (!form.asal_id) return (
+                      <div className="dp-form-group">
+                        <label className="dp-form-label">VENDOR/KARYAWAN</label>
+                        <select className="dp-form-select" disabled>
+                          <option value="">Pilih Asal terlebih dahulu</option>
+                        </select>
+                      </div>
+                    );
+                    if (isKaryawanSmart) return (
+                      <div className="dp-form-group">
+                        <label className="dp-form-label">TIPE KARYAWAN</label>
+                        <select name="karyawan_id" className="dp-form-select" value={form.karyawan_id} onChange={handleChange}>
+                          <option value="">— Pilih Tipe —</option>
+                          {karyawanList.map(k => (
+                            <option key={k.karyawan_id} value={k.karyawan_id}>{k.tipe_karyawan}</option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                    if (isVendor) return (
+                      <div className="dp-form-group">
+                        <label className="dp-form-label">VENDOR</label>
+                        <select name="vendor_id" className="dp-form-select" value={form.vendor_id} onChange={handleChange}>
+                          <option value="">— Pilih Vendor —</option>
+                          {vendorList.map(v => (
+                            <option key={v.vendor_id} value={v.vendor_id}>{v.nama_vendor}</option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                    return null;
+                  })()}
+
                   {/* Nama Pekerja */}
                   <div className="dp-form-group full-col">
                     <label className="dp-form-label">NAMA PEKERJA <span style={{ color: '#f97316' }}>*</span></label>
@@ -544,48 +594,6 @@ export default function DataPekerjaPage() {
                       onChange={handleChange}
                     />
                   </div>
-
-                  {/* Asal */}
-                  <div className="dp-form-group">
-                    <label className="dp-form-label">ASAL</label>
-                    <select name="asal_id" className="dp-form-select" value={form.asal_id} onChange={handleChange}>
-                      <option value="">— Pilih Asal —</option>
-                      {asalList.map(a => (
-                        <option key={a.asal_id} value={a.asal_id}>{a.nama_asal}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Tipe Karyawan — tampil hanya jika Asal = Karyawan SMART */}
-                  {(() => {
-                    const nama = asalList.find(a => String(a.asal_id) === String(form.asal_id))?.nama_asal || '';
-                    const isKaryawanSmart = nama.toLowerCase().includes('karyawan smart');
-                    const isVendor = nama.toLowerCase().includes('vendor') || nama.toLowerCase().includes('kontraktor');
-                    if (!form.asal_id) return null;
-                    if (isKaryawanSmart) return (
-                      <div className="dp-form-group">
-                        <label className="dp-form-label">TIPE KARYAWAN</label>
-                        <select name="karyawan_id" className="dp-form-select" value={form.karyawan_id} onChange={handleChange}>
-                          <option value="">— Pilih Tipe —</option>
-                          {karyawanList.map(k => (
-                            <option key={k.karyawan_id} value={k.karyawan_id}>{k.tipe_karyawan}</option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                    if (isVendor) return (
-                      <div className="dp-form-group">
-                        <label className="dp-form-label">VENDOR</label>
-                        <select name="vendor_id" className="dp-form-select" value={form.vendor_id} onChange={handleChange}>
-                          <option value="">— Pilih Vendor —</option>
-                          {vendorList.map(v => (
-                            <option key={v.vendor_id} value={v.vendor_id}>{v.nama_vendor}</option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                    return null;
-                  })()}
 
                   {/* Jenis Pekerjaan */}
                   <div className="dp-form-group">
