@@ -103,6 +103,12 @@ try {
     }
 
     // 5. Fit to Work - Pekerja
+    if ($method === 'GET' && $uri === '/api/fittowork/pekerja/template') {
+        PekerjaController::downloadTemplate($request);
+    }
+    if ($method === 'POST' && $uri === '/api/fittowork/pekerja/import') {
+        PekerjaController::importPekerja($request);
+    }
     if ($method === 'GET' && $uri === '/api/fittowork/pekerja') {
         PekerjaController::listPekerja($request);
     }

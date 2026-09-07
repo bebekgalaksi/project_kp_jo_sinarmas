@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
   listPekerja, createPekerja, updatePekerja, deletePekerja,
-  getAsal, getKaryawan, getVendor, getPekerjaan
+  getAsal, getKaryawan, getVendor, getPekerjaan,
+  downloadPekerjaTemplate, importPekerjaExcel
 } from './api';
 import './DataPekerjaPage.css';
 
@@ -66,6 +67,14 @@ export default function DataPekerjaPage() {
   const [delTarget, setDelTarget] = useState(null);   // pekerja obj for confirm delete
   const [viewTarget, setViewTarget] = useState(null); // pekerja obj for view detail
 
+  // ── Import Excel states ──
+  const [importModal, setImportModal] = useState(false);
+  const [importFile, setImportFile] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+
   // ── Auth guard ──
   // Removed custom Auth guard, handled by ProtectedRoute
 
@@ -118,7 +127,7 @@ export default function DataPekerjaPage() {
       }
 
       // 2. Global search shortcut '/' or 'Ctrl+K'
-      if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && !modal && !delTarget && !viewTarget) {
+      if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && !modal && !delTarget && !viewTarget && !importModal) {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
         e.preventDefault();
         searchInputRef.current?.focus();
@@ -127,7 +136,9 @@ export default function DataPekerjaPage() {
 
       // 3. Escape key
       if (e.key === 'Escape') {
-        if (modal) closeModal();
+        if (importModal) {
+          if (!importing) closeImportModal();
+        } else if (modal) closeModal();
         else if (delTarget) setDelTarget(null);
         else if (viewTarget) setViewTarget(null);
         else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
@@ -137,7 +148,7 @@ export default function DataPekerjaPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modal, delTarget, viewTarget, navigate]);
+  }, [modal, delTarget, viewTarget, importModal, importing, navigate]);
 
   // Autofocus first editable field when modal opens
   useEffect(() => {
@@ -299,6 +310,79 @@ export default function DataPekerjaPage() {
 
   const handleSignOut = () => { logout(); navigate('/login'); };
 
+  // ── Import Excel Handlers ──
+  const closeImportModal = () => {
+    if (importing) return;
+    setImportModal(false);
+    setImportFile(null);
+    setImportResult(null);
+    setDragActive(false);
+  };
+
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true);
+    try {
+      await downloadPekerjaTemplate();
+      showToast('Template Excel berhasil diunduh.');
+    } catch (err) {
+      showToast(err.message || 'Gagal mengunduh template.', 'error');
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImportFile(file);
+      setImportResult(null);
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      setImportFile(file);
+      setImportResult(null);
+    }
+  };
+
+  const handleImportSubmit = async () => {
+    if (!importFile) return;
+    setImporting(true);
+    try {
+      const res = await importPekerjaExcel(importFile);
+      setImportResult(res);
+      showToast(`Berhasil mengimpor ${res.count || 0} pekerja.`);
+      loadPekerja();
+      if (!res.errors || res.errors.length === 0) {
+        setTimeout(() => {
+          closeImportModal();
+        }, 1200);
+      }
+    } catch (err) {
+      showToast(err.message || 'Gagal mengimpor file Excel.', 'error');
+      setImportResult({ count: 0, errors: [err.message] });
+    } finally {
+      setImporting(false);
+    }
+  };
+
   // ─────────────────────────────────────────────────────
   return (
     <div className="dp-root">
@@ -365,6 +449,21 @@ export default function DataPekerjaPage() {
           </div>
 
           <div className="app-subpage-actions">
+            <button
+              id="import-excel-btn"
+              className="dp-import-btn"
+              onClick={() => { setImportModal(true); setImportResult(null); }}
+              title="Import data pekerja dari file Excel (.xlsx, .csv)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line>
+                <line x1="8" y1="17" x2="16" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+              <span>Import Excel</span>
+            </button>
             <button id="tambah-pekerja-btn" className="dp-add-btn" onClick={openAdd}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
                 strokeLinecap="round" strokeLinejoin="round">
@@ -780,6 +879,206 @@ export default function DataPekerjaPage() {
             </div>
             <div className="dp-modal-footer">
               <button className="dp-btn-cancel" onClick={() => setViewTarget(null)}>Tutup</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══ Modal Import Excel ══ */}
+      {importModal && (
+        <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget && !importing) closeImportModal(); }}>
+          <div className="dp-modal dp-modal-import">
+            <div className="dp-modal-header">
+              <div className="dp-modal-title-with-icon">
+                <div className="dp-modal-header-badge excel">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="8" y1="13" x2="16" y2="13"></line>
+                    <line x1="8" y1="17" x2="16" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                  </svg>
+                </div>
+                <div>
+                  <h2 className="dp-modal-title">Import Data Pekerja Excel</h2>
+                  <p className="dp-modal-subtitle">Unggah file spreadsheet untuk menambahkan banyak pekerja sekaligus secara otomatis.</p>
+                </div>
+              </div>
+              <button className="dp-modal-close" onClick={closeImportModal} disabled={importing}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="dp-modal-body">
+              {/* Template Download Card */}
+              <div className="dp-import-template-box">
+                <div className="dp-import-template-info">
+                  <div className="dp-excel-icon-circle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                  </div>
+                  <div>
+                    <strong className="dp-import-template-title">Gunakan Template Resmi (.xlsx)</strong>
+                    <p className="dp-import-template-desc">Template telah diformat dengan kolom standar (Nama, Umur, Asal, Tipe Karyawan, Vendor, Pekerjaan, Area, Safety) serta contoh pengisian.</p>
+                  </div>
+                </div>
+                <button
+                  id="download-template-btn"
+                  type="button"
+                  className="dp-btn-download-template"
+                  onClick={handleDownloadTemplate}
+                  disabled={downloadingTemplate}
+                >
+                  {downloadingTemplate ? (
+                    <span>Mengunduh…</span>
+                  ) : (
+                    <>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                      </svg>
+                      <span>Unduh Template</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Dropzone */}
+              <div
+                className={`dp-dropzone ${dragActive ? 'active' : ''} ${importFile ? 'has-file' : ''}`}
+                onDragEnter={handleDragOver}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={() => document.getElementById('excel-file-input')?.click()}
+              >
+                <input
+                  id="excel-file-input"
+                  type="file"
+                  accept=".xlsx, .xls, .csv"
+                  style={{ display: 'none' }}
+                  onChange={handleFileChange}
+                />
+
+                {!importFile ? (
+                  <div className="dp-dropzone-empty">
+                    <div className="dp-dropzone-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                        <path d="M12 12v9" />
+                        <path d="m16 16-4-4-4 4" />
+                      </svg>
+                    </div>
+                    <span className="dp-dropzone-prompt">
+                      <strong>Klik untuk memilih file</strong> atau seret file Excel ke sini
+                    </span>
+                    <span className="dp-dropzone-hint">Mendukung format Microsoft Excel (.xlsx), .xls, atau .csv</span>
+                  </div>
+                ) : (
+                  <div className="dp-dropzone-selected" onClick={e => e.stopPropagation()}>
+                    <div className="dp-file-badge">
+                      <div className="dp-file-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                      </div>
+                      <div className="dp-file-meta">
+                        <span className="dp-file-name">{importFile.name}</span>
+                        <span className="dp-file-size">{(importFile.size / 1024).toFixed(1)} KB</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="dp-file-remove-btn"
+                        onClick={(e) => { e.stopPropagation(); setImportFile(null); setImportResult(null); }}
+                        title="Hapus file terpilih"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Result / Notice */}
+              {importResult && (
+                <div className={`dp-import-result ${importResult.errors?.length ? 'warning' : 'success'}`}>
+                  <div className="dp-result-header">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      {importResult.count > 0 ? (
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3" />
+                      ) : (
+                        <circle cx="12" cy="12" r="10" />
+                      )}
+                    </svg>
+                    <span>{importResult.message || `Berhasil mengimpor ${importResult.count} pekerja.`}</span>
+                  </div>
+                  {importResult.errors?.length > 0 && (
+                    <ul className="dp-result-errors">
+                      {importResult.errors.map((err, i) => (
+                        <li key={i}>{err}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* Quick Guide Pills */}
+              <div className="dp-import-guide">
+                <span className="dp-guide-title">Panduan Kolom Template:</span>
+                <div className="dp-guide-pills">
+                  <span className="dp-pill required">Nama Pekerja (Wajib)</span>
+                  <span className="dp-pill">Umur</span>
+                  <span className="dp-pill">Asal</span>
+                  <span className="dp-pill">Tipe Karyawan</span>
+                  <span className="dp-pill">Nama Vendor</span>
+                  <span className="dp-pill">Jenis Pekerjaan</span>
+                  <span className="dp-pill">Nama Pekerjaan</span>
+                  <span className="dp-pill">Deskripsi</span>
+                  <span className="dp-pill">Area Kerja</span>
+                  <span className="dp-pill">Nama Safety</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="dp-modal-footer">
+              <button
+                type="button"
+                className="dp-btn-cancel"
+                onClick={closeImportModal}
+                disabled={importing}
+              >
+                Tutup
+              </button>
+              <button
+                id="submit-import-btn"
+                type="button"
+                className="dp-btn-save dp-btn-submit-import"
+                onClick={handleImportSubmit}
+                disabled={!importFile || importing}
+              >
+                {importing ? (
+                  <>
+                    <span className="dp-spinner"></span>
+                    <span>Mengimpor…</span>
+                  </>
+                ) : (
+                  <>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>Mulai Import</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

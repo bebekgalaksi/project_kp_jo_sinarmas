@@ -215,6 +215,40 @@ HTML;
                         'responses' => ['201' => ['description' => 'Pekerja dibuat']]
                     ]
                 ],
+                '/api/fittowork/pekerja/template' => [
+                    'get' => [
+                        'tags' => ['Fit to Work - Pekerja'],
+                        'summary' => 'Unduh template spreadsheet Excel (.xlsx) untuk import pekerja',
+                        'security' => [['BearerAuth' => []]],
+                        'responses' => [
+                            '200' => [
+                                'description' => 'File template .xlsx',
+                                'content' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => []]
+                            ]
+                        ]
+                    ]
+                ],
+                '/api/fittowork/pekerja/import' => [
+                    'post' => [
+                        'tags' => ['Fit to Work - Pekerja'],
+                        'summary' => 'Import data pekerja dari file Excel (.xlsx, .csv)',
+                        'security' => [['BearerAuth' => []]],
+                        'requestBody' => [
+                            'required' => true,
+                            'content' => [
+                                'multipart/form-data' => [
+                                    'schema' => [
+                                        'type' => 'object',
+                                        'properties' => [
+                                            'file' => ['type' => 'string', 'format' => 'binary']
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        'responses' => ['200' => ['description' => 'Hasil import pekerja']]
+                    ]
+                ],
                 '/api/fittowork/kesehatan' => [
                     'get' => [
                         'tags' => ['Fit to Work - Kesehatan'],

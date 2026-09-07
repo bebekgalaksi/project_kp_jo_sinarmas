@@ -99,6 +99,34 @@ export async function deletePekerja(id) {
   if (!res.ok) throw new Error('Gagal menghapus pekerja.');
 }
 
+export async function downloadPekerjaTemplate() {
+  const res = await apiFetch('/api/fittowork/pekerja/template');
+  if (!res.ok) throw new Error('Gagal mengunduh template pekerja.');
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Template_Import_Pekerja.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  window.URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+}
+
+export async function importPekerjaExcel(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await apiFetch('/api/fittowork/pekerja/import', {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || data.error?.message || data.detail || 'Gagal mengimpor data pekerja.');
+  }
+  return data;
+}
+
 // --- KESEHATAN -----------------------------------------------
 export async function listKesehatan() {
   const res = await apiFetch('/api/fittowork/kesehatan');

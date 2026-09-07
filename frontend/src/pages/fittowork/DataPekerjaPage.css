@@ -136,6 +136,34 @@
   height: 16px;
 }
 
+.dp-import-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 0.6rem 1.2rem;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+.dp-import-btn:hover {
+  background: #047857;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+  transform: translateY(-1px);
+}
+
+.dp-import-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* ─── Toolbar (search + filter) ─────────────────────── */
 .dp-toolbar {
   display: flex;
@@ -790,4 +818,388 @@
     padding-bottom: 2rem;
     /* Ekstra space bawah agar elemen terakhir tidak tertutup */
   }
+}
+
+/* ─── Modal Import Excel ────────────────────────────── */
+.dp-modal-import {
+  max-width: 680px;
+  width: 100%;
+}
+
+.dp-modal-title-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.dp-modal-header-badge.excel {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1.5px solid #a7f3d0;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dp-modal-header-badge.excel svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dp-modal-subtitle {
+  margin: 0.2rem 0 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+/* Template Box */
+.dp-import-template-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.dp-import-template-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 240px;
+}
+
+.dp-excel-icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #10b981;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.dp-excel-icon-circle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dp-import-template-title {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 0.15rem;
+}
+
+.dp-import-template-desc {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.dp-btn-download-template {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #ffffff;
+  border: 1.5px solid #10b981;
+  color: #059669;
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.dp-btn-download-template:hover:not(:disabled) {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #047857;
+  transform: translateY(-1px);
+}
+
+.dp-btn-download-template:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dp-btn-download-template svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Dropzone */
+.dp-dropzone {
+  border: 2px dashed #cbd5e1;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 1.8rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-bottom: 1.2rem;
+}
+
+.dp-dropzone:hover,
+.dp-dropzone.active {
+  border-color: #10b981;
+  background: #f0fdf4;
+}
+
+.dp-dropzone.has-file {
+  border-style: solid;
+  border-color: #a7f3d0;
+  background: #ffffff;
+  padding: 1.2rem;
+  cursor: default;
+}
+
+.dp-dropzone-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dp-dropzone-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  margin-bottom: 0.2rem;
+  transition: all 0.2s;
+}
+
+.dp-dropzone:hover .dp-dropzone-icon,
+.dp-dropzone.active .dp-dropzone-icon {
+  background: #dcfce7;
+  color: #059669;
+}
+
+.dp-dropzone-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.dp-dropzone-prompt {
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.dp-dropzone-prompt strong {
+  color: #059669;
+}
+
+.dp-dropzone-hint {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+/* File Badge */
+.dp-dropzone-selected {
+  width: 100%;
+}
+
+.dp-file-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+
+.dp-file-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #dcfce7;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dp-file-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dp-file-meta {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+}
+
+.dp-file-name {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dp-file-size {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.dp-file-remove-btn {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.dp-file-remove-btn:hover {
+  color: #ef4444;
+  background: #fee2e2;
+}
+
+/* Result / Notice */
+.dp-import-result {
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.dp-import-result.success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.dp-import-result.warning {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.dp-result-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.dp-result-header svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.dp-result-errors {
+  margin: 0.5rem 0 0 1.5rem;
+  padding: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* Guide Pills */
+.dp-import-guide {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+}
+
+.dp-guide-title {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 0.5rem;
+}
+
+.dp-guide-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.dp-pill {
+  font-size: 0.72rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.dp-pill.required {
+  background: #ffedd5;
+  border-color: #fdba74;
+  color: #c2410c;
+  font-weight: 600;
+}
+
+/* Submit Button & Spinner */
+.dp-btn-submit-import {
+  background: #059669;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dp-btn-submit-import:hover:not(:disabled) {
+  background: #047857;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+}
+
+.dp-btn-submit-import:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.dp-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: dpSpin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes dpSpin {
+  to { transform: rotate(360deg); }
 }

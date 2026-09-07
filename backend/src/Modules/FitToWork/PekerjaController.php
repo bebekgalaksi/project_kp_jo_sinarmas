@@ -6,6 +6,7 @@ use App\Config\Database;
 use App\Core\Middleware;
 use App\Core\Request;
 use App\Core\Response;
+use App\Utils\SimpleXlsx;
 use PDO;
 
 class PekerjaController {
@@ -259,5 +260,300 @@ class PekerjaController {
         $pdo->prepare("DELETE FROM ftw_pekerja WHERE pekerja_id = ?")->execute([$pekerjaId]);
 
         Response::json(["success" => true, "message" => "Pekerja berhasil dihapus."], 200);
+    }
+
+    public static function downloadTemplate(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwAccess($user);
+
+        $headers = [
+            'Nama Pekerja',
+            'Umur',
+            'Asal',
+            'Tipe Karyawan',
+            'Nama Vendor',
+            'Jenis Pekerjaan',
+            'Nama Pekerjaan',
+            'Deskripsi Pekerjaan',
+            'Area Kerja',
+            'Nama Safety'
+        ];
+
+        $sampleRows = [
+            [
+                'Budi Santoso',
+                28,
+                'Karyawan SMART',
+                'Process & Production',
+                '',
+                'Ketinggian',
+                'Inspeksi Tangki 04',
+                'Pengecekan valve dan nozzle tangki',
+                'Fractionation 1',
+                'Agus'
+            ],
+            [
+                'Rudi Hermawan',
+                34,
+                'Vendor/Kontraktor',
+                '',
+                'PT ATW Solar Indonesia',
+                'Ruang Terbatas',
+                'Perbaikan Pipa Reboiler',
+                'Welding pipa inlet pendingin',
+                'Refinery Area B',
+                'Agus'
+            ]
+        ];
+
+        $binary = SimpleXlsx::createTemplateBinary($headers, $sampleRows);
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="Template_Import_Pekerja.xlsx"');
+        header('Content-Length: ' . strlen($binary));
+        header('Cache-Control: max-age=0');
+        echo $binary;
+        exit;
+    }
+
+    public static function importPekerja(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrSafety($user);
+
+        $file = $request->getFile('file');
+        $rows = [];
+
+        if ($file && !empty($file['tmp_name']) && is_uploaded_file($file['tmp_name'])) {
+            $rows = SimpleXlsx::parseSpreadsheet($file['tmp_name'], $file['name'] ?? '');
+        } else {
+            $body = $request->getBody();
+            if (!empty($body['data']) && is_array($body['data'])) {
+                $rows = $body['data'];
+            } else {
+                Response::validation("File Excel (.xlsx, .csv) wajib diunggah.");
+            }
+        }
+
+        if (empty($rows) || count($rows) < 2) {
+            Response::validation("File Excel tidak memiliki baris data untuk diimpor.");
+        }
+
+        // Header mapping
+        $headerRow = array_shift($rows);
+        $colMap = [];
+        foreach ($headerRow as $idx => $rawHeader) {
+            $h = strtolower(trim((string)$rawHeader));
+            $h = str_replace(['_', '-'], ' ', $h);
+            if (str_contains($h, 'nama pekerja') || $h === 'pekerja' || $h === 'nama') {
+                if (!isset($colMap['nama_pekerja'])) $colMap['nama_pekerja'] = $idx;
+            } elseif (str_contains($h, 'umur') || str_contains($h, 'usia') || $h === 'age') {
+                $colMap['umur'] = $idx;
+            } elseif (str_contains($h, 'asal')) {
+                $colMap['asal'] = $idx;
+            } elseif (str_contains($h, 'karyawan') || str_contains($h, 'tipe')) {
+                $colMap['karyawan'] = $idx;
+            } elseif (str_contains($h, 'vendor')) {
+                $colMap['vendor'] = $idx;
+            } elseif (str_contains($h, 'jenis') || ($h === 'pekerjaan' && !isset($colMap['pekerjaan']))) {
+                $colMap['pekerjaan'] = $idx;
+            } elseif (str_contains($h, 'nama pekerjaan') || str_contains($h, 'judul')) {
+                $colMap['nama_pekerjaan'] = $idx;
+            } elseif (str_contains($h, 'deskripsi') || str_contains($h, 'keterangan')) {
+                $colMap['deskripsi_pekerjaan'] = $idx;
+            } elseif (str_contains($h, 'area') || str_contains($h, 'lokasi')) {
+                $colMap['area_kerja'] = $idx;
+            } elseif (str_contains($h, 'safety') || str_contains($h, 'pengawas')) {
+                $colMap['nama_safety'] = $idx;
+            }
+        }
+
+        // Fallbacks based on standard template order if not recognized
+        if (!isset($colMap['nama_pekerja'])) $colMap['nama_pekerja'] = 0;
+        if (!isset($colMap['umur'])) $colMap['umur'] = 1;
+        if (!isset($colMap['asal'])) $colMap['asal'] = 2;
+        if (!isset($colMap['karyawan'])) $colMap['karyawan'] = 3;
+        if (!isset($colMap['vendor'])) $colMap['vendor'] = 4;
+        if (!isset($colMap['pekerjaan'])) $colMap['pekerjaan'] = 5;
+        if (!isset($colMap['nama_pekerjaan'])) $colMap['nama_pekerjaan'] = 6;
+        if (!isset($colMap['deskripsi_pekerjaan'])) $colMap['deskripsi_pekerjaan'] = 7;
+        if (!isset($colMap['area_kerja'])) $colMap['area_kerja'] = 8;
+        if (!isset($colMap['nama_safety'])) $colMap['nama_safety'] = 9;
+
+        $pdo = Database::getConnection();
+
+        // 1. Fetch lookups
+        $asalLookup = [];
+        foreach ($pdo->query("SELECT asal_id, nama_asal FROM ftw_asal")->fetchAll() as $r) {
+            $asalLookup[strtolower(trim($r['nama_asal']))] = (int)$r['asal_id'];
+        }
+
+        $karyawanLookup = [];
+        foreach ($pdo->query("SELECT karyawan_id, tipe_karyawan FROM ftw_karyawan")->fetchAll() as $r) {
+            $karyawanLookup[strtolower(trim($r['tipe_karyawan']))] = (int)$r['karyawan_id'];
+        }
+
+        $vendorLookup = [];
+        foreach ($pdo->query("SELECT vendor_id, nama_vendor FROM ftw_vendor")->fetchAll() as $r) {
+            $vendorLookup[strtolower(trim($r['nama_vendor']))] = (int)$r['vendor_id'];
+        }
+
+        $pekerjaanLookup = [];
+        foreach ($pdo->query("SELECT pekerjaan_id, jenis_pekerjaan FROM ftw_pekerjaan")->fetchAll() as $r) {
+            $pekerjaanLookup[strtolower(trim($r['jenis_pekerjaan']))] = (int)$r['pekerjaan_id'];
+        }
+
+        $insertedCount = 0;
+        $errors = [];
+
+        $pdo->beginTransaction();
+
+        try {
+            $insertPekerjaStmt = $pdo->prepare("
+                INSERT INTO ftw_pekerja (
+                    nama_pekerja, umur, asal_id, karyawan_id, vendor_id,
+                    nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
+                    nama_safety, submitted_at, status_upload
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            ");
+
+            $insertVendorStmt = $pdo->prepare("
+                INSERT INTO ftw_vendor (nama_vendor)
+                OUTPUT INSERTED.vendor_id
+                VALUES (?)
+            ");
+
+            foreach ($rows as $rowIndex => $r) {
+                $lineNum = $rowIndex + 2; // 1-based, accounting for header row
+                $namaPekerja = trim((string)($r[$colMap['nama_pekerja']] ?? ''));
+
+                // Skip blank rows
+                if ($namaPekerja === '') {
+                    $rowEmpty = true;
+                    foreach ($r as $val) {
+                        if (trim((string)$val) !== '') {
+                            $rowEmpty = false;
+                            break;
+                        }
+                    }
+                    if (!$rowEmpty) {
+                        $errors[] = "Baris {$lineNum}: Nama pekerja kosong, data dilewati.";
+                    }
+                    continue;
+                }
+
+                $umurRaw = trim((string)($r[$colMap['umur']] ?? ''));
+                $umur = ($umurRaw !== '' && is_numeric($umurRaw)) ? (int)$umurRaw : null;
+
+                $asalRaw = trim((string)($r[$colMap['asal']] ?? ''));
+                $asalLower = strtolower($asalRaw);
+                $asalId = null;
+                if ($asalLower !== '') {
+                    if (isset($asalLookup[$asalLower])) {
+                        $asalId = $asalLookup[$asalLower];
+                    } elseif (str_contains($asalLower, 'smart') || str_contains($asalLower, 'karyawan')) {
+                        $asalId = 1;
+                    } elseif (str_contains($asalLower, 'vendor') || str_contains($asalLower, 'kontraktor')) {
+                        $asalId = 2;
+                    }
+                }
+
+                $karyawanRaw = trim((string)($r[$colMap['karyawan']] ?? ''));
+                $karyawanLower = strtolower($karyawanRaw);
+                $karyawanId = null;
+                if ($karyawanLower !== '') {
+                    if (isset($karyawanLookup[$karyawanLower])) {
+                        $karyawanId = $karyawanLookup[$karyawanLower];
+                    } else {
+                        foreach ($karyawanLookup as $kName => $kId) {
+                            if (str_contains($karyawanLower, $kName) || str_contains($kName, $karyawanLower)) {
+                                $karyawanId = $kId;
+                                break;
+                            }
+                        }
+                    }
+                    if ($karyawanId && !$asalId) {
+                        $asalId = 1; // Auto-set to Karyawan SMART
+                    }
+                }
+
+                $vendorRaw = trim((string)($r[$colMap['vendor']] ?? ''));
+                $vendorLower = strtolower($vendorRaw);
+                $vendorId = null;
+                if ($vendorLower !== '') {
+                    if (isset($vendorLookup[$vendorLower])) {
+                        $vendorId = $vendorLookup[$vendorLower];
+                    } else {
+                        foreach ($vendorLookup as $vName => $vId) {
+                            if (str_contains($vendorLower, $vName) || str_contains($vName, $vendorLower)) {
+                                $vendorId = $vId;
+                                break;
+                            }
+                        }
+                        // If still not found, auto-insert new vendor to avoid blocking user
+                        if (!$vendorId) {
+                            $insertVendorStmt->execute([$vendorRaw]);
+                            $newVendorRow = $insertVendorStmt->fetch();
+                            $vendorId = (int)$newVendorRow['vendor_id'];
+                            $vendorLookup[$vendorLower] = $vendorId;
+                        }
+                    }
+                    if ($vendorId && !$asalId) {
+                        $asalId = 2; // Auto-set to Vendor/Kontraktor
+                    }
+                }
+
+                $pekerjaanRaw = trim((string)($r[$colMap['pekerjaan']] ?? ''));
+                $pekerjaanLower = strtolower($pekerjaanRaw);
+                $pekerjaanId = null;
+                if ($pekerjaanLower !== '') {
+                    if (isset($pekerjaanLookup[$pekerjaanLower])) {
+                        $pekerjaanId = $pekerjaanLookup[$pekerjaanLower];
+                    } else {
+                        foreach ($pekerjaanLookup as $pName => $pId) {
+                            if (str_contains($pekerjaanLower, $pName) || str_contains($pName, $pekerjaanLower)) {
+                                $pekerjaanId = $pId;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                $namaPekerjaan = trim((string)($r[$colMap['nama_pekerjaan']] ?? '')) ?: null;
+                $deskripsiPekerjaan = trim((string)($r[$colMap['deskripsi_pekerjaan']] ?? '')) ?: null;
+                $areaKerja = trim((string)($r[$colMap['area_kerja']] ?? '')) ?: null;
+                $namaSafety = trim((string)($r[$colMap['nama_safety']] ?? '')) ?: ($user['nama_lengkap'] ?? null);
+
+                $insertPekerjaStmt->execute([
+                    $namaPekerja,
+                    $umur,
+                    $asalId,
+                    $karyawanId,
+                    $vendorId,
+                    $namaPekerjaan,
+                    $pekerjaanId,
+                    $deskripsiPekerjaan,
+                    $areaKerja,
+                    $namaSafety,
+                    'uploaded'
+                ]);
+
+                $insertedCount++;
+            }
+
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        Response::json([
+            'success' => true,
+            'count' => $insertedCount,
+            'message' => "Berhasil mengimpor {$insertedCount} data pekerja.",
+            'errors' => $errors
+        ], 200);
     }
 }
