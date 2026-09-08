@@ -159,7 +159,6 @@ class UserController {
                 if (str_contains($alias, 'superadmin') || str_contains($alias, 'master') || str_contains($alias, 'admin')) $target = 'superadmin';
                 elseif (str_contains($alias, 'medis') || str_contains($alias, 'dokter') || str_contains($alias, 'perawat')) $target = 'ftw_petugas_medis';
                 elseif (str_contains($alias, 'ehfs')) $target = 'ftw_ehfs';
-                elseif (str_contains($alias, 'safety')) $target = 'ftw_safety';
                 else $target = 'ftw_petugas_medis';
 
                 $stmtRole->execute([$target, $target]);

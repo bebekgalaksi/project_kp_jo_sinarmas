@@ -101,7 +101,6 @@ function UserModal({ mode, initialData, onSave, onClose }) {
     { value: 'master', label: 'Master (Superadmin)' },
     { value: 'ftw_petugas_medis', label: 'Petugas Medis' },
     { value: 'ftw_ehfs', label: 'EHFS' },
-    { value: 'ftw_safety', label: 'Safety' },
   ];
 
   return (

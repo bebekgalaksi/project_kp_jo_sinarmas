@@ -65,6 +65,7 @@ export async function getAsal()      { return (await apiFetch('/api/fittowork/lo
 export async function getKaryawan()  { return (await apiFetch('/api/fittowork/lookup/karyawan')).json(); }
 export async function getVendor()    { return (await apiFetch('/api/fittowork/lookup/vendor')).json(); }
 export async function getPekerjaan() { return (await apiFetch('/api/fittowork/lookup/pekerjaan')).json(); }
+export async function getSafetyUsers() { return (await apiFetch('/api/fittowork/lookup/safety')).json(); }
 
 // --- PEKERJA -------------------------------------------------
 export async function listPekerja(params = {}) {

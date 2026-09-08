@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
   listPekerja, createPekerja, updatePekerja, deletePekerja,
-  getAsal, getKaryawan, getVendor, getPekerjaan
+  getAsal, getKaryawan, getVendor, getPekerjaan, getSafetyUsers
 } from './api';
 import './DataPekerjaPage.css';
 
@@ -53,6 +53,7 @@ export default function DataPekerjaPage() {
   const [karyawanList, setKaryawanList] = useState([]);
   const [vendorList, setVendorList] = useState([]);
   const [pekerjaanList, setPekerjaanList] = useState([]);
+  const [safetyUsersList, setSafetyUsersList] = useState([]);
 
   // ── UI states ──
   const [loading, setLoading] = useState(true);
@@ -71,12 +72,13 @@ export default function DataPekerjaPage() {
 
   // ── Load lookup data ──
   useEffect(() => {
-    Promise.all([getAsal(), getKaryawan(), getVendor(), getPekerjaan()])
-      .then(([a, k, v, p]) => {
+    Promise.all([getAsal(), getKaryawan(), getVendor(), getPekerjaan(), getSafetyUsers()])
+      .then(([a, k, v, p, s]) => {
         setAsalList(a);
         setKaryawanList(k);
         setVendorList(v);
         setPekerjaanList(p);
+        setSafetyUsersList(s);
       })
       .catch(() => { }); // lookup gagal tidak fatal
   }, []);
@@ -520,7 +522,7 @@ export default function DataPekerjaPage() {
 
                   {/* Asal */}
                   <div className="dp-form-group">
-                    <label className="dp-form-label">ASAL</label>
+                    <label className="dp-form-label">ASAL <span style={{ color: '#f97316' }}>*</span></label>
                     <select name="asal_id" className="dp-form-select" value={form.asal_id} onChange={handleChange}>
                       <option value="">— Pilih Asal —</option>
                       {asalList.map(a => (
@@ -537,7 +539,7 @@ export default function DataPekerjaPage() {
                     // Asal belum dipilih → tampilkan field gabungan "Vendor/Karyawan" dalam keadaan disabled
                     if (!form.asal_id) return (
                       <div className="dp-form-group">
-                        <label className="dp-form-label">VENDOR/KARYAWAN</label>
+                        <label className="dp-form-label">VENDOR/KARYAWAN <span style={{ color: '#f97316' }}>*</span></label>
                         <select className="dp-form-select" disabled>
                           <option value="">Pilih Asal terlebih dahulu</option>
                         </select>
@@ -545,7 +547,7 @@ export default function DataPekerjaPage() {
                     );
                     if (isKaryawanSmart) return (
                       <div className="dp-form-group">
-                        <label className="dp-form-label">TIPE KARYAWAN</label>
+                        <label className="dp-form-label">TIPE KARYAWAN <span style={{ color: '#f97316' }}>*</span></label>
                         <select name="karyawan_id" className="dp-form-select" value={form.karyawan_id} onChange={handleChange}>
                           <option value="">— Pilih Tipe —</option>
                           {karyawanList.map(k => (
@@ -556,7 +558,7 @@ export default function DataPekerjaPage() {
                     );
                     if (isVendor) return (
                       <div className="dp-form-group">
-                        <label className="dp-form-label">VENDOR</label>
+                        <label className="dp-form-label">VENDOR <span style={{ color: '#f97316' }}>*</span></label>
                         <select name="vendor_id" className="dp-form-select" value={form.vendor_id} onChange={handleChange}>
                           <option value="">— Pilih Vendor —</option>
                           {vendorList.map(v => (
@@ -583,7 +585,7 @@ export default function DataPekerjaPage() {
 
                   {/* Umur */}
                   <div className="dp-form-group">
-                    <label className="dp-form-label">UMUR</label>
+                    <label className="dp-form-label">UMUR <span style={{ color: '#f97316' }}>*</span></label>
                     <input
                       name="umur"
                       type="number"
@@ -597,7 +599,7 @@ export default function DataPekerjaPage() {
 
                   {/* Jenis Pekerjaan */}
                   <div className="dp-form-group">
-                    <label className="dp-form-label">JENIS PEKERJAAN</label>
+                    <label className="dp-form-label">JENIS PEKERJAAN <span style={{ color: '#f97316' }}>*</span></label>
                     <select name="pekerjaan_id" className="dp-form-select" value={form.pekerjaan_id} onChange={handleChange}>
                       <option value="">— Pilih Jenis —</option>
                       {pekerjaanList.map(p => (
@@ -608,7 +610,7 @@ export default function DataPekerjaPage() {
 
                   {/* Nama Pekerjaan */}
                   <div className="dp-form-group">
-                    <label className="dp-form-label">NAMA PEKERJAAN</label>
+                    <label className="dp-form-label">NAMA PEKERJAAN <span style={{ color: '#f97316' }}>*</span></label>
                     <input
                       name="nama_pekerjaan"
                       className="dp-form-input"
@@ -620,7 +622,7 @@ export default function DataPekerjaPage() {
 
                   {/* Area Kerja */}
                   <div className="dp-form-group">
-                    <label className="dp-form-label">AREA KERJA</label>
+                    <label className="dp-form-label">AREA KERJA <span style={{ color: '#f97316' }}>*</span></label>
                     <input
                       name="area_kerja"
                       className="dp-form-input"
@@ -632,14 +634,22 @@ export default function DataPekerjaPage() {
 
                   {/* Nama Safety */}
                   <div className="dp-form-group">
-                    <label className="dp-form-label">NAMA SAFETY</label>
-                    <input
+                    <label className="dp-form-label">NAMA SAFETY <span style={{ color: '#f97316' }}>*</span></label>
+                    <select
                       name="nama_safety"
-                      className="dp-form-input"
-                      placeholder="Nama petugas safety"
+                      className="dp-form-select"
                       value={form.nama_safety}
                       onChange={handleChange}
-                    />
+                    >
+                      <option value="">— Pilih Petugas Safety (EHFS) —</option>
+                      {/* Saat edit, pastikan nilai lama yang bukan dari daftar EHFS tetap tampil */}
+                      {form.nama_safety && !safetyUsersList.some(u => u.nama_lengkap === form.nama_safety) && (
+                        <option value={form.nama_safety}>{form.nama_safety}</option>
+                      )}
+                      {safetyUsersList.map(u => (
+                        <option key={u.user_id} value={u.nama_lengkap}>{u.nama_lengkap}</option>
+                      ))}
+                    </select>
                   </div>
 
                   {/* Status Upload - Hanya tampil jika sedang Edit */}

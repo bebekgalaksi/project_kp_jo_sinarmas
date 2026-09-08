@@ -9,7 +9,7 @@ const ALL_ITEMS = [
     title: 'DATA PEKERJA',
     image: '/ftw_data_pekerja.png',
     path: '/fittowork/pekerja',
-    roles: ['ftw_petugas_medis', 'ftw_safety', 'superadmin'],
+    roles: ['ftw_petugas_medis', 'superadmin'],
   },
   {
     id: '02',

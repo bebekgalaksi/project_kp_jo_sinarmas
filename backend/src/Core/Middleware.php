@@ -75,7 +75,7 @@ class Middleware {
     }
 
     public static function requireFtwAccess(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis', 'ftw_ehfs', 'ftw_safety']);
+        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis', 'ftw_ehfs']);
     }
 
     public static function requireFtwPetugasMedis(array $user): array {
@@ -83,7 +83,7 @@ class Middleware {
     }
 
     public static function requireFtwMedisOrSafety(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis', 'ftw_safety']);
+        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis']);
     }
 
     public static function requireFtwMedisOrEhfs(array $user): array {

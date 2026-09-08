@@ -205,8 +205,6 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[roles] WHERE [role_id] = 2)
     INSERT INTO [dbo].[roles] ([role_id], [role_name], [module], [description]) VALUES (2, N'ftw_petugas_medis', N'fittowork', N'FTW - Petugas Medis: data pekerja, kesehatan, dan rekap kondisi');
 IF NOT EXISTS (SELECT 1 FROM [dbo].[roles] WHERE [role_id] = 3)
     INSERT INTO [dbo].[roles] ([role_id], [role_name], [module], [description]) VALUES (3, N'ftw_ehfs', N'fittowork', N'FTW - EHFS: rekap kondisi pekerja');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[roles] WHERE [role_id] = 4)
-    INSERT INTO [dbo].[roles] ([role_id], [role_name], [module], [description]) VALUES (4, N'ftw_safety', N'fittowork', N'FTW - Safety: data pekerja saja');
 SET IDENTITY_INSERT [dbo].[roles] OFF;
 GO
 

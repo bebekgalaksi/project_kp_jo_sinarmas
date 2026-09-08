@@ -43,7 +43,7 @@ export default function Navbar({ activeModule }) {
               <Link to="/fittowork" className={`nav-link ${location.pathname === '/fittowork' ? 'active' : ''}`}>
                 Home
               </Link>
-              {(roles.includes('ftw_petugas_medis') || roles.includes('ftw_safety') || isSuperadmin) && (
+              {(roles.includes('ftw_petugas_medis') || isSuperadmin) && (
                 <Link to="/fittowork/pekerja" className={`nav-link ${location.pathname === '/fittowork/pekerja' ? 'active' : ''}`}>
                   Data Pekerja
                 </Link>

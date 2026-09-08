@@ -68,4 +68,31 @@ class LookupController {
         }, $stmt->fetchAll());
         Response::json($data);
     }
+
+    /**
+     * Daftar user aktif dengan role EHFS (Petugas Safety) untuk dropdown Nama Petugas Safety.
+     * Bisa diakses oleh pengguna yang mengelola data pekerja (medis / safety / superadmin).
+     */
+    public static function getSafetyUsers(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrSafety($user);
+
+        $pdo = Database::getConnection();
+        $sql = "
+            SELECT u.user_id, u.nama_lengkap
+            FROM users u
+            JOIN user_roles ur ON ur.user_id = u.user_id
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE u.is_active = 1 AND r.role_name = 'ftw_ehfs'
+            ORDER BY u.nama_lengkap ASC
+        ";
+        $stmt = $pdo->query($sql);
+        $data = array_map(function($r) {
+            return [
+                'user_id' => (int)$r['user_id'],
+                'nama_lengkap' => $r['nama_lengkap']
+            ];
+        }, $stmt->fetchAll());
+        Response::json($data);
+    }
 }

@@ -92,6 +92,9 @@ try {
     if ($method === 'GET' && $uri === '/api/fittowork/lookup/pekerjaan') {
         LookupController::getPekerjaan($request);
     }
+    if ($method === 'GET' && $uri === '/api/fittowork/lookup/safety') {
+        LookupController::getSafetyUsers($request);
+    }
 
     // 5. Fit to Work - Pekerja
     if ($method === 'GET' && $uri === '/api/fittowork/pekerja') {
