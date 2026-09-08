@@ -87,8 +87,11 @@ class KesehatanController {
         $submittedAt = null;
         if (!empty($body['submitted_at'])) {
             try {
-                $dt = new \DateTime($body['submitted_at']);
-                $dt->setTimezone(new \DateTimeZone('Asia/Jakarta'));
+                // submitted_at dikirim frontend sebagai waktu lokal (WIB) tanpa offset.
+                // Interpretasikan langsung sebagai Asia/Jakarta — jangan parse sebagai
+                // UTC dulu (default timezone server) lalu dikonversi, karena itu akan
+                // menggeser waktu +7 jam.
+                $dt = new \DateTime($body['submitted_at'], new \DateTimeZone('Asia/Jakarta'));
                 $submittedAt = $dt->format('Y-m-d H:i:s.u P');
             } catch (\Exception $e) {
                 $submittedAt = null;
@@ -188,8 +191,9 @@ class KesehatanController {
                 if ($f === 'submitted_at') {
                     if (!empty($val)) {
                         try {
-                            $dt = new \DateTime($val);
-                            $dt->setTimezone(new \DateTimeZone('Asia/Jakarta'));
+                            // submitted_at dikirim frontend sebagai waktu lokal (WIB)
+                            // tanpa offset. Interpretasikan langsung sebagai Asia/Jakarta.
+                            $dt = new \DateTime($val, new \DateTimeZone('Asia/Jakarta'));
                             $val = $dt->format('Y-m-d H:i:s.u P');
                         } catch (\Exception $e) {
                             $val = $existing['submitted_at'];
