@@ -8,7 +8,8 @@ import {
   deleteKesehatan,
   getKesehatanByPekerja,
   getAsal,
-  getPekerjaan
+  getPekerjaan,
+  getPetugasMedisUsers
 } from './api';
 import './DataKesehatanPage.css';
 
@@ -66,6 +67,7 @@ export default function DataKesehatanPage() {
   const [pekerjaList, setPekerjaList] = useState([]);
   const [asalList, setAsalList] = useState([]);
   const [pekerjaanList, setPekerjaanList] = useState([]);
+  const [petugasMedisList, setPetugasMedisList] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Filter state
@@ -90,13 +92,15 @@ export default function DataKesehatanPage() {
   const fetchPekerja = async () => {
     try {
       setLoading(true);
-      const [data, asalData, pkjData] = await Promise.all([
+      const [data, asalData, pkjData, medisData] = await Promise.all([
         listPekerja(),
         getAsal(),
-        getPekerjaan()
+        getPekerjaan(),
+        getPetugasMedisUsers()
       ]);
       setAsalList(asalData);
       setPekerjaanList(pkjData);
+      setPetugasMedisList(medisData || []);
       setPekerjaList(data);
     } catch (err) {
       showToast(err.message, 'error');
@@ -713,10 +717,17 @@ export default function DataKesehatanPage() {
                   </div>
                   <div className="dk-form-group full-col">
                     <label className="dk-form-label">Nama Petugas Medis <span style={{ color: 'red' }}>*</span></label>
-                    <input
-                      type="text" className="dk-form-input" name="petugas_medis"
-                      placeholder="Nama Petugas Medis..." value={form.petugas_medis} onChange={handleChange} required
-                    />
+                    <select
+                      className="dk-form-select" name="petugas_medis"
+                      value={form.petugas_medis} onChange={handleChange} required
+                    >
+                      {!petugasMedisList.some(u => u.nama_lengkap === form.petugas_medis) && form.petugas_medis && (
+                        <option value={form.petugas_medis}>{form.petugas_medis}</option>
+                      )}
+                      {petugasMedisList.map(u => (
+                        <option key={u.user_id} value={u.nama_lengkap}>{u.nama_lengkap}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>
