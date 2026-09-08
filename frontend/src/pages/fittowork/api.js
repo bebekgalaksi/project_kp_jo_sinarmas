@@ -278,3 +278,28 @@ export async function getRekapByPekerja(pekerjaId) {
   return res.json();
 }
 
+export async function exportRekap(params = {}) {
+  const token = getToken();
+  const qs = new URLSearchParams(
+    Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v != null && v !== '' && v !== 'all')
+    )
+  ).toString();
+  const res = await fetch(`/api/fittowork/rekap/export${qs ? `?${qs}` : ''}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error?.message || 'Gagal mengunduh export Excel.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'rekap_kondisi_pekerja.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+

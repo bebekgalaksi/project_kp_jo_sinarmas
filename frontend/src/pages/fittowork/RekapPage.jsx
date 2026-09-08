@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { listRekap, getAsal, listMasterVendors, listMasterKaryawan } from './api';
+import { listRekap, getAsal, listMasterVendors, listMasterKaryawan, exportRekap } from './api';
 import './RekapPage.css';
 
 export default function RekapPage() {
@@ -239,6 +239,38 @@ export default function RekapPage() {
     setSelectedDate('All');
   };
 
+  const [exportLoading, setExportLoading] = useState(false);
+  const [exportError, setExportError] = useState(null);
+
+  const handleExportAll = async () => {
+    setExportLoading(true);
+    setExportError(null);
+    try {
+      await exportRekap({});
+    } catch (e) {
+      setExportError(e.message || 'Gagal export.');
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const handleExportFiltered = async () => {
+    setExportLoading(true);
+    setExportError(null);
+    try {
+      await exportRekap({
+        status_kondisi: appliedStatus,
+        asal_nama: appliedAsal,
+        vendor_nama: appliedVendor,
+        karyawan_tipe: appliedKaryawan,
+      });
+    } catch (e) {
+      setExportError(e.message || 'Gagal export.');
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
   const renderContent = () => {
     const isFiltered = hasAppliedFilter;
     const displayDates = selectedDate === 'All' ? dates : (dates.includes(selectedDate) ? [selectedDate] : []);
@@ -449,6 +481,31 @@ export default function RekapPage() {
             <button type="button" className="rekap-reset-toolbar-btn" onClick={resetFilters}>
               Reset
             </button>
+          )}
+
+          <div className="rekap-export-btn-group">
+            <button
+              type="button"
+              className="rekap-export-btn"
+              onClick={handleExportAll}
+              disabled={exportLoading}
+              title="Export seluruh data"
+            >
+              Export Semua
+            </button>
+            <button
+              type="button"
+              className="rekap-export-btn"
+              onClick={handleExportFiltered}
+              disabled={exportLoading}
+              title="Export data sesuai filter yang diterapkan"
+            >
+              Export Filter
+            </button>
+          </div>
+
+          {exportError && (
+            <span className="rekap-export-error">{exportError}</span>
           )}
 
           <div className="rekap-search-wrap">

@@ -6,6 +6,7 @@ use App\Config\Database;
 use App\Core\Middleware;
 use App\Core\Request;
 use App\Core\Response;
+use App\Utils\SimpleXlsx;
 use PDO;
 
 class RekapController {
@@ -149,5 +150,149 @@ class RekapController {
             'monitor' => $monitor,
             'belum_diperiksa' => $belumDiperiksa
         ]);
+    }
+
+    public static function exportRekap(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrEhfs($user);
+
+        $statusKondisi = $request->getQuery('status_kondisi');
+        $asalNama = $request->getQuery('asal_nama');
+        $vendorNama = $request->getQuery('vendor_nama');
+        $karyawanTipe = $request->getQuery('karyawan_tipe');
+
+        $sql = "
+            SELECT
+                p.nama_pekerja, p.area_kerja, p.nama_pekerjaan,
+                a.nama_asal AS asal_nama,
+                v.nama_vendor AS vendor_nama,
+                k.tipe_karyawan AS karyawan_tipe,
+                h.status_kondisi, h.tekanan_darah, h.suhu, h.nadi, h.spo2, h.romberg_test,
+                h.penyakit_sekarang, h.riwayat_penyakit, h.petugas_medis, h.status_dilengkapi,
+                h.submitted_at AS kesehatan_submitted_at
+            FROM ftw_pekerja p
+            LEFT JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
+            LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+            LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
+            LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+            WHERE 1=1
+        ";
+
+        $params = [];
+        if ($statusKondisi) {
+            $sql .= " AND UPPER(h.status_kondisi) = UPPER(?)";
+            $params[] = $statusKondisi;
+        }
+        if ($asalNama) {
+            $sql .= " AND a.nama_asal = ?";
+            $params[] = $asalNama;
+        }
+        if ($vendorNama) {
+            $sql .= " AND v.nama_vendor = ?";
+            $params[] = $vendorNama;
+        }
+        if ($karyawanTipe) {
+            $sql .= " AND k.tipe_karyawan = ?";
+            $params[] = $karyawanTipe;
+        }
+
+        $sql .= " ORDER BY COALESCE(h.submitted_at, p.submitted_at) DESC, p.pekerja_id DESC";
+
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+
+        $headers = [
+            'No',
+            'Nama Pekerja',
+            'Area Kerja',
+            'Nama Pekerjaan',
+            'Asal',
+            'Vendor',
+            'Tipe Karyawan',
+            'Status Kondisi',
+            'Tekanan Darah',
+            'Suhu (℃)',
+            'Nadi (x/menit)',
+            'SpO2 (%)',
+            'Romberg Test',
+            'Penyakit Sekarang',
+            'Riwayat Penyakit',
+            'Petugas Medis',
+            'Status Dilengkapi',
+            'Tanggal Diperiksa',
+        ];
+
+        $dataRows = [];
+        $no = 1;
+        foreach ($rows as $r) {
+            $tanggal = $r['kesehatan_submitted_at']
+                ? date('d/m/Y H:i', strtotime($r['kesehatan_submitted_at']))
+                : 'Belum Diperiksa';
+            $suhu = isset($r['suhu']) && $r['suhu'] !== null ? (float)$r['suhu'] : '';
+            $nadi = isset($r['nadi']) && $r['nadi'] !== null ? (int)$r['nadi'] : '';
+            $spo2 = isset($r['spo2']) && $r['spo2'] !== null ? (int)$r['spo2'] : '';
+            $romberg = $r['romberg_test'] !== null && $r['romberg_test'] !== ''
+                ? (is_numeric($r['romberg_test']) ? ($r['romberg_test'] ? 'Positif' : 'Negatif') : $r['romberg_test'])
+                : '';
+            $statusDilengkapi = $r['status_dilengkapi'] ? 'Ya' : 'Tidak';
+
+            $dataRows[] = [
+                $no++,
+                $r['nama_pekerja'],
+                $r['area_kerja'] ?? '',
+                $r['nama_pekerjaan'] ?? '',
+                $r['asal_nama'] ?? '',
+                $r['vendor_nama'] ?? '',
+                $r['karyawan_tipe'] ?? '',
+                $r['status_kondisi'] ?? '',
+                $r['tekanan_darah'] ?? '',
+                $suhu,
+                $nadi,
+                $spo2,
+                $romberg,
+                $r['penyakit_sekarang'] ?? '',
+                $r['riwayat_penyakit'] ?? '',
+                $r['petugas_medis'] ?? '',
+                $statusDilengkapi,
+                $tanggal,
+            ];
+        }
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'ftw_export_') . '.xlsx';
+        $exportColWidths = [
+            1 => 6,    // No
+            2 => 24,   // Nama Pekerja
+            3 => 18,   // Area Kerja
+            4 => 24,   // Nama Pekerjaan
+            5 => 18,   // Asal
+            6 => 24,   // Vendor
+            7 => 18,   // Tipe Karyawan
+            8 => 14,   // Status Kondisi
+            9 => 14,   // Tekanan Darah
+            10 => 12,  // Suhu
+            11 => 16,  // Nadi
+            12 => 12,  // SpO2
+            13 => 14,  // Romberg Test
+            14 => 30,  // Penyakit Sekarang
+            15 => 30,  // Riwayat Penyakit
+            16 => 20,  // Petugas Medis
+            17 => 16,  // Status Dilengkapi
+            18 => 18,  // Tanggal Diperiksa
+        ];
+        SimpleXlsx::createXlsx($tempFile, $headers, $dataRows, 'Rekap Kondisi Pekerja', $exportColWidths);
+        $binary = file_get_contents($tempFile);
+        @unlink($tempFile);
+
+        if ($binary === false) {
+            Response::error('Gagal membuat file export.', 500, 'ERR_EXPORT');
+        }
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="rekap_kondisi_pekerja.xlsx"');
+        header('Content-Length: ' . strlen($binary));
+        echo $binary;
+        exit;
     }
 }

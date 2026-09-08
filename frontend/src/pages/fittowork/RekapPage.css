@@ -191,6 +191,44 @@
   background: #fef2f2;
 }
 
+/* Tombol Export Excel */
+.rekap-export-btn-group {
+  display: flex;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.rekap-export-btn {
+  flex: 0 0 auto;
+  padding: 0.6rem 1rem;
+  background: #16a34a;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.rekap-export-btn:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.rekap-export-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rekap-export-error {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: #ef4444;
+  font-weight: 500;
+}
+
 .rekap-search-wrap {
   position: relative;
   flex: 1;
@@ -560,6 +598,16 @@
 
   .rekap-apply-btn,
   .rekap-reset-toolbar-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .rekap-export-btn-group {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .rekap-export-btn {
     width: 100%;
     text-align: center;
   }

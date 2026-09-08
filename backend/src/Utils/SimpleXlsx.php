@@ -10,8 +10,16 @@ class SimpleXlsx {
 
     /**
      * Create an .xlsx spreadsheet file.
+     *
+     * @param string      $filePath   Output file path.
+     * @param array       $headers    Column header labels.
+     * @param array       $rows       Data rows (each an array aligned to $headers).
+     * @param string      $sheetName  Worksheet name.
+     * @param array|null  $colWidths  Optional 1-based column index => width map.
+     *                                Columns without an explicit width fall back to
+     *                                an estimate based on the header label length.
      */
-    public static function createXlsx(string $filePath, array $headers, array $rows, string $sheetName = 'Data Pekerja'): bool {
+    public static function createXlsx(string $filePath, array $headers, array $rows, string $sheetName = 'Data Pekerja', ?array $colWidths = null): bool {
         $zip = new ZipArchive();
         if ($zip->open($filePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             return false;
@@ -93,8 +101,7 @@ class SimpleXlsx {
             . '<sheetFormatPr defaultRowHeight="20"/>';
 
         // Column widths
-        $sheetXml .= '<cols>';
-        $colWidths = [
+        $defaultWidths = [
             1 => 24, // Nama Pekerja
             2 => 10, // Umur
             3 => 20, // Asal
@@ -106,8 +113,15 @@ class SimpleXlsx {
             9 => 22, // Area Kerja
             10 => 20 // Nama Safety
         ];
-        foreach ($colWidths as $cIdx => $w) {
-            $sheetXml .= '<col min="' . $cIdx . '" max="' . $cIdx . '" width="' . $w . '" customWidth="1"/>';
+        $widths = $colWidths !== null ? $colWidths : $defaultWidths;
+        $totalCols = max(count($headers), count($defaultWidths));
+        $sheetXml .= '<cols>';
+        for ($cIdx = 1; $cIdx <= $totalCols; $cIdx++) {
+            if (!isset($widths[$cIdx])) {
+                $label = isset($headers[$cIdx - 1]) ? (string)$headers[$cIdx - 1] : '';
+                $widths[$cIdx] = max(10, min(40, (int)ceil(mb_strlen($label) * 1.6) + 4));
+            }
+            $sheetXml .= '<col min="' . $cIdx . '" max="' . $cIdx . '" width="' . $widths[$cIdx] . '" customWidth="1"/>';
         }
         $sheetXml .= '</cols>';
 
