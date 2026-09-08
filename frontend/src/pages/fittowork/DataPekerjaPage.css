@@ -746,6 +746,209 @@
   }
 }
 
+/* ─── Import Button ──────────────────────────────────── */
+.dp-import-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.dp-import-btn:hover {
+  background: #f8fafc;
+  border-color: #f97316;
+  color: #f97316;
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.12);
+}
+
+.dp-import-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ─── Import Modal ───────────────────────────────────── */
+.dp-import-modal {
+  max-width: 520px;
+}
+
+.dp-import-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.2rem;
+  font-size: 0.82rem;
+  color: #0369a1;
+  line-height: 1.5;
+}
+
+.dp-import-info svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #0284c7;
+}
+
+.dp-import-template-wrap {
+  text-align: center;
+  margin-bottom: 1.2rem;
+}
+
+.dp-btn-download-template {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #f1f5f9;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #0f172a;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.7rem 1.4rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.dp-btn-download-template:hover {
+  background: #e2e8f0;
+  border-color: #f97316;
+  color: #f97316;
+}
+
+.dp-btn-download-template svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dp-import-file-wrap {
+  margin-bottom: 0.5rem;
+}
+
+.dp-import-file-label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 1.2rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #64748b;
+  justify-content: center;
+}
+
+.dp-import-file-label:hover {
+  background: #f1f5f9;
+  border-color: #f97316;
+  color: #0f172a;
+}
+
+.dp-import-file-label svg {
+  width: 22px;
+  height: 22px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.dp-import-file-label input[type="file"] {
+  display: none;
+}
+
+/* ─── Import Result ──────────────────────────────────── */
+.dp-import-result {
+  text-align: center;
+}
+
+.dp-import-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem;
+}
+
+.dp-import-icon.success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.dp-import-icon.error {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.dp-import-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.dp-import-message {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 0.5rem;
+}
+
+.dp-import-count {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-bottom: 0.5rem;
+}
+
+.dp-import-errors {
+  text-align: left;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  margin-top: 0.8rem;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.dp-import-errors-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #dc2626;
+  margin-bottom: 0.4rem;
+}
+
+.dp-import-errors ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.dp-import-errors li {
+  font-size: 0.78rem;
+  color: #991b1b;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid #fecaca;
+}
+
+.dp-import-errors li:last-child {
+  border-bottom: none;
+}
+
 /* ─── Responsive ─────────────────────────────────────── */
 @media (max-width: 640px) {
   .dp-header {

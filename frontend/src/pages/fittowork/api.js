@@ -109,6 +109,41 @@ export async function deletePekerja(id) {
   if (!res.ok) throw new Error('Gagal menghapus pekerja.');
 }
 
+// --- IMPORT / TEMPLATE PEKERJA -----------------------------
+export async function downloadTemplatePekerja() {
+  const token = getToken();
+  const res = await fetch('/api/fittowork/pekerja/template', {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error?.message || 'Gagal mengunduh template.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'template_import_pekerja.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export async function importPekerja(file) {
+  const token = getToken();
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch('/api/fittowork/pekerja/import', {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || 'Gagal mengimpor data pekerja.');
+  return data; // { success, imported, errors, message }
+}
+
 // --- KESEHATAN -----------------------------------------------
 export async function listKesehatan() {
   const res = await apiFetch('/api/fittowork/kesehatan');

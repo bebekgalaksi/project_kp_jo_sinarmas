@@ -6,6 +6,7 @@ use App\Config\Database;
 use App\Core\Middleware;
 use App\Core\Request;
 use App\Core\Response;
+use App\Utils\SimpleXlsx;
 use PDO;
 
 class PekerjaController {
@@ -220,5 +221,282 @@ class PekerjaController {
         $pdo->prepare("DELETE FROM ftw_pekerja WHERE pekerja_id = ?")->execute([$pekerjaId]);
 
         Response::json(["success" => true, "message" => "Pekerja berhasil dihapus."], 200);
+    }
+
+    /**
+     * Download template Excel (.xlsx) untuk import data pekerja.
+     */
+    public static function downloadTemplate(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrSafety($user);
+
+        $headers = [
+            'Nama Pekerja', 'Umur', 'Asal', 'Tipe Karyawan', 'Nama Vendor',
+            'Jenis Pekerjaan', 'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety'
+        ];
+
+        // Sumber opsi dropdown dari database (0-based column index => list)
+        // 0=Nama Pekerja, 1=Umur, 2=Asal, 3=Tipe Karyawan, 4=Nama Vendor,
+        // 5=Jenis Pekerjaan, 6=Nama Pekerjaan, 7=Deskripsi, 8=Area, 9=Nama Safety
+        $pdo = Database::getConnection();
+
+        $asalOptions = array_column($pdo->query("SELECT nama_asal FROM ftw_asal ORDER BY nama_asal ASC")->fetchAll(), 'nama_asal');
+        $karyawanOptions = array_column($pdo->query("SELECT tipe_karyawan FROM ftw_karyawan ORDER BY tipe_karyawan ASC")->fetchAll(), 'tipe_karyawan');
+        $vendorOptions = array_column($pdo->query("SELECT nama_vendor FROM ftw_vendor ORDER BY nama_vendor ASC")->fetchAll(), 'nama_vendor');
+        $pekerjaanOptions = array_column($pdo->query("SELECT jenis_pekerjaan FROM ftw_pekerjaan ORDER BY jenis_pekerjaan ASC")->fetchAll(), 'jenis_pekerjaan');
+
+        $safetySql = "
+            SELECT u.nama_lengkap
+            FROM users u
+            JOIN user_roles ur ON ur.user_id = u.user_id
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE u.is_active = 1 AND r.role_name = 'ftw_ehfs'
+            ORDER BY u.nama_lengkap ASC
+        ";
+        $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
+
+        $columnOptions = [
+            2 => $asalOptions,        // Asal
+            3 => $karyawanOptions,    // Tipe Karyawan
+            4 => $vendorOptions,      // Nama Vendor
+            5 => $pekerjaanOptions,   // Jenis Pekerjaan
+            9 => $safetyOptions,      // Nama Safety
+        ];
+
+        $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions);
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="template_import_pekerja.xlsx"');
+        header('Content-Length: ' . strlen($binary));
+        echo $binary;
+        exit;
+    }
+
+    /**
+     * Import data pekerja dari file Excel (.xlsx/.csv) yang diupload.
+     */
+    public static function importPekerja(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrSafety($user);
+
+        $file = $request->getFile('file');
+        if (!$file || $file['error'] !== UPLOAD_ERR_OK) {
+            Response::validation("File gagal diupload. Silakan coba lagi.");
+        }
+
+        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['xlsx', 'csv', 'txt'])) {
+            Response::validation("Format file tidak didukung. Gunakan .xlsx atau .csv.");
+        }
+
+        try {
+            $rows = SimpleXlsx::parseSpreadsheet($file['tmp_name'], $file['name']);
+        } catch (\Throwable $e) {
+            Response::validation("Gagal membaca file: " . $e->getMessage());
+        }
+
+        if (count($rows) < 1) {
+            Response::validation("File kosong atau tidak memiliki data.");
+        }
+
+        // Remove header row and detect columns
+        $headerRow = array_map('trim', $rows[0]);
+        array_shift($rows);
+
+        // Normalize a header label to a comparable key
+        $normalizeHeader = function(string $h): string {
+            $h = mb_strtolower(trim($h), 'UTF-8');
+            $h = str_replace('_', ' ', $h);
+            $h = preg_replace('/\s+/', ' ', $h);
+            return trim($h);
+        };
+
+        // Canonical mapping: exact match (normalized) first
+        $colExact = [
+            'nama pekerja' => 'nama_pekerja',
+            'umur' => 'umur',
+            'asal' => 'nama_asal',
+            'tipe karyawan' => 'tipe_karyawan',
+            'nama vendor' => 'nama_vendor',
+            'jenis pekerjaan' => 'jenis_pekerjaan',
+            'nama pekerjaan' => 'nama_pekerjaan',
+            'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
+            'area kerja' => 'area_kerja',
+            'nama safety' => 'nama_safety',
+        ];
+
+        // Fallback fuzzy match (normalized), most specific first
+        $colFuzzy = [
+            'nama pekerjaan' => 'nama_pekerjaan',
+            'nama pekerja' => 'nama_pekerja',
+            'nama vendor' => 'nama_vendor',
+            'vendor' => 'nama_vendor',
+            'tipe karyawan' => 'tipe_karyawan',
+            'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
+            'jenis pekerjaan' => 'jenis_pekerjaan',
+            'pekerjaan' => 'nama_pekerjaan',
+            'area kerja' => 'area_kerja',
+            'nama safety' => 'nama_safety',
+            'safety' => 'nama_safety',
+            'asal' => 'nama_asal',
+            'umur' => 'umur',
+        ];
+
+        $dbColumns = [];
+        foreach ($headerRow as $i => $hRaw) {
+            $norm = $normalizeHeader($hRaw);
+            $field = null;
+
+            if ($norm === '') {
+                continue; // abaikan kolom kosong
+            }
+            if (isset($colExact[$norm])) {
+                $field = $colExact[$norm];
+            } else {
+                foreach ($colFuzzy as $key => $f) {
+                    if (str_contains($norm, $key)) {
+                        $field = $f;
+                        break;
+                    }
+                }
+            }
+
+            if ($field === null) {
+                Response::validation("Kolom header tidak dikenal: '" . $hRaw . "'. Gunakan template yang disediakan.");
+            }
+            $dbColumns[$i] = $field;
+        }
+
+        // Validate required column exists
+        $hasNama = false;
+        foreach ($dbColumns as $field) {
+            if ($field === 'nama_pekerja') {
+                $hasNama = true;
+                break;
+            }
+        }
+        if (!$hasNama) {
+            Response::validation("Kolom 'Nama Pekerja' wajib ada di file excel.");
+        }
+
+        $pdo = Database::getConnection();
+
+        // Fetch lookup mappings
+        $asalMap = $pdo->query("SELECT nama_asal, asal_id FROM ftw_asal")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $karyawanMap = $pdo->query("SELECT tipe_karyawan, karyawan_id FROM ftw_karyawan")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $vendorMap = $pdo->query("SELECT nama_vendor, vendor_id FROM ftw_vendor")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $pekerjaanMap = $pdo->query("SELECT jenis_pekerjaan, pekerjaan_id FROM ftw_pekerjaan")->fetchAll(PDO::FETCH_KEY_PAIR);
+
+        $lowerAsalMap = [];
+        foreach ($asalMap as $nama => $id) {
+            $lowerAsalMap[mb_strtolower($nama, 'UTF-8')] = $id;
+        }
+        $lowerKaryawanMap = [];
+        foreach ($karyawanMap as $nama => $id) {
+            $lowerKaryawanMap[mb_strtolower($nama, 'UTF-8')] = $id;
+        }
+        $lowerVendorMap = [];
+        foreach ($vendorMap as $nama => $id) {
+            $lowerVendorMap[mb_strtolower($nama, 'UTF-8')] = $id;
+        }
+        $lowerPekerjaanMap = [];
+        foreach ($pekerjaanMap as $nama => $id) {
+            $lowerPekerjaanMap[mb_strtolower($nama, 'UTF-8')] = $id;
+        }
+
+        $insertSql = "
+            INSERT INTO ftw_pekerja (
+                nama_pekerja, umur, asal_id, karyawan_id, vendor_id,
+                nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
+                nama_safety, submitted_at, status_upload
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+        ";
+        $insertStmt = $pdo->prepare($insertSql);
+
+        $imported = 0;
+        $errors = [];
+
+        foreach ($rows as $rowIdx => $row) {
+            $data = [];
+            foreach ($dbColumns as $colIdx => $field) {
+                $data[$field] = isset($row[$colIdx]) ? trim($row[$colIdx]) : '';
+            }
+
+            $nama = $data['nama_pekerja'] ?? '';
+            if ($nama === '') {
+                $errors[] = "Baris " . ($rowIdx + 2) . ": Nama pekerja kosong, dilewati.";
+                continue;
+            }
+
+            // Map text lookups to IDs
+            $asalId = null;
+            if (!empty($data['nama_asal'])) {
+                $lower = mb_strtolower($data['nama_asal'], 'UTF-8');
+                $asalId = $lowerAsalMap[$lower] ?? null;
+                if (!$asalId) {
+                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Asal '{$data['nama_asal']}' tidak dikenal.";
+                    continue;
+                }
+            }
+
+            $karyawanId = null;
+            if (!empty($data['tipe_karyawan'])) {
+                $lower = mb_strtolower($data['tipe_karyawan'], 'UTF-8');
+                $karyawanId = $lowerKaryawanMap[$lower] ?? null;
+                if (!$karyawanId) {
+                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Tipe Karyawan '{$data['tipe_karyawan']}' tidak dikenal.";
+                    continue;
+                }
+            }
+
+            $vendorId = null;
+            if (!empty($data['nama_vendor'])) {
+                $lower = mb_strtolower($data['nama_vendor'], 'UTF-8');
+                $vendorId = $lowerVendorMap[$lower] ?? null;
+                if (!$vendorId) {
+                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Vendor '{$data['nama_vendor']}' tidak dikenal.";
+                    continue;
+                }
+            }
+
+            $pekerjaanId = null;
+            if (!empty($data['jenis_pekerjaan'])) {
+                $lower = mb_strtolower($data['jenis_pekerjaan'], 'UTF-8');
+                $pekerjaanId = $lowerPekerjaanMap[$lower] ?? null;
+                if (!$pekerjaanId) {
+                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Jenis Pekerjaan '{$data['jenis_pekerjaan']}' tidak dikenal.";
+                    continue;
+                }
+            }
+
+            try {
+                $insertStmt->execute([
+                    $nama,
+                    $data['umur'] !== '' ? (int)$data['umur'] : null,
+                    $asalId,
+                    $karyawanId,
+                    $vendorId,
+                    $data['nama_pekerjaan'] ?: null,
+                    $pekerjaanId,
+                    $data['deskripsi_pekerjaan'] ?: null,
+                    $data['area_kerja'] ?: null,
+                    $data['nama_safety'] ?: null,
+                    'pending',
+                ]);
+                $imported++;
+            } catch (\Throwable $e) {
+                $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Gagal simpan - " . $e->getMessage();
+            }
+        }
+
+        Response::json([
+            'success' => true,
+            'imported' => $imported,
+            'errors' => $errors,
+            'message' => $imported > 0
+                ? "Berhasil mengimpor {$imported} data pekerja."
+                : "Tidak ada data yang berhasil diimpor."
+        ]);
     }
 }

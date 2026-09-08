@@ -106,6 +106,12 @@ try {
     if ($method === 'POST' && $uri === '/api/fittowork/pekerja') {
         PekerjaController::createPekerja($request);
     }
+    if ($method === 'GET' && $uri === '/api/fittowork/pekerja/template') {
+        PekerjaController::downloadTemplate($request);
+    }
+    if ($method === 'POST' && $uri === '/api/fittowork/pekerja/import') {
+        PekerjaController::importPekerja($request);
+    }
     if (preg_match('#^/api/fittowork/pekerja/(\d+)$#', $uri, $m)) {
         $pekerjaId = (int)$m[1];
         if ($method === 'GET') PekerjaController::getPekerja($request, $pekerjaId);
