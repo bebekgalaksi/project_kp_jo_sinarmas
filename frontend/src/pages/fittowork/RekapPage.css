@@ -122,7 +122,7 @@
 
 .rekap-filter-select-wrap {
   flex: 0 1 auto;
-  min-width: 200px;
+  min-width: 160px;
 }
 
 .rekap-filter-select {
@@ -143,6 +143,52 @@
 .rekap-filter-select:focus {
   border-color: #f97316;
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}
+
+/* Tombol Terapkan Filter */
+.rekap-apply-btn {
+  flex: 0 0 auto;
+  padding: 0.65rem 1.1rem;
+  background: #f97316;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.05s;
+  white-space: nowrap;
+}
+
+.rekap-apply-btn:hover {
+  background: #ea580c;
+}
+
+.rekap-apply-btn:active {
+  transform: translateY(1px);
+}
+
+/* Tombol Reset di toolbar */
+.rekap-reset-toolbar-btn {
+  flex: 0 0 auto;
+  padding: 0.6rem 1rem;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.rekap-reset-toolbar-btn:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+  background: #fef2f2;
 }
 
 .rekap-search-wrap {
@@ -510,6 +556,12 @@
 
   .rekap-filter-select-wrap {
     width: 100%;
+  }
+
+  .rekap-apply-btn,
+  .rekap-reset-toolbar-btn {
+    width: 100%;
+    text-align: center;
   }
 
   .rekap-search-wrap {

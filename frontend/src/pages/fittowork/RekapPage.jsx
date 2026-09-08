@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { listRekap } from './api';
+import { listRekap, getAsal, listMasterVendors, listMasterKaryawan } from './api';
 import './RekapPage.css';
 
 export default function RekapPage() {
@@ -19,7 +19,21 @@ export default function RekapPage() {
 
   // Filter States
   const [searchName, setSearchName] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'FIT', 'UNFIT', 'BELUM_DIPERIKSA'
+  const [asalList, setAsalList] = useState([]);
+  const [vendorList, setVendorList] = useState([]);
+  const [karyawanList, setKaryawanList] = useState([]);
+
+  // Pending filter (nilai yang dipilih di dropdown, belum diterapkan)
+  const [pendingStatus, setPendingStatus] = useState('all'); // 'all', 'FIT', 'UNFIT', 'BELUM_DIPERIKSA'
+  const [pendingAsal, setPendingAsal] = useState('all');
+  const [pendingVendor, setPendingVendor] = useState('all');
+  const [pendingKaryawan, setPendingKaryawan] = useState('all');
+
+  // Applied filter (nilai yang benar-benar aktif memfilter data)
+  const [appliedStatus, setAppliedStatus] = useState('all');
+  const [appliedAsal, setAppliedAsal] = useState('all');
+  const [appliedVendor, setAppliedVendor] = useState('all');
+  const [appliedKaryawan, setAppliedKaryawan] = useState('all');
   const searchInputRef = useRef(null);
 
   const handleSignOut = () => {
@@ -70,6 +84,17 @@ export default function RekapPage() {
       });
   }, []);
 
+  // Load lookup data untuk pilihan filter Asal / Vendor / Tipe Karyawan
+  useEffect(() => {
+    Promise.all([getAsal(), listMasterVendors(), listMasterKaryawan()])
+      .then(([a, v, k]) => {
+        setAsalList(a);
+        setVendorList(v);
+        setKaryawanList(k);
+      })
+      .catch(() => { }); // lookup gagal tidak fatal
+  }, []);
+
   const formatDate = (dateString) => {
     if (!dateString) return 'Belum Diperiksa';
     const dateObj = new Date(dateString);
@@ -96,21 +121,36 @@ export default function RekapPage() {
         if (!nama.includes(query)) return false;
       }
 
-      // 2. Filter Fit / Unfit
-      if (filterStatus !== 'all') {
+      // 2. Filter Fit / Unfit (applied)
+      if (appliedStatus !== 'all') {
         const status = (curr.status_kondisi || '').toUpperCase();
-        if (filterStatus === 'FIT') {
+        if (appliedStatus === 'FIT') {
           if (status !== 'FIT') return false;
-        } else if (filterStatus === 'UNFIT') {
+        } else if (appliedStatus === 'UNFIT') {
           if (status !== 'UNFIT' && (status === 'FIT' || !status)) return false;
-        } else if (filterStatus === 'BELUM_DIPERIKSA') {
+        } else if (appliedStatus === 'BELUM_DIPERIKSA') {
           if (status !== '') return false;
         }
       }
 
+      // 3. Filter Asal (applied)
+      if (appliedAsal !== 'all') {
+        if ((curr.asal_nama || '') !== appliedAsal) return false;
+      }
+
+      // 4. Filter Vendor (applied)
+      if (appliedVendor !== 'all') {
+        if ((curr.vendor_nama || '') !== appliedVendor) return false;
+      }
+
+      // 5. Filter Tipe Karyawan (applied)
+      if (appliedKaryawan !== 'all') {
+        if ((curr.karyawan_tipe || '') !== appliedKaryawan) return false;
+      }
+
       return true;
     });
-  }, [data, searchName, filterStatus]);
+  }, [data, searchName, appliedStatus, appliedAsal, appliedVendor, appliedKaryawan]);
 
   const groupedData = useMemo(() => {
     const groups = {};
@@ -173,8 +213,34 @@ export default function RekapPage() {
     );
   };
 
+  const applyFilters = () => {
+    setAppliedStatus(pendingStatus);
+    setAppliedAsal(pendingAsal);
+    setAppliedVendor(pendingVendor);
+    setAppliedKaryawan(pendingKaryawan);
+  };
+
+  const hasAppliedFilter = searchName.trim() !== ''
+    || appliedStatus !== 'all'
+    || appliedAsal !== 'all'
+    || appliedVendor !== 'all'
+    || appliedKaryawan !== 'all';
+
+  const resetFilters = () => {
+    setSearchName('');
+    setPendingStatus('all');
+    setPendingAsal('all');
+    setPendingVendor('all');
+    setPendingKaryawan('all');
+    setAppliedStatus('all');
+    setAppliedAsal('all');
+    setAppliedVendor('all');
+    setAppliedKaryawan('all');
+    setSelectedDate('All');
+  };
+
   const renderContent = () => {
-    const isFiltered = searchName.trim() !== '' || filterStatus !== 'all';
+    const isFiltered = hasAppliedFilter;
     const displayDates = selectedDate === 'All' ? dates : (dates.includes(selectedDate) ? [selectedDate] : []);
 
     if (displayDates.length === 0) {
@@ -192,11 +258,7 @@ export default function RekapPage() {
             <button
               type="button"
               className="rekap-reset-btn"
-              onClick={() => {
-                setSearchName('');
-                setFilterStatus('all');
-                setSelectedDate('All');
-              }}
+              onClick={resetFilters}
             >
               Reset Filter
             </button>
@@ -326,8 +388,8 @@ export default function RekapPage() {
           <div className="rekap-filter-select-wrap">
             <select
               className="rekap-filter-select"
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
+              value={pendingStatus}
+              onChange={(e) => setPendingStatus(e.target.value)}
               title="Filter status Fit / Unfit"
             >
               <option value="all">Semua Status (Fit & Unfit)</option>
@@ -336,6 +398,58 @@ export default function RekapPage() {
               <option value="BELUM_DIPERIKSA">Belum Diperiksa</option>
             </select>
           </div>
+
+          <div className="rekap-filter-select-wrap">
+            <select
+              className="rekap-filter-select"
+              value={pendingAsal}
+              onChange={(e) => setPendingAsal(e.target.value)}
+              title="Filter asal pekerja"
+            >
+              <option value="all">Semua Asal</option>
+              {asalList.map(a => (
+                <option key={a.asal_id} value={a.nama_asal}>{a.nama_asal}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="rekap-filter-select-wrap">
+            <select
+              className="rekap-filter-select"
+              value={pendingVendor}
+              onChange={(e) => setPendingVendor(e.target.value)}
+              title="Filter vendor"
+            >
+              <option value="all">Semua Vendor</option>
+              {vendorList.map(v => (
+                <option key={v.vendor_id} value={v.nama_vendor}>{v.nama_vendor}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="rekap-filter-select-wrap">
+            <select
+              className="rekap-filter-select"
+              value={pendingKaryawan}
+              onChange={(e) => setPendingKaryawan(e.target.value)}
+              title="Filter tipe karyawan"
+            >
+              <option value="all">Semua Tipe Karyawan</option>
+              {karyawanList.map(k => (
+                <option key={k.karyawan_id} value={k.tipe_karyawan}>{k.tipe_karyawan}</option>
+              ))}
+            </select>
+          </div>
+
+          <button type="button" className="rekap-apply-btn" onClick={applyFilters}>
+            Terapkan Filter
+          </button>
+
+          {hasAppliedFilter && (
+            <button type="button" className="rekap-reset-toolbar-btn" onClick={resetFilters}>
+              Reset
+            </button>
+          )}
 
           <div className="rekap-search-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
