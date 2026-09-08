@@ -144,6 +144,72 @@ export async function importPekerja(file) {
   return data; // { success, imported, errors, message }
 }
 
+// --- MASTER DATA: VENDOR & TIPE KARYAWAN -------------------
+async function parseError(res, fallback) {
+  const data = await res.json().catch(() => null);
+  return data?.error?.message || data?.message || fallback;
+}
+
+export async function listMasterVendors() {
+  const res = await apiFetch('/api/fittowork/master/vendor');
+  if (!res.ok) throw new Error('Gagal mengambil daftar vendor.');
+  return res.json();
+}
+
+export async function createVendor(nama_vendor) {
+  const res = await apiFetch('/api/fittowork/master/vendor', {
+    method: 'POST',
+    body: JSON.stringify({ nama_vendor }),
+  });
+  if (!res.ok) throw new Error(await parseError(res, 'Gagal menambah vendor.'));
+  return res.json();
+}
+
+export async function updateVendor(id, nama_vendor) {
+  const res = await apiFetch(`/api/fittowork/master/vendor/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ nama_vendor }),
+  });
+  if (!res.ok) throw new Error(await parseError(res, 'Gagal mengupdate vendor.'));
+  return res.json();
+}
+
+export async function deleteVendor(id) {
+  const res = await apiFetch(`/api/fittowork/master/vendor/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await parseError(res, 'Gagal menghapus vendor.'));
+  return res.json();
+}
+
+export async function listMasterKaryawan() {
+  const res = await apiFetch('/api/fittowork/master/karyawan');
+  if (!res.ok) throw new Error('Gagal mengambil daftar tipe karyawan.');
+  return res.json();
+}
+
+export async function createKaryawan(tipe_karyawan) {
+  const res = await apiFetch('/api/fittowork/master/karyawan', {
+    method: 'POST',
+    body: JSON.stringify({ tipe_karyawan }),
+  });
+  if (!res.ok) throw new Error(await parseError(res, 'Gagal menambah tipe karyawan.'));
+  return res.json();
+}
+
+export async function updateKaryawan(id, tipe_karyawan) {
+  const res = await apiFetch(`/api/fittowork/master/karyawan/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ tipe_karyawan }),
+  });
+  if (!res.ok) throw new Error(await parseError(res, 'Gagal mengupdate tipe karyawan.'));
+  return res.json();
+}
+
+export async function deleteKaryawan(id) {
+  const res = await apiFetch(`/api/fittowork/master/karyawan/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await parseError(res, 'Gagal menghapus tipe karyawan.'));
+  return res.json();
+}
+
 // --- KESEHATAN -----------------------------------------------
 export async function listKesehatan() {
   const res = await apiFetch('/api/fittowork/kesehatan');

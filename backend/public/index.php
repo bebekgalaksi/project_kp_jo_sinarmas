@@ -11,6 +11,7 @@ use App\Modules\FitToWork\LookupController;
 use App\Modules\FitToWork\PekerjaController;
 use App\Modules\FitToWork\KesehatanController;
 use App\Modules\FitToWork\RekapController;
+use App\Modules\FitToWork\MasterDataController;
 use Dotenv\Dotenv;
 use App\Core\Env;
 
@@ -142,6 +143,30 @@ try {
     }
     if ($method === 'GET' && $uri === '/api/fittowork/rekap/summary') {
         RekapController::rekapSummary($request);
+    }
+
+    // 8. Fit to Work - Master Data (Vendor & Tipe Karyawan)
+    if ($method === 'GET' && $uri === '/api/fittowork/master/vendor') {
+        MasterDataController::listVendors($request);
+    }
+    if ($method === 'POST' && $uri === '/api/fittowork/master/vendor') {
+        MasterDataController::createVendor($request);
+    }
+    if (preg_match('#^/api/fittowork/master/vendor/(\d+)$#', $uri, $m)) {
+        $vendorId = (int)$m[1];
+        if ($method === 'PUT') MasterDataController::updateVendor($request, $vendorId);
+        if ($method === 'DELETE') MasterDataController::deleteVendor($request, $vendorId);
+    }
+    if ($method === 'GET' && $uri === '/api/fittowork/master/karyawan') {
+        MasterDataController::listKaryawan($request);
+    }
+    if ($method === 'POST' && $uri === '/api/fittowork/master/karyawan') {
+        MasterDataController::createKaryawan($request);
+    }
+    if (preg_match('#^/api/fittowork/master/karyawan/(\d+)$#', $uri, $m)) {
+        $karyawanId = (int)$m[1];
+        if ($method === 'PUT') MasterDataController::updateKaryawan($request, $karyawanId);
+        if ($method === 'DELETE') MasterDataController::deleteKaryawan($request, $karyawanId);
     }
 
     // 404 Route Not Found

@@ -4,7 +4,10 @@ import { AuthContext } from '../../context/AuthContext';
 import {
   listPekerja, createPekerja, updatePekerja, deletePekerja,
   getAsal, getKaryawan, getVendor, getPekerjaan, getSafetyUsers,
-  downloadTemplatePekerja, importPekerja
+  downloadTemplatePekerja, importPekerja,
+  listMasterVendors, listMasterKaryawan,
+  createVendor, updateVendor, deleteVendor,
+  createKaryawan, updateKaryawan, deleteKaryawan
 } from './api';
 import './DataPekerjaPage.css';
 
@@ -72,12 +75,24 @@ export default function DataPekerjaPage() {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null); // { imported, errors }
 
+  // ── Kelola Data (Vendor & Tipe Karyawan) states ──
+  const [manageOpen, setManageOpen] = useState(false);
+  const [manageTab, setManageTab] = useState('vendor'); // 'vendor' | 'karyawan'
+  const [manageLoading, setManageLoading] = useState(false);
+  const [vendorRows, setVendorRows] = useState([]);
+  const [karyawanRows, setKaryawanRows] = useState([]);
+  const [mdEditing, setMdEditing] = useState(null); // { type, id } sedang diedit
+  const [mdInput, setMdInput] = useState('');
+  const [mdSaving, setMdSaving] = useState(false);
+  const [mdDelTarget, setMdDelTarget] = useState(null); // { type, id, label } konfirmasi hapus
+  const [mdDeleting, setMdDeleting] = useState(false);
+
   // ── Auth guard ──
   // Removed custom Auth guard, handled by ProtectedRoute
 
 
   // ── Load lookup data ──
-  useEffect(() => {
+  const loadLookupData = useCallback(() => {
     Promise.all([getAsal(), getKaryawan(), getVendor(), getPekerjaan(), getSafetyUsers()])
       .then(([a, k, v, p, s]) => {
         setAsalList(a);
@@ -88,6 +103,8 @@ export default function DataPekerjaPage() {
       })
       .catch(() => { }); // lookup gagal tidak fatal
   }, []);
+
+  useEffect(() => { loadLookupData(); }, [loadLookupData]);
 
   // ── Load pekerja ──
   const loadPekerja = useCallback(async () => {
@@ -130,6 +147,10 @@ export default function DataPekerjaPage() {
         else if (delTarget) setDelTarget(null);
         else if (viewTarget) setViewTarget(null);
         else if (importModal) closeImportModal();
+        else if (manageOpen) {
+          if (mdDelTarget) setMdDelTarget(null);
+          else closeManageModal();
+        }
         else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
           navigate('/fittowork');
         }
@@ -137,7 +158,7 @@ export default function DataPekerjaPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modal, delTarget, viewTarget, importModal, navigate]);
+  }, [modal, delTarget, viewTarget, importModal, manageOpen, mdDelTarget, navigate]);
 
   // Autofocus first editable field when modal opens
   useEffect(() => {
@@ -342,6 +363,110 @@ export default function DataPekerjaPage() {
     }
   };
 
+  // ── Kelola Data: Vendor & Tipe Karyawan ──
+  const loadMasterData = useCallback(async () => {
+    setManageLoading(true);
+    try {
+      const [v, k] = await Promise.all([listMasterVendors(), listMasterKaryawan()]);
+      setVendorRows(v);
+      setKaryawanRows(k);
+    } catch (e) {
+      showToast(e.message || 'Gagal memuat data master.', 'error');
+    } finally {
+      setManageLoading(false);
+    }
+  }, []);
+
+  const openManageModal = () => {
+    setManageOpen(true);
+    setMdEditing(null);
+    setMdInput('');
+    setMdDelTarget(null);
+    loadMasterData();
+  };
+
+  const closeManageModal = () => {
+    setManageOpen(false);
+    setMdEditing(null);
+    setMdInput('');
+    setMdDelTarget(null);
+  };
+
+  const switchManageTab = (tab) => {
+    setManageTab(tab);
+    setMdEditing(null);
+    setMdInput('');
+    setMdDelTarget(null);
+  };
+
+  // Mulai tambah (tab aktif) / edit baris
+  const startAddMaster = () => {
+    setMdEditing({ type: manageTab, id: null });
+    setMdInput('');
+  };
+
+  const startEditMaster = (type, row) => {
+    const label = type === 'vendor' ? row.nama_vendor : row.tipe_karyawan;
+    setMdEditing({ type, id: type === 'vendor' ? row.vendor_id : row.karyawan_id });
+    setMdInput(label);
+  };
+
+  const cancelEditMaster = () => {
+    setMdEditing(null);
+    setMdInput('');
+  };
+
+  const handleMdInputChange = (e) => setMdInput(e.target.value);
+
+  const handleSaveMaster = async () => {
+    const val = mdInput.trim();
+    if (!val) {
+      showToast('Nama tidak boleh kosong.', 'error');
+      return;
+    }
+    setMdSaving(true);
+    try {
+      if (manageTab === 'vendor') {
+        if (mdEditing?.id) await updateVendor(mdEditing.id, val);
+        else await createVendor(val);
+        showToast(mdEditing?.id ? 'Nama vendor berhasil diperbarui.' : 'Nama vendor berhasil ditambahkan.');
+      } else {
+        if (mdEditing?.id) await updateKaryawan(mdEditing.id, val);
+        else await createKaryawan(val);
+        showToast(mdEditing?.id ? 'Tipe karyawan berhasil diperbarui.' : 'Tipe karyawan berhasil ditambahkan.');
+      }
+      setMdEditing(null);
+      setMdInput('');
+      await loadMasterData();
+      // Muat ulang lookup + data pekerja agar tabel utama ikut ter-update
+      loadLookupData();
+      loadPekerja();
+    } catch (err) {
+      showToast(err.message || 'Gagal menyimpan data.', 'error');
+    } finally {
+      setMdSaving(false);
+    }
+  };
+
+  const handleDeleteMaster = async () => {
+    if (!mdDelTarget) return;
+    setMdDeleting(true);
+    try {
+      if (mdDelTarget.type === 'vendor') await deleteVendor(mdDelTarget.id);
+      else await deleteKaryawan(mdDelTarget.id);
+      showToast(`${mdDelTarget.label} berhasil dihapus.`);
+      setMdDelTarget(null);
+      await loadMasterData();
+      loadLookupData();
+      loadPekerja();
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus data.', 'error');
+      setMdDelTarget(null);
+    } finally {
+      setMdDeleting(false);
+    }
+  };
+
   // ─────────────────────────────────────────────────────
   return (
     <div className="dp-root">
@@ -408,6 +533,17 @@ export default function DataPekerjaPage() {
           </div>
 
           <div className="app-subpage-actions">
+            <button id="kelola-data-btn" className="dp-import-btn" onClick={openManageModal}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="12" y2="18" />
+                <line x1="15" y1="15" x2="12" y2="18" />
+              </svg>
+              Kelola Data
+            </button>
             <button id="import-pekerja-btn" className="dp-import-btn" onClick={openImportModal}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
                 strokeLinecap="round" strokeLinejoin="round">
@@ -976,6 +1112,218 @@ export default function DataPekerjaPage() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ══ Kelola Data (Vendor & Tipe Karyawan) Modal ══ */}
+      {manageOpen && (
+        <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) closeManageModal(); }}>
+          <div className="dp-modal dp-manage-modal">
+            <div className="dp-modal-header">
+              <h2 className="dp-modal-title">Kelola Data</h2>
+              <button className="dp-modal-close" onClick={closeManageModal}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                  strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="dp-manage-tabs">
+              <button
+                className={`dp-manage-tab ${manageTab === 'vendor' ? 'active' : ''}`}
+                onClick={() => switchManageTab('vendor')}
+              >
+                Nama Vendor
+              </button>
+              <button
+                className={`dp-manage-tab ${manageTab === 'karyawan' ? 'active' : ''}`}
+                onClick={() => switchManageTab('karyawan')}
+              >
+                Tipe Karyawan
+              </button>
+            </div>
+
+            <div className="dp-manage-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>
+                Jika data di atas diubah, silakan <strong>download template Excel</strong> kembali
+                (menu <em>Import Excel</em>) untuk mendapatkan versi template terbaru agar daftar
+                pilihan pada dropdown ikut diperbarui.
+              </span>
+            </div>
+
+            <div className="dp-modal-body">
+              {manageLoading ? (
+                <div className="dp-loading">Memuat data…</div>
+              ) : (
+                <>
+                  {/* Form tambah/edit */}
+                  {mdEditing && (
+                    <div className="dp-manage-form">
+                      <label className="dp-form-label">
+                        {mdEditing?.id
+                          ? (manageTab === 'vendor' ? 'UBAH NAMA VENDOR' : 'UBAH TIPE KARYAWAN')
+                          : (manageTab === 'vendor' ? 'NAMA VENDOR BARU' : 'TIPE KARYAWAN BARU')}
+                      </label>
+                      <div className="dp-manage-form-row">
+                        <input
+                          className="dp-form-input"
+                          value={mdInput}
+                          onChange={handleMdInputChange}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSaveMaster(); } }}
+                          placeholder={manageTab === 'vendor' ? 'Masukkan nama vendor' : 'Masukkan tipe karyawan'}
+                          autoFocus
+                        />
+                        <button className="dp-btn-save" onClick={handleSaveMaster} disabled={mdSaving}>
+                          {mdSaving ? 'Menyimpan…' : (mdEditing?.id ? 'Simpan' : 'Tambah')}
+                        </button>
+                        <button className="dp-btn-cancel" onClick={cancelEditMaster} disabled={mdSaving}>Batal</button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tabel daftar */}
+                  {manageTab === 'vendor' ? (
+                    <table className="dp-manage-table">
+                      <thead>
+                        <tr>
+                          <th>NO</th>
+                          <th>NAMA VENDOR</th>
+                          <th>DIPAKAI</th>
+                          <th>AKSI</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {vendorRows.length === 0 ? (
+                          <tr><td colSpan="4" className="dp-manage-empty">Belum ada vendor.</td></tr>
+                        ) : vendorRows.map((row, idx) => (
+                          <tr key={row.vendor_id}>
+                            <td>{idx + 1}</td>
+                            <td>{row.nama_vendor}</td>
+                            <td>{row.used_count} pekerja</td>
+                            <td>
+                              <div className="dp-action-btns">
+                                <button className="dp-btn-edit" title="Edit"
+                                  onClick={() => startEditMaster('vendor', row)}>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                    strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                  </svg>
+                                </button>
+                                <button className="dp-btn-delete" title="Hapus"
+                                  onClick={() => setMdDelTarget({ type: 'vendor', id: row.vendor_id, label: row.nama_vendor })}>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                    strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14H6L5 6" />
+                                    <path d="M10 11v6" /><path d="M14 11v6" />
+                                    <path d="M9 6V4h6v2" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <table className="dp-manage-table">
+                      <thead>
+                        <tr>
+                          <th>NO</th>
+                          <th>TIPE KARYAWAN</th>
+                          <th>DIPAKAI</th>
+                          <th>AKSI</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {karyawanRows.length === 0 ? (
+                          <tr><td colSpan="4" className="dp-manage-empty">Belum ada tipe karyawan.</td></tr>
+                        ) : karyawanRows.map((row, idx) => (
+                          <tr key={row.karyawan_id}>
+                            <td>{idx + 1}</td>
+                            <td>{row.tipe_karyawan}</td>
+                            <td>{row.used_count} pekerja</td>
+                            <td>
+                              <div className="dp-action-btns">
+                                <button className="dp-btn-edit" title="Edit"
+                                  onClick={() => startEditMaster('karyawan', row)}>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                    strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                  </svg>
+                                </button>
+                                <button className="dp-btn-delete" title="Hapus"
+                                  onClick={() => setMdDelTarget({ type: 'karyawan', id: row.karyawan_id, label: row.tipe_karyawan })}>
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                    strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14H6L5 6" />
+                                    <path d="M10 11v6" /><path d="M14 11v6" />
+                                    <path d="M9 6V4h6v2" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </>
+              )}
+            </div>
+
+            {!mdEditing && (
+              <div className="dp-modal-footer">
+                <button className="dp-btn-cancel" onClick={closeManageModal}>Tutup</button>
+                <button className="dp-btn-save" onClick={startAddMaster}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                    strokeLinecap="round" strokeLinejoin="round" width="14" height="14">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  {manageTab === 'vendor' ? 'Tambah Vendor' : 'Tambah Tipe'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Konfirmasi hapus */}
+          {mdDelTarget && (
+            <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) setMdDelTarget(null); }}>
+              <div className="dp-confirm-modal">
+                <div className="dp-confirm-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                    strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14H6L5 6" />
+                    <path d="M10 11v6" /><path d="M14 11v6" />
+                    <path d="M9 6V4h6v2" />
+                  </svg>
+                </div>
+                <h3 className="dp-confirm-title">Hapus {manageTab === 'vendor' ? 'Vendor' : 'Tipe Karyawan'}?</h3>
+                <p className="dp-confirm-desc">
+                  <strong>{mdDelTarget.label}</strong> akan dihapus dari daftar.
+                  Data tidak dapat dihapus jika masih dipakai oleh data pekerja.
+                </p>
+                <div className="dp-confirm-actions">
+                  <button className="dp-btn-cancel" onClick={() => setMdDelTarget(null)} disabled={mdDeleting}>Batal</button>
+                  <button className="dp-btn-confirm-delete" onClick={handleDeleteMaster} disabled={mdDeleting}>
+                    {mdDeleting ? 'Menghapus…' : 'Ya, Hapus'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
