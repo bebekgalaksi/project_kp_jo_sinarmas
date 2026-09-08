@@ -262,13 +262,13 @@ export default function DataKesehatanPage() {
 
   const calculateStatus = (currentForm) => {
     try {
-      // 1. Tekanan Darah (Sys: 90-140, Dia: 60-90)
+      // 1. Tekanan Darah (Sys: 100-140, Dia: 60-90)
       const tdParts = (currentForm.tekanan_darah || '').split('/');
       if (tdParts.length !== 2) return 'UNFIT';
       const sys = parseInt(tdParts[0], 10);
       const dia = parseInt(tdParts[1], 10);
       if (isNaN(sys) || isNaN(dia)) return 'UNFIT';
-      if (sys < 90 || sys > 140) return 'UNFIT';
+      if (sys < 100 || sys > 140) return 'UNFIT';
       if (dia < 60 || dia > 90) return 'UNFIT';
 
       // 2. Romberg Test
@@ -278,9 +278,9 @@ export default function DataKesehatanPage() {
       const suhu = parseFloat(currentForm.suhu);
       if (isNaN(suhu) || suhu < 36 || suhu > 37.5) return 'UNFIT';
 
-      // 4. Nadi (60 - 100)
+      // 4. Nadi (60 - 90)
       const nadi = parseInt(currentForm.nadi, 10);
-      if (isNaN(nadi) || nadi < 60 || nadi > 100) return 'UNFIT';
+      if (isNaN(nadi) || nadi < 60 || nadi > 90) return 'UNFIT';
 
       // 5. SpO2 (>= 96)
       const spo2 = parseInt(currentForm.spo2, 10);
@@ -296,8 +296,12 @@ export default function DataKesehatanPage() {
       // 6. Penyakit Sekarang (ISBLANK)
       if (!isBlank(currentForm.penyakit_sekarang)) return 'UNFIT';
 
-      // 7. Riwayat Penyakit (No Epilepsi)
-      if (currentForm.riwayat_penyakit && currentForm.riwayat_penyakit.toLowerCase().includes('epilepsi')) return 'UNFIT';
+      // 7. Riwayat Penyakit (UNFIT jika ada Epilepsi, Vertigo, atau Jantung)
+      if (currentForm.riwayat_penyakit) {
+        const riwayat = currentForm.riwayat_penyakit.toLowerCase();
+        const isPenyakitTerlarang = ['epilepsi', 'vertigo', 'jantung'].some(keyword => riwayat.includes(keyword));
+        if (isPenyakitTerlarang) return 'UNFIT';
+      }
 
       return 'FIT';
     } catch (e) {
