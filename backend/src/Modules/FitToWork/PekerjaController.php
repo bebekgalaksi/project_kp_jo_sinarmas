@@ -75,14 +75,25 @@ class PekerjaController {
                    k.tipe_karyawan AS karyawan_tipe,
                    v.nama_vendor AS vendor_nama,
                    pk.jenis_pekerjaan AS jenis_pekerjaan,
-                   (SELECT COUNT(*) FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id) AS total_kesehatan,
-                   (SELECT TOP 1 h.status_kondisi FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_status_kondisi,
-                   (SELECT TOP 1 h.submitted_at FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_kesehatan_at
+                   ISNULL(stat.total_kesehatan, 0) AS total_kesehatan,
+                   latest.status_kondisi AS latest_status_kondisi,
+                   latest.submitted_at AS latest_kesehatan_at
             FROM ftw_pekerja p
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN (
+                SELECT pekerja_id, COUNT(*) AS total_kesehatan
+                FROM ftw_kesehatan
+                GROUP BY pekerja_id
+            ) stat ON stat.pekerja_id = p.pekerja_id
+            OUTER APPLY (
+                SELECT TOP 1 h.status_kondisi, h.submitted_at
+                FROM ftw_kesehatan h
+                WHERE h.pekerja_id = p.pekerja_id
+                ORDER BY h.submitted_at DESC, h.kesehatan_id DESC
+            ) latest
             WHERE {$whereSql}
             ORDER BY p.submitted_at DESC
         ";
@@ -105,14 +116,25 @@ class PekerjaController {
                    k.tipe_karyawan AS karyawan_tipe,
                    v.nama_vendor AS vendor_nama,
                    pk.jenis_pekerjaan AS jenis_pekerjaan,
-                   (SELECT COUNT(*) FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id) AS total_kesehatan,
-                   (SELECT TOP 1 h.status_kondisi FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_status_kondisi,
-                   (SELECT TOP 1 h.submitted_at FROM ftw_kesehatan h WHERE h.pekerja_id = p.pekerja_id ORDER BY h.submitted_at DESC, h.kesehatan_id DESC) AS latest_kesehatan_at
+                   ISNULL(stat.total_kesehatan, 0) AS total_kesehatan,
+                   latest.status_kondisi AS latest_status_kondisi,
+                   latest.submitted_at AS latest_kesehatan_at
             FROM ftw_pekerja p
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN (
+                SELECT pekerja_id, COUNT(*) AS total_kesehatan
+                FROM ftw_kesehatan
+                GROUP BY pekerja_id
+            ) stat ON stat.pekerja_id = p.pekerja_id
+            OUTER APPLY (
+                SELECT TOP 1 h.status_kondisi, h.submitted_at
+                FROM ftw_kesehatan h
+                WHERE h.pekerja_id = p.pekerja_id
+                ORDER BY h.submitted_at DESC, h.kesehatan_id DESC
+            ) latest
             WHERE p.pekerja_id = ?
         ";
         $stmt = $pdo->prepare($sql);
@@ -417,77 +439,91 @@ class PekerjaController {
         $imported = 0;
         $errors = [];
 
-        foreach ($rows as $rowIdx => $row) {
-            $data = [];
-            foreach ($dbColumns as $colIdx => $field) {
-                $data[$field] = isset($row[$colIdx]) ? trim($row[$colIdx]) : '';
-            }
+        $pdo->beginTransaction();
+        try {
+            foreach ($rows as $rowIdx => $row) {
+                $data = [];
+                foreach ($dbColumns as $colIdx => $field) {
+                    $data[$field] = isset($row[$colIdx]) ? trim($row[$colIdx]) : '';
+                }
 
-            $nama = $data['nama_pekerja'] ?? '';
-            if ($nama === '') {
-                $errors[] = "Baris " . ($rowIdx + 2) . ": Nama pekerja kosong, dilewati.";
-                continue;
-            }
-
-            // Map text lookups to IDs
-            $asalId = null;
-            if (!empty($data['nama_asal'])) {
-                $lower = mb_strtolower($data['nama_asal'], 'UTF-8');
-                $asalId = $lowerAsalMap[$lower] ?? null;
-                if (!$asalId) {
-                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Asal '{$data['nama_asal']}' tidak dikenal.";
+                $nama = $data['nama_pekerja'] ?? '';
+                if ($nama === '') {
+                    $errors[] = "Baris " . ($rowIdx + 2) . ": Nama pekerja kosong, dilewati.";
                     continue;
+                }
+
+                // Map text lookups to IDs
+                $asalId = null;
+                if (!empty($data['nama_asal'])) {
+                    $lower = mb_strtolower($data['nama_asal'], 'UTF-8');
+                    $asalId = $lowerAsalMap[$lower] ?? null;
+                    if (!$asalId) {
+                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Asal '{$data['nama_asal']}' tidak dikenal.";
+                        continue;
+                    }
+                }
+
+                $karyawanId = null;
+                if (!empty($data['tipe_karyawan'])) {
+                    $lower = mb_strtolower($data['tipe_karyawan'], 'UTF-8');
+                    $karyawanId = $lowerKaryawanMap[$lower] ?? null;
+                    if (!$karyawanId) {
+                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Tipe Karyawan '{$data['tipe_karyawan']}' tidak dikenal.";
+                        continue;
+                    }
+                }
+
+                $vendorId = null;
+                if (!empty($data['nama_vendor'])) {
+                    $lower = mb_strtolower($data['nama_vendor'], 'UTF-8');
+                    $vendorId = $lowerVendorMap[$lower] ?? null;
+                    if (!$vendorId) {
+                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Vendor '{$data['nama_vendor']}' tidak dikenal.";
+                        continue;
+                    }
+                }
+
+                $pekerjaanId = null;
+                if (!empty($data['jenis_pekerjaan'])) {
+                    $lower = mb_strtolower($data['jenis_pekerjaan'], 'UTF-8');
+                    $pekerjaanId = $lowerPekerjaanMap[$lower] ?? null;
+                    if (!$pekerjaanId) {
+                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Jenis Pekerjaan '{$data['jenis_pekerjaan']}' tidak dikenal.";
+                        continue;
+                    }
+                }
+
+                try {
+                    $insertStmt->execute([
+                        $nama,
+                        $data['umur'] !== '' ? (int)$data['umur'] : null,
+                        $asalId,
+                        $karyawanId,
+                        $vendorId,
+                        $data['nama_pekerjaan'] ?: null,
+                        $pekerjaanId,
+                        $data['deskripsi_pekerjaan'] ?: null,
+                        $data['area_kerja'] ?: null,
+                        $data['nama_safety'] ?: null,
+                        'pending',
+                    ]);
+                    $imported++;
+                } catch (\Throwable $e) {
+                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Gagal simpan - " . $e->getMessage();
                 }
             }
 
-            $karyawanId = null;
-            if (!empty($data['tipe_karyawan'])) {
-                $lower = mb_strtolower($data['tipe_karyawan'], 'UTF-8');
-                $karyawanId = $lowerKaryawanMap[$lower] ?? null;
-                if (!$karyawanId) {
-                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Tipe Karyawan '{$data['tipe_karyawan']}' tidak dikenal.";
-                    continue;
-                }
+            if ($imported > 0) {
+                $pdo->commit();
+            } else {
+                $pdo->rollBack();
             }
-
-            $vendorId = null;
-            if (!empty($data['nama_vendor'])) {
-                $lower = mb_strtolower($data['nama_vendor'], 'UTF-8');
-                $vendorId = $lowerVendorMap[$lower] ?? null;
-                if (!$vendorId) {
-                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Vendor '{$data['nama_vendor']}' tidak dikenal.";
-                    continue;
-                }
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
             }
-
-            $pekerjaanId = null;
-            if (!empty($data['jenis_pekerjaan'])) {
-                $lower = mb_strtolower($data['jenis_pekerjaan'], 'UTF-8');
-                $pekerjaanId = $lowerPekerjaanMap[$lower] ?? null;
-                if (!$pekerjaanId) {
-                    $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Jenis Pekerjaan '{$data['jenis_pekerjaan']}' tidak dikenal.";
-                    continue;
-                }
-            }
-
-            try {
-                $insertStmt->execute([
-                    $nama,
-                    $data['umur'] !== '' ? (int)$data['umur'] : null,
-                    $asalId,
-                    $karyawanId,
-                    $vendorId,
-                    $data['nama_pekerjaan'] ?: null,
-                    $pekerjaanId,
-                    $data['deskripsi_pekerjaan'] ?: null,
-                    $data['area_kerja'] ?: null,
-                    $data['nama_safety'] ?: null,
-                    'pending',
-                ]);
-                $imported++;
-            } catch (\Throwable $e) {
-                $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Gagal simpan - " . $e->getMessage();
-            }
+            Response::error("Terjadi kegagalan saat import data: " . $e->getMessage(), 500);
         }
 
         Response::json([

@@ -7,9 +7,7 @@ import {
   updateKesehatan,
   deleteKesehatan,
   getKesehatanByPekerja,
-  getAsal,
-  getPekerjaan,
-  getPetugasMedisUsers
+  getAllLookups
 } from './api';
 import './DataKesehatanPage.css';
 
@@ -92,15 +90,15 @@ export default function DataKesehatanPage() {
   const fetchPekerja = async () => {
     try {
       setLoading(true);
-      const [data, asalData, pkjData, medisData] = await Promise.all([
+      const [data, lookups] = await Promise.all([
         listPekerja(),
-        getAsal(),
-        getPekerjaan(),
-        getPetugasMedisUsers()
+        getAllLookups()
       ]);
-      setAsalList(asalData);
-      setPekerjaanList(pkjData);
-      setPetugasMedisList(medisData || []);
+      if (lookups) {
+        setAsalList(lookups.asal || []);
+        setPekerjaanList(lookups.pekerjaan || []);
+        setPetugasMedisList(lookups.medis || []);
+      }
       setPekerjaList(data);
     } catch (err) {
       showToast(err.message, 'error');

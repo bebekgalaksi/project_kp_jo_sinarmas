@@ -72,7 +72,13 @@ class AuthController {
         $user['roles'] = $roles;
         $user['modules'] = $modules;
 
-        $token = Auth::createAccessToken($user['user_id']);
+        $claims = [
+            'nama_lengkap' => $user['nama_lengkap'],
+            'email' => $user['email'] ?? null,
+            'roles' => $roles,
+            'modules' => $modules,
+        ];
+        $token = Auth::createAccessToken($user['user_id'], null, $claims);
         Response::json([
             'access_token' => $token,
             'token_type' => 'bearer',

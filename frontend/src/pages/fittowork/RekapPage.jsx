@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { listRekap, getAsal, listMasterVendors, listMasterKaryawan, exportRekap } from './api';
+import { listRekap, getAllLookups, exportRekap } from './api';
 import './RekapPage.css';
 
 export default function RekapPage() {
@@ -86,11 +86,13 @@ export default function RekapPage() {
 
   // Load lookup data untuk pilihan filter Asal / Vendor / Tipe Karyawan
   useEffect(() => {
-    Promise.all([getAsal(), listMasterVendors(), listMasterKaryawan()])
-      .then(([a, v, k]) => {
-        setAsalList(a);
-        setVendorList(v);
-        setKaryawanList(k);
+    getAllLookups()
+      .then((lookups) => {
+        if (lookups) {
+          setAsalList(lookups.asal || []);
+          setVendorList(lookups.vendor || []);
+          setKaryawanList(lookups.karyawan || []);
+        }
       })
       .catch(() => { }); // lookup gagal tidak fatal
   }, []);

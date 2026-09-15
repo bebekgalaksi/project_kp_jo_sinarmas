@@ -16,6 +16,9 @@ class Database {
         }
 
         $host = Env::get('DB_HOST', 'localhost');
+        if (($host === '127.0.0.1' || $host === 'localhost') && file_exists('/.dockerenv') && gethostbyname('db') !== 'db') {
+            $host = 'db';
+        }
         $port = Env::get('DB_PORT', '1433');
         $dbname = Env::get('DB_NAME', 'sinarmas_integrated');
         $user = Env::get('DB_USER', 'sqladmin');

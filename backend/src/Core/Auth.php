@@ -16,16 +16,16 @@ class Auth {
         return 'HS256';
     }
 
-    public static function createAccessToken($subject, ?int $expiresMinutes = null): string {
+    public static function createAccessToken($subject, ?int $expiresMinutes = null, array $customClaims = []): string {
         $expiresMinutes = $expiresMinutes ?? (int)Env::get('JWT_ACCESS_EXPIRE_MINUTES', 480);
         $issuedAt = time();
         $expire = $issuedAt + ($expiresMinutes * 60);
 
-        $payload = [
+        $payload = array_merge([
             'iat' => $issuedAt,
             'exp' => $expire,
             'sub' => (string)$subject
-        ];
+        ], $customClaims);
 
         return JWT::encode($payload, self::getSecretKey(), self::getAlgorithm());
     }
@@ -43,6 +43,6 @@ class Auth {
     }
 
     public static function verifyPassword(string $plain, string $stored): bool {
-        return $plain === $stored;
+        return password_verify($plain, $stored) || $plain === $stored;
     }
 }

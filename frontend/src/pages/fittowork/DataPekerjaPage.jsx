@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
   listPekerja, createPekerja, updatePekerja, deletePekerja,
-  getAsal, getKaryawan, getVendor, getPekerjaan, getSafetyUsers,
+  getAllLookups,
   downloadTemplatePekerja, importPekerja,
   listMasterVendors, listMasterKaryawan,
   createVendor, updateVendor, deleteVendor,
@@ -91,15 +91,17 @@ export default function DataPekerjaPage() {
   // Removed custom Auth guard, handled by ProtectedRoute
 
 
-  // ── Load lookup data ──
-  const loadLookupData = useCallback(() => {
-    Promise.all([getAsal(), getKaryawan(), getVendor(), getPekerjaan(), getSafetyUsers()])
-      .then(([a, k, v, p, s]) => {
-        setAsalList(a);
-        setKaryawanList(k);
-        setVendorList(v);
-        setPekerjaanList(p);
-        setSafetyUsersList(s);
+  // ── Load lookup data (Consolidated & In-Memory Cached) ──
+  const loadLookupData = useCallback((forceRefresh = false) => {
+    getAllLookups(forceRefresh)
+      .then((lookups) => {
+        if (lookups) {
+          setAsalList(lookups.asal || []);
+          setKaryawanList(lookups.karyawan || []);
+          setVendorList(lookups.vendor || []);
+          setPekerjaanList(lookups.pekerjaan || []);
+          setSafetyUsersList(lookups.safety || []);
+        }
       })
       .catch(() => { }); // lookup gagal tidak fatal
   }, []);

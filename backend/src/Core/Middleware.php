@@ -20,30 +20,56 @@ class Middleware {
             Response::unauthorized("Token tidak memiliki identitas pengguna yang valid.");
         }
 
-        $pdo = Database::getConnection();
-        $stmt = $pdo->prepare("SELECT user_id, nama_lengkap, email, is_active, password FROM users WHERE user_id = ?");
-        $stmt->execute([(int)$userId]);
-        $user = $stmt->fetch();
+        // 1. Fast Path: Stateless authentication langsung dari payload JWT terverifikasi (0 DB queries)
+        if (isset($payload['roles']) && isset($payload['nama_lengkap'])) {
+            return [
+                'user_id' => (int)$userId,
+                'nama_lengkap' => $payload['nama_lengkap'],
+                'email' => $payload['email'] ?? null,
+                'is_active' => true,
+                'roles' => (array)$payload['roles'],
+                'modules' => isset($payload['modules']) ? (array)$payload['modules'] : []
+            ];
+        }
 
-        if (!$user || !$user['is_active']) {
+        // 2. Fallback Path: Query database dalam 1 query tunggal (Single JOIN)
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare("
+            SELECT u.user_id, u.nama_lengkap, u.email, u.is_active, u.password, r.role_name
+            FROM users u
+            LEFT JOIN user_roles ur ON ur.user_id = u.user_id
+            LEFT JOIN roles r ON ur.role_id = r.role_id
+            WHERE u.user_id = ?
+        ");
+        $stmt->execute([(int)$userId]);
+        $rows = $stmt->fetchAll();
+
+        if (empty($rows) || !$rows[0]['is_active']) {
             Response::unauthorized("Pengguna tidak ditemukan atau tidak aktif.");
         }
 
-        // Fetch user roles
-        $stmtRoles = $pdo->prepare("
-            SELECT r.role_name, r.module 
-            FROM user_roles ur
-            JOIN roles r ON ur.role_id = r.role_id
-            WHERE ur.user_id = ?
-        ");
-        $stmtRoles->execute([(int)$userId]);
-        $rolesData = $stmtRoles->fetchAll();
+        $user = [
+            'user_id' => (int)$rows[0]['user_id'],
+            'nama_lengkap' => $rows[0]['nama_lengkap'],
+            'email' => $rows[0]['email'] ?? null,
+            'is_active' => (bool)$rows[0]['is_active'],
+            'password' => $rows[0]['password']
+        ];
 
-        $roles = array_column($rolesData, 'role_name');
+        $roles = [];
+        foreach ($rows as $r) {
+            if (!empty($r['role_name'])) {
+                $roles[] = $r['role_name'];
+            }
+        }
+        $roles = array_values(array_unique($roles));
+
         $modules = [];
         foreach ($roles as $r) {
             if ($r === 'superadmin' || str_starts_with($r, 'ftw_')) {
                 $modules[] = 'fittowork';
+            } elseif (str_starts_with($r, 'ins_')) {
+                $modules[] = 'inspeksi';
             }
         }
         $modules = array_values(array_unique($modules));

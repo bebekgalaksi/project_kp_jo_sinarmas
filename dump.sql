@@ -177,6 +177,23 @@ IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_ftw_pekerja_peker
 GO
 IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_ftw_kesehatan_pekerja_id')
     ALTER TABLE [dbo].[ftw_kesehatan] ADD CONSTRAINT [FK_ftw_kesehatan_pekerja_id] FOREIGN KEY ([pekerja_id]) REFERENCES [dbo].[ftw_pekerja] ([pekerja_id]);
+-- ---------------------------------------------------------------------------
+-- Non-Clustered Performance Indexes
+-- ---------------------------------------------------------------------------
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_kesehatan_pekerja_id' AND object_id = OBJECT_ID('dbo.ftw_kesehatan'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_kesehatan_pekerja_id] ON [dbo].[ftw_kesehatan] ([pekerja_id]) INCLUDE ([status_kondisi], [submitted_at]);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_kesehatan_status_kondisi' AND object_id = OBJECT_ID('dbo.ftw_kesehatan'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_kesehatan_status_kondisi] ON [dbo].[ftw_kesehatan] ([status_kondisi]);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_pekerja_submitted_at' AND object_id = OBJECT_ID('dbo.ftw_pekerja'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_pekerja_submitted_at] ON [dbo].[ftw_pekerja] ([submitted_at] DESC);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_pekerja_status_upload' AND object_id = OBJECT_ID('dbo.ftw_pekerja'))
+    CREATE NONCLUSTERED INDEX [IX_ftw_pekerja_status_upload] ON [dbo].[ftw_pekerja] ([status_upload]);
+GO
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_user_roles_user_id' AND object_id = OBJECT_ID('dbo.user_roles'))
+    CREATE NONCLUSTERED INDEX [IX_user_roles_user_id] ON [dbo].[user_roles] ([user_id]) INCLUDE ([role_id]);
 GO
 
 -- ---------------------------------------------------------------------------

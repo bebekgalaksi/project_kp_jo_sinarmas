@@ -81,6 +81,9 @@ try {
     }
 
     // 4. Fit to Work - Lookups
+    if ($method === 'GET' && $uri === '/api/fittowork/lookup/all') {
+        LookupController::getAllLookups($request);
+    }
     if ($method === 'GET' && $uri === '/api/fittowork/lookup/asal') {
         LookupController::getAsal($request);
     }

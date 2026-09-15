@@ -1,6 +1,6 @@
 <?php
 
-$baseUrl = 'http://localhost';
+$baseUrl = getenv('BASE_URL') ?: 'http://localhost:8000';
 
 function request($method, $path, $headers = [], $body = null) {
     global $baseUrl;

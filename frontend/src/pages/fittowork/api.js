@@ -61,6 +61,28 @@ export async function getMe() {
 }
 
 // --- LOOKUP / DATA MASTER ------------------------------------
+let _lookupCache = null;
+let _lookupCacheTime = 0;
+const LOOKUP_CACHE_TTL = 60 * 1000; // 60 seconds cache
+
+export function clearLookupCache() {
+  _lookupCache = null;
+  _lookupCacheTime = 0;
+}
+
+export async function getAllLookups(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && _lookupCache && (now - _lookupCacheTime < LOOKUP_CACHE_TTL)) {
+    return _lookupCache;
+  }
+  const res = await apiFetch('/api/fittowork/lookup/all');
+  if (!res.ok) throw new Error('Gagal mengambil data lookup master.');
+  const data = await res.json();
+  _lookupCache = data;
+  _lookupCacheTime = now;
+  return data;
+}
+
 export async function getAsal()      { return (await apiFetch('/api/fittowork/lookup/asal')).json(); }
 export async function getKaryawan()  { return (await apiFetch('/api/fittowork/lookup/karyawan')).json(); }
 export async function getVendor()    { return (await apiFetch('/api/fittowork/lookup/vendor')).json(); }
@@ -162,6 +184,7 @@ export async function createVendor(nama_vendor) {
     body: JSON.stringify({ nama_vendor }),
   });
   if (!res.ok) throw new Error(await parseError(res, 'Gagal menambah vendor.'));
+  clearLookupCache();
   return res.json();
 }
 
@@ -171,12 +194,14 @@ export async function updateVendor(id, nama_vendor) {
     body: JSON.stringify({ nama_vendor }),
   });
   if (!res.ok) throw new Error(await parseError(res, 'Gagal mengupdate vendor.'));
+  clearLookupCache();
   return res.json();
 }
 
 export async function deleteVendor(id) {
   const res = await apiFetch(`/api/fittowork/master/vendor/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(await parseError(res, 'Gagal menghapus vendor.'));
+  clearLookupCache();
   return res.json();
 }
 
@@ -192,6 +217,7 @@ export async function createKaryawan(tipe_karyawan) {
     body: JSON.stringify({ tipe_karyawan }),
   });
   if (!res.ok) throw new Error(await parseError(res, 'Gagal menambah tipe karyawan.'));
+  clearLookupCache();
   return res.json();
 }
 
@@ -201,12 +227,14 @@ export async function updateKaryawan(id, tipe_karyawan) {
     body: JSON.stringify({ tipe_karyawan }),
   });
   if (!res.ok) throw new Error(await parseError(res, 'Gagal mengupdate tipe karyawan.'));
+  clearLookupCache();
   return res.json();
 }
 
 export async function deleteKaryawan(id) {
   const res = await apiFetch(`/api/fittowork/master/karyawan/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(await parseError(res, 'Gagal menghapus tipe karyawan.'));
+  clearLookupCache();
   return res.json();
 }
 

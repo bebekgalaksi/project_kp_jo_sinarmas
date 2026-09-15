@@ -98,49 +98,43 @@ class RekapController {
         $tanggalDari = $request->getQuery('tanggal_dari');
         $tanggalSampai = $request->getQuery('tanggal_sampai');
 
-        $whereDateP = "1=1";
-        $paramsDateP = [];
+        $where = "1=1";
+        $params = [];
         if ($tanggalDari) {
-            $whereDateP .= " AND CAST(submitted_at AS DATE) >= ?";
-            $paramsDateP[] = $tanggalDari;
+            $where .= " AND CAST(p.submitted_at AS DATE) >= ?";
+            $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $whereDateP .= " AND CAST(submitted_at AS DATE) <= ?";
-            $paramsDateP[] = $tanggalSampai;
+            $where .= " AND CAST(p.submitted_at AS DATE) <= ?";
+            $params[] = $tanggalSampai;
         }
 
         $pdo = Database::getConnection();
 
-        // Total pekerja
-        $stmtTotal = $pdo->prepare("SELECT COUNT(pekerja_id) FROM ftw_pekerja WHERE {$whereDateP}");
-        $stmtTotal->execute($paramsDateP);
-        $totalPekerja = (int)$stmtTotal->fetchColumn();
+        $sql = "
+            SELECT 
+                COUNT(p.pekerja_id) AS total_pekerja,
+                COUNT(CASE WHEN latest.status_kondisi = 'Fit' THEN 1 END) AS fit,
+                COUNT(CASE WHEN latest.status_kondisi = 'Unfit' THEN 1 END) AS unfit,
+                COUNT(CASE WHEN latest.status_kondisi = 'Monitor' THEN 1 END) AS monitor
+            FROM ftw_pekerja p
+            OUTER APPLY (
+                SELECT TOP 1 h.status_kondisi
+                FROM ftw_kesehatan h
+                WHERE h.pekerja_id = p.pekerja_id
+                ORDER BY h.submitted_at DESC, h.kesehatan_id DESC
+            ) latest
+            WHERE {$where}
+        ";
 
-        // Fit, Unfit, Monitor
-        $getStatusCount = function(string $statusVal) use ($pdo, $tanggalDari, $tanggalSampai): int {
-            $sql = "
-                SELECT COUNT(p.pekerja_id) 
-                FROM ftw_pekerja p
-                JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
-                WHERE h.status_kondisi = ?
-            ";
-            $params = [$statusVal];
-            if ($tanggalDari) {
-                $sql .= " AND CAST(p.submitted_at AS DATE) >= ?";
-                $params[] = $tanggalDari;
-            }
-            if ($tanggalSampai) {
-                $sql .= " AND CAST(p.submitted_at AS DATE) <= ?";
-                $params[] = $tanggalSampai;
-            }
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute($params);
-            return (int)$stmt->fetchColumn();
-        };
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch();
 
-        $fit = $getStatusCount('Fit');
-        $unfit = $getStatusCount('Unfit');
-        $monitor = $getStatusCount('Monitor');
+        $totalPekerja = (int)($row['total_pekerja'] ?? 0);
+        $fit = (int)($row['fit'] ?? 0);
+        $unfit = (int)($row['unfit'] ?? 0);
+        $monitor = (int)($row['monitor'] ?? 0);
         $belumDiperiksa = max(0, $totalPekerja - ($fit + $unfit + $monitor));
 
         Response::json([
