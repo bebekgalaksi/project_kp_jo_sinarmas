@@ -20,14 +20,14 @@ class Database {
             $host = 'db';
         }
         $port = Env::get('DB_PORT', '1433');
-        $dbname = Env::get('DB_NAME', 'sinarmas_integrated');
-        $user = Env::get('DB_USER', 'sqladmin');
+        $dbname = Env::get('DB_NAME', 'fittowork_db');
+        $user = Env::get('DB_USER', 'fittowork_user');
         $pass = Env::get('DB_PASSWORD', '');
 
         // Check if DATABASE_URL or SYNC_DATABASE_URL is provided
         $dbUrl = Env::get('SYNC_DATABASE_URL') ?: Env::get('DATABASE_URL');
         if ($dbUrl) {
-            // e.g. mssql+pyodbc://sa:password@db:1433/sinarmas_integrated?...
+            // e.g. mssql+pyodbc://fittowork_user:password@db:1433/fittowork_db?...
             if (preg_match('/:\/\/([^:]+):([^@]+)@([^:\/]+)(?::(\d+))?\/([^?]+)/', $dbUrl, $matches)) {
                 $user = urldecode($matches[1]);
                 $pass = urldecode($matches[2]);

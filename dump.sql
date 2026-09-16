@@ -1,7 +1,8 @@
 -- =============================================================================
--- DUMP DATABASE: sinarmas_integrated
+-- DUMP DATABASE: fittowork_db
 -- Updated: 2026-09-01
--- Complete Schema & Data (Compatible with MSSQL 2019, 2022, 2025 & Azure SQL)
+-- Complete Schema + Master Data Seed (Compatible with MSSQL 2019, 2022, 2025 & Azure SQL)
+-- Data transaksional (ftw_pekerja, ftw_kesehatan) sengaja dikosongkan.
 -- Dedicated Module: Fit to Work (FTW)
 -- =============================================================================
 
@@ -10,13 +11,13 @@ GO
 SET QUOTED_IDENTIFIER ON;
 GO
 
-IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'sinarmas_integrated')
+IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'fittowork_db')
 BEGIN
-    CREATE DATABASE [sinarmas_integrated];
+    CREATE DATABASE [fittowork_db];
 END
 GO
 
-USE [sinarmas_integrated];
+USE [fittowork_db];
 GO
 
 SET ANSI_NULLS ON;
@@ -321,35 +322,7 @@ SET IDENTITY_INSERT [dbo].[ftw_vendor] OFF;
 GO
 
 -- Data for: ftw_pekerja
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-SET IDENTITY_INSERT [dbo].[ftw_pekerja] ON;
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_pekerja] WHERE [pekerja_id] = 1)
-    INSERT INTO [dbo].[ftw_pekerja] ([pekerja_id], [nama_pekerja], [umur], [asal_id], [karyawan_id], [vendor_id], [nama_pekerjaan], [pekerjaan_id], [deskripsi_pekerjaan], [area_kerja], [nama_safety], [submitted_at], [status_upload]) VALUES (1, N'Jogi', 24, 1, 10, NULL, N'Code', 3, N'Koding ', N'Kantor', NULL, '2026-08-10', N'uploaded');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_pekerja] WHERE [pekerja_id] = 3)
-    INSERT INTO [dbo].[ftw_pekerja] ([pekerja_id], [nama_pekerja], [umur], [asal_id], [karyawan_id], [vendor_id], [nama_pekerjaan], [pekerjaan_id], [deskripsi_pekerjaan], [area_kerja], [nama_safety], [submitted_at], [status_upload]) VALUES (3, N'Henry', 24, 1, 9, NULL, N'Limbah B3', 3, NULL, N'Kantor', NULL, '2026-08-10', N'pending');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_pekerja] WHERE [pekerja_id] = 4)
-    INSERT INTO [dbo].[ftw_pekerja] ([pekerja_id], [nama_pekerja], [umur], [asal_id], [karyawan_id], [vendor_id], [nama_pekerjaan], [pekerjaan_id], [deskripsi_pekerjaan], [area_kerja], [nama_safety], [submitted_at], [status_upload]) VALUES (4, N'Randy', 22, 1, 1, NULL, N'K3', 3, NULL, N'Production', NULL, '2026-08-10', N'uploaded');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_pekerja] WHERE [pekerja_id] = 5)
-    INSERT INTO [dbo].[ftw_pekerja] ([pekerja_id], [nama_pekerja], [umur], [asal_id], [karyawan_id], [vendor_id], [nama_pekerjaan], [pekerjaan_id], [deskripsi_pekerjaan], [area_kerja], [nama_safety], [submitted_at], [status_upload]) VALUES (5, N'Rifki', 24, 2, NULL, 8, N'Kuras tangki minyak', 2, N'Pengurasan tangki no 3', N'Fractionation 1', N'Rizal', '2026-08-20', N'uploaded');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_pekerja] WHERE [pekerja_id] = 6)
-    INSERT INTO [dbo].[ftw_pekerja] ([pekerja_id], [nama_pekerja], [umur], [asal_id], [karyawan_id], [vendor_id], [nama_pekerjaan], [pekerjaan_id], [deskripsi_pekerjaan], [area_kerja], [nama_safety], [submitted_at], [status_upload]) VALUES (6, N'randoy', 21, 1, 10, NULL, N'pemeliharaan', 1, N'perbaikan inlet', N'Rev 1', N'Randy', '2026-08-20', N'uploaded');
-SET IDENTITY_INSERT [dbo].[ftw_pekerja] OFF;
-GO
+-- (kosong) Tidak ada data dump untuk tabel transaksional ini.
 
 -- Data for: ftw_kesehatan
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-SET IDENTITY_INSERT [dbo].[ftw_kesehatan] ON;
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 2)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (2, 1, N'110/70', N'Negatif', 38.0, 60, 98, N'Demam', N'Autoimun', N'UNFIT', N'Pendik', 1, '2026-08-10 08:30:00.0000000 +07:00');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 3)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (3, 4, N'120/80', N'Negatif', 37.0, 90, 99, N'-', N'-', N'FIT', N'PPKK', 1, '2026-08-11 09:15:00.0000000 +07:00');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 4)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (4, 5, N'120/80', N'Negatif', 37.0, 78, 99, N'-', N'-', N'FIT', N'Bayu', 1, '2026-08-20 08:00:00.0000000 +07:00');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 5)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (5, 6, N'120/80', N'Negatif', 36.0, 90, 97, N'-', N'-', N'FIT', N'PPKK', 1, '2026-08-20 10:20:00.0000000 +07:00');
-IF NOT EXISTS (SELECT 1 FROM [dbo].[ftw_kesehatan] WHERE [kesehatan_id] = 6)
-    INSERT INTO [dbo].[ftw_kesehatan] ([kesehatan_id], [pekerja_id], [tekanan_darah], [romberg_test], [suhu], [nadi], [spo2], [penyakit_sekarang], [riwayat_penyakit], [status_kondisi], [petugas_medis], [status_dilengkapi], [submitted_at]) VALUES (6, 1, N'120/80', N'Negatif', 36.6, 76, 99, N'-', N'Autoimun', N'FIT', N'Pendik', 1, '2026-08-10 14:45:00.0000000 +07:00');
-SET IDENTITY_INSERT [dbo].[ftw_kesehatan] OFF;
-GO
+-- (kosong) Tidak ada data dump untuk tabel transaksional ini.
