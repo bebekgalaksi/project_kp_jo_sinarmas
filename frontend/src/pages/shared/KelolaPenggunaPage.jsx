@@ -366,7 +366,7 @@ export default function KelolaPenggunaPage() {
         </button>
 
         <div className="kp-header-center">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="kp-header-logo" />
+          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="kp-header-logo" />
           <h1 className="kp-header-title">Kelola Pengguna</h1>
         </div>
 

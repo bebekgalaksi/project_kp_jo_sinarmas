@@ -25,7 +25,9 @@ const RootRedirect = () => {
 const App = () => {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      {/* Deployed under /fittowork/ on Apache; basename keeps client-side
+          routing + <Navigate>/navigate() paths inside that subpath. */}
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           {/* Public Route */}
           <Route path="/login" element={<LoginPage />} />

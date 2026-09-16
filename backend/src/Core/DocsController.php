@@ -3,10 +3,26 @@
 namespace App\Core;
 
 class DocsController {
+    /**
+     * Base path the app is deployed under (e.g. "/fittowork", or "" at root).
+     * Backend route prefix is always "/api" inside the app, so the public URL
+     * of the OpenAPI spec is <base>/api/docs/openapi.json.
+     */
+    private static function basePath(): string {
+        $base = (string) Env::get('APP_BASE_PATH', '');
+        return rtrim($base, '/');
+    }
+
     public static function renderSwaggerUI(): void {
         http_response_code(200);
         header('Content-Type: text/html; charset=utf-8');
-        echo <<<'HTML'
+
+        $apiBase = self::basePath() . '/api';        // e.g. /fittowork/api
+        $docsUrl = $apiBase . '/docs/openapi.json';  // spec location
+        $healthUrl = $apiBase . '/health';
+        $appUrl = self::basePath() . '/';            // frontend root
+
+        echo <<<HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -74,9 +90,9 @@ class DocsController {
             <span class="badge">PHP 8.3 & MSSQL</span>
         </h1>
         <div class="nav-links">
-            <a href="http://localhost:8080" target="_blank">Open Web App (Port 8080)</a>
-            <a href="/health" target="_blank">Health Check</a>
-            <a href="/docs/openapi.json" target="_blank">OpenAPI JSON</a>
+            <a href="{$appUrl}" target="_blank">Open Web App</a>
+            <a href="{$healthUrl}" target="_blank">Health Check</a>
+            <a href="{$docsUrl}" target="_blank">OpenAPI JSON</a>
         </div>
     </header>
 
@@ -87,7 +103,7 @@ class DocsController {
     <script>
         window.onload = () => {
             window.ui = SwaggerUIBundle({
-                url: '/docs/openapi.json',
+                url: '{$docsUrl}',
                 dom_id: '#swagger-ui',
                 deepLinking: true,
                 presets: [
@@ -111,6 +127,11 @@ HTML;
     }
 
     public static function renderOpenApiJson(): void {
+        // Public prefix under which the API is reachable (e.g. "/fittowork").
+        // Spec paths are absolute within the app ("/api/..."), so the server
+        // URL must be that deployment prefix (not a hard-coded host/port).
+        $serverBase = self::basePath();
+
         $spec = [
             'openapi' => '3.0.3',
             'info' => [
@@ -120,16 +141,8 @@ HTML;
             ],
             'servers' => [
                 [
-                    'url' => '/',
-                    'description' => 'Current Server (Relative Path)'
-                ],
-                [
-                    'url' => 'http://localhost:8000',
-                    'description' => 'Backend Direct (Port 8000)'
-                ],
-                [
-                    'url' => 'http://localhost:8080',
-                    'description' => 'Frontend Nginx Proxy (Port 8080)'
+                    'url' => $serverBase,
+                    'description' => 'Current Server'
                 ]
             ],
             'components' => [

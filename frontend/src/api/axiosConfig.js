@@ -1,7 +1,12 @@
-﻿import axios from 'axios';
+import axios from 'axios';
+
+// Resolve the API base from Vite's BASE_URL so the app works both at the
+// domain root and under a subpath such as /fittowork/.
+// BASE_URL is '/fittowork/' -> baseURL becomes '/fittowork/api'.
+const API_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`;
 
 const api = axios.create({
-    baseURL: '/api',
+    baseURL: API_BASE,
 });
 
 api.interceptors.request.use((config) => {
@@ -15,4 +20,3 @@ api.interceptors.request.use((config) => {
 });
 
 export default api;
-

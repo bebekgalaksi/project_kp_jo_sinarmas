@@ -7,14 +7,14 @@ const ALL_MODULES = [
   {
     id: 'fittowork',
     title: 'FIT TO WORK',
-    image: '/ftw_ppkklogo.png',
+    image: `${import.meta.env.BASE_URL}ftw_ppkklogo.png`,
     path: '/fittowork',
     modules: ['fittowork'],
   },
   {
     id: 'akun',
     title: 'PROFIL AKUN',
-    image: '/account.png',
+    image: `${import.meta.env.BASE_URL}account.png`,
     path: '/akun',
     modules: ['fittowork'],
   },
@@ -42,7 +42,7 @@ const SelectModulePage = () => {
     <div className="select-module-root">
       {/* ── Header ── */}
       <header className="select-module-header">
-        <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+        <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
         <div className="select-module-header-right">
           <span className="select-module-user">{userName}</span>
           <button id="sign-out-btn" className="select-module-signout-btn" onClick={handleLogout}>

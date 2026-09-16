@@ -32,23 +32,32 @@ if ($method === 'OPTIONS') {
 
 $request = new Request();
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+
+// The app can be deployed under a subpath (e.g. /fittowork). Strip that
+// base path so route matching always sees the canonical '/api/...' paths.
+// Configure via APP_BASE_PATH in .env (empty = served from domain root).
+$basePath = rtrim((string) Env::get('APP_BASE_PATH', ''), '/');
+if ($basePath !== '' && str_starts_with($uri, $basePath)) {
+    $uri = substr($uri, strlen($basePath));
+}
+
 $uri = rtrim($uri, '/');
 if ($uri === '') {
     $uri = '/';
 }
 
 try {
-    // 1. Health check & Docs
-    if (($method === 'GET' || $method === 'HEAD') && $uri === '/health') {
+    // 1. Health check & Docs (docs_routes_patched)
+    if (($method === 'GET' || $method === 'HEAD') && ($uri === '/health' || $uri === '/api/health')) {
         Response::json([
             'status' => 'ok',
             'message' => 'Backend Fit to Work is running gracefully.'
         ]);
     }
-    if (($method === 'GET' || $method === 'HEAD') && ($uri === '/docs' || $uri === '/docs/' || $uri === '/api/docs')) {
+    if (($method === 'GET' || $method === 'HEAD') && ($uri === '/docs' || $uri === '/docs/' || $uri === '/api/docs' || $uri === '/api/docs/')) {
         DocsController::renderSwaggerUI();
     }
-    if (($method === 'GET' || $method === 'HEAD') && ($uri === '/docs/openapi.json' || $uri === '/api/openapi.json')) {
+    if (($method === 'GET' || $method === 'HEAD') && ($uri === '/docs/openapi.json' || $uri === '/api/openapi.json' || $uri === '/api/docs/openapi.json')) {
         DocsController::renderOpenApiJson();
     }
 

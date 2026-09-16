@@ -25,7 +25,7 @@ export default function Navbar({ activeModule }) {
         {/* Left Section: Brand & Module Title */}
         <div className="navbar-left">
           <Link to="/" className="navbar-brand">
-            <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="navbar-brand-logo" />
+            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="navbar-brand-logo" />
             <span className="brand-sub">EHFS</span>
           </Link>
 
@@ -66,7 +66,7 @@ export default function Navbar({ activeModule }) {
         <div className="navbar-right">
           {isSuperadmin && (
             <Link to="/admin/users" className={`admin-users-btn ${location.pathname === '/admin/users' ? 'active' : ''}`}>
-              ⚙️ Kelola Pengguna
+              Kelola Pengguna
             </Link>
           )}
 

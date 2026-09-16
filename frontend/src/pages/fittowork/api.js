@@ -3,6 +3,12 @@
  * Semua request melalui proxy Vite -> http://localhost:9210
  */
 
+// --- Base path -------------------------------------------------
+// App is deployed under /fittowork/ on Apache, so every API call must be
+// prefixed with the Vite BASE_URL. BASE_URL is '/fittowork/' -> '/fittowork/api'.
+const APP_BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const withBase = (path) => (path.startsWith('/api') ? `${APP_BASE}${path}` : path);
+
 // --- Token helpers -------------------------------------------â”€
 export const getToken = () => localStorage.getItem('token');
 export const getUser  = () => JSON.parse(localStorage.getItem('user') || 'null');
@@ -31,11 +37,11 @@ async function apiFetch(path, options = {}) {
     ...options.headers,
   };
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(withBase(path), { ...options, headers });
 
   if (res.status === 401) {
     clearSession();
-    window.location.href = '/login';
+    window.location.href = `${APP_BASE}/login`;
     throw new Error('Sesi berakhir. Silakan login ulang.');
   }
 
@@ -44,7 +50,7 @@ async function apiFetch(path, options = {}) {
 
 // --- AUTH ----------------------------------------------------
 export async function login(namaLengkap, password) {
-  const res = await fetch('/api/auth/login', {
+  const res = await fetch(withBase('/api/auth/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ nama_lengkap: namaLengkap, password }),
@@ -134,7 +140,7 @@ export async function deletePekerja(id) {
 // --- IMPORT / TEMPLATE PEKERJA -----------------------------
 export async function downloadTemplatePekerja() {
   const token = getToken();
-  const res = await fetch('/api/fittowork/pekerja/template', {
+  const res = await fetch(withBase('/api/fittowork/pekerja/template'), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
@@ -156,7 +162,7 @@ export async function importPekerja(file) {
   const token = getToken();
   const formData = new FormData();
   formData.append('file', file);
-  const res = await fetch('/api/fittowork/pekerja/import', {
+  const res = await fetch(withBase('/api/fittowork/pekerja/import'), {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
@@ -313,7 +319,7 @@ export async function exportRekap(params = {}) {
       Object.entries(params).filter(([, v]) => v != null && v !== '' && v !== 'all')
     )
   ).toString();
-  const res = await fetch(`/api/fittowork/rekap/export${qs ? `?${qs}` : ''}`, {
+  const res = await fetch(withBase(`/api/fittowork/rekap/export${qs ? `?${qs}` : ''}`), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {

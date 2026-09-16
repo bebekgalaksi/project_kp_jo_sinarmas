@@ -401,7 +401,7 @@ export default function DataKesehatanPage() {
       {/* ── Header ── */}
       <header className="dk-header">
         <div className="app-header-brand-wrap">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">

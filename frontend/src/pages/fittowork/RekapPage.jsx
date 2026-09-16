@@ -215,11 +215,25 @@ export default function RekapPage() {
     );
   };
 
+  // Asal pekerja menentukan filter mana yang relevan:
+  //   "Vendor/Kontraktor" -> pekerja terkait vendor, jadi tampilkan filter Vendor
+  //   "Karyawan SMART"    -> pekerja internal, jadi tampilkan filter Tipe Karyawan
+  //   "Semua Asal"        -> tampilkan keduanya
+  // Deteksi berbasis kata kunci "vendor" agar tidak bergantung pada ID/urutan data.
+  const asalIsVendor = pendingAsal !== 'all' && /vendor|kontraktor/i.test(pendingAsal);
+  const asalIsKaryawan = pendingAsal !== 'all' && !asalIsVendor;
+
+  // Filter Vendor hanya muncul jika Asal = Vendor/Kontraktor atau Asal belum dipilih.
+  // Filter Tipe Karyawan hanya muncul jika Asal = Karyawan atau Asal belum dipilih.
+  const showVendorFilter = pendingAsal === 'all' || asalIsVendor;
+  const showKaryawanFilter = pendingAsal === 'all' || asalIsKaryawan;
+
   const applyFilters = () => {
     setAppliedStatus(pendingStatus);
     setAppliedAsal(pendingAsal);
-    setAppliedVendor(pendingVendor);
-    setAppliedKaryawan(pendingKaryawan);
+    // Buang nilai filter yang tidak relevan dengan Asal terpilih.
+    setAppliedVendor(showVendorFilter ? pendingVendor : 'all');
+    setAppliedKaryawan(showKaryawanFilter ? pendingKaryawan : 'all');
   };
 
   const hasAppliedFilter = searchName.trim() !== ''
@@ -244,19 +258,7 @@ export default function RekapPage() {
   const [exportLoading, setExportLoading] = useState(false);
   const [exportError, setExportError] = useState(null);
 
-  const handleExportAll = async () => {
-    setExportLoading(true);
-    setExportError(null);
-    try {
-      await exportRekap({});
-    } catch (e) {
-      setExportError(e.message || 'Gagal export.');
-    } finally {
-      setExportLoading(false);
-    }
-  };
-
-  const handleExportFiltered = async () => {
+  const handleExport = async () => {
     setExportLoading(true);
     setExportError(null);
     try {
@@ -364,7 +366,7 @@ export default function RekapPage() {
       {/* Header */}
       <header className="rekap-top-header">
         <div className="app-header-brand-wrap">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">
@@ -437,7 +439,22 @@ export default function RekapPage() {
             <select
               className="rekap-filter-select"
               value={pendingAsal}
-              onChange={(e) => setPendingAsal(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                setPendingAsal(value);
+                // Saat Asal berubah, bersihkan filter yang jadi tidak relevan
+                // supaya nilai tersembunyi tidak ikut ter-apply.
+                const isVendor = value !== 'all' && /vendor|kontraktor/i.test(value);
+                const isKaryawan = value !== 'all' && !isVendor;
+                if (value === 'all') {
+                  setPendingVendor('all');
+                  setPendingKaryawan('all');
+                } else if (isVendor) {
+                  setPendingKaryawan('all');
+                } else if (isKaryawan) {
+                  setPendingVendor('all');
+                }
+              }}
               title="Filter asal pekerja"
             >
               <option value="all">Semua Asal</option>
@@ -447,33 +464,37 @@ export default function RekapPage() {
             </select>
           </div>
 
-          <div className="rekap-filter-select-wrap">
-            <select
-              className="rekap-filter-select"
-              value={pendingVendor}
-              onChange={(e) => setPendingVendor(e.target.value)}
-              title="Filter vendor"
-            >
-              <option value="all">Semua Vendor</option>
-              {vendorList.map(v => (
-                <option key={v.vendor_id} value={v.nama_vendor}>{v.nama_vendor}</option>
-              ))}
-            </select>
-          </div>
+          {showVendorFilter && (
+            <div className="rekap-filter-select-wrap">
+              <select
+                className="rekap-filter-select"
+                value={pendingVendor}
+                onChange={(e) => setPendingVendor(e.target.value)}
+                title="Filter vendor"
+              >
+                <option value="all">Semua Vendor</option>
+                {vendorList.map(v => (
+                  <option key={v.vendor_id} value={v.nama_vendor}>{v.nama_vendor}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
-          <div className="rekap-filter-select-wrap">
-            <select
-              className="rekap-filter-select"
-              value={pendingKaryawan}
-              onChange={(e) => setPendingKaryawan(e.target.value)}
-              title="Filter tipe karyawan"
-            >
-              <option value="all">Semua Tipe Karyawan</option>
-              {karyawanList.map(k => (
-                <option key={k.karyawan_id} value={k.tipe_karyawan}>{k.tipe_karyawan}</option>
-              ))}
-            </select>
-          </div>
+          {showKaryawanFilter && (
+            <div className="rekap-filter-select-wrap">
+              <select
+                className="rekap-filter-select"
+                value={pendingKaryawan}
+                onChange={(e) => setPendingKaryawan(e.target.value)}
+                title="Filter tipe karyawan"
+              >
+                <option value="all">Semua Tipe Karyawan</option>
+                {karyawanList.map(k => (
+                  <option key={k.karyawan_id} value={k.tipe_karyawan}>{k.tipe_karyawan}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <button type="button" className="rekap-apply-btn" onClick={applyFilters}>
             Terapkan Filter
@@ -489,20 +510,11 @@ export default function RekapPage() {
             <button
               type="button"
               className="rekap-export-btn"
-              onClick={handleExportAll}
-              disabled={exportLoading}
-              title="Export seluruh data"
-            >
-              Export Semua
-            </button>
-            <button
-              type="button"
-              className="rekap-export-btn"
-              onClick={handleExportFiltered}
+              onClick={handleExport}
               disabled={exportLoading}
               title="Export data sesuai filter yang diterapkan"
             >
-              Export Filter
+              Export
             </button>
           </div>
 

@@ -82,3 +82,8 @@ session*.md
 # User Uploads
 backend/inspeksi_temuan/*
 !backend/inspeksi_temuan/.gitkeep
+
+# Tooling / agent state
+.slim/
+opencode.json
+.ignore

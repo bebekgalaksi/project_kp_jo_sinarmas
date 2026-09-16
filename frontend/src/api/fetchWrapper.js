@@ -1,26 +1,34 @@
+// Resolve the API base from Vite's BASE_URL so the app works both at the
+// domain root and under a subpath such as /fittowork/.
+const APP_BASE = import.meta.env.BASE_URL.replace(/\/$/, ''); // '' or '/fittowork'
+const API_BASE = `${APP_BASE}/api`;
+
 export const customFetch = async (url, options = {}) => {
     const token = localStorage.getItem('token');
 
-    let finalUrl = url;
+    // Normalise: caller passes '/api/...'; turn it into '<APP_BASE>/api/...'
+    let finalUrl = url.startsWith('/api')
+        ? `${APP_BASE}${url}`
+        : url;
 
     // Smart route mapping for Inspeksi module legacy paths
-    if (url === '/api/lokasi' || url.startsWith('/api/lokasi/')) {
-        finalUrl = url.replace('/api/lokasi', '/api/inspeksi/lokasi');
-    } else if (url === '/api/inspeksi' || url.startsWith('/api/inspeksi/')) {
-        if (url === '/api/inspeksi') {
-            finalUrl = '/api/inspeksi/inspeksi';
+    if (finalUrl === `${API_BASE}/lokasi` || finalUrl.startsWith(`${API_BASE}/lokasi/`)) {
+        finalUrl = finalUrl.replace(`${API_BASE}/lokasi`, `${API_BASE}/inspeksi/lokasi`);
+    } else if (finalUrl === API_BASE + '/inspeksi' || finalUrl.startsWith(`${API_BASE}/inspeksi/`)) {
+        if (finalUrl === `${API_BASE}/inspeksi`) {
+            finalUrl = `${API_BASE}/inspeksi/inspeksi`;
         } else if (
-            !url.startsWith('/api/inspeksi/inspeksi') && 
-            !url.startsWith('/api/inspeksi/lokasi') && 
-            !url.startsWith('/api/inspeksi/maintenance') &&
-            !url.startsWith('/api/inspeksi/add_inspeksi_temuan')
+            !finalUrl.startsWith(`${API_BASE}/inspeksi/inspeksi`) &&
+            !finalUrl.startsWith(`${API_BASE}/inspeksi/lokasi`) &&
+            !finalUrl.startsWith(`${API_BASE}/inspeksi/maintenance`) &&
+            !finalUrl.startsWith(`${API_BASE}/inspeksi/add_inspeksi_temuan`)
         ) {
-            finalUrl = url.replace('/api/inspeksi/', '/api/inspeksi/inspeksi/');
+            finalUrl = finalUrl.replace(`${API_BASE}/inspeksi/`, `${API_BASE}/inspeksi/inspeksi/`);
         }
-    } else if (url === '/api/maintenance' || url.startsWith('/api/maintenance/')) {
-        finalUrl = url.replace('/api/maintenance', '/api/inspeksi/maintenance');
-    } else if (url === '/api/add_inspeksi_temuan' || url.startsWith('/api/add_inspeksi_temuan/')) {
-        finalUrl = url.replace('/api/add_inspeksi_temuan', '/api/inspeksi/add_inspeksi_temuan');
+    } else if (finalUrl === `${API_BASE}/maintenance` || finalUrl.startsWith(`${API_BASE}/maintenance/`)) {
+        finalUrl = finalUrl.replace(`${API_BASE}/maintenance`, `${API_BASE}/inspeksi/maintenance`);
+    } else if (finalUrl === `${API_BASE}/add_inspeksi_temuan` || finalUrl.startsWith(`${API_BASE}/add_inspeksi_temuan/`)) {
+        finalUrl = finalUrl.replace(`${API_BASE}/add_inspeksi_temuan`, `${API_BASE}/inspeksi/add_inspeksi_temuan`);
     }
 
     const headers = {
@@ -47,7 +55,7 @@ export const customFetch = async (url, options = {}) => {
         localStorage.removeItem('user');
         sessionStorage.removeItem('token');
         sessionStorage.removeItem('user');
-        window.location.href = '/login';
+        window.location.href = `${APP_BASE}/login`;
     }
 
     return response;

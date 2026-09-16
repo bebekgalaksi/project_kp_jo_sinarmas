@@ -7,21 +7,21 @@ const ALL_ITEMS = [
   {
     id: '01',
     title: 'DATA PEKERJA',
-    image: '/ftw_data_pekerja.png',
+    image: `${import.meta.env.BASE_URL}ftw_data_pekerja.png`,
     path: '/fittowork/pekerja',
     roles: ['ftw_petugas_medis', 'superadmin'],
   },
   {
     id: '02',
     title: 'DATA KESEHATAN PEKERJA',
-    image: '/ftw_data_kesehatan.png',
+    image: `${import.meta.env.BASE_URL}ftw_data_kesehatan.png`,
     path: '/fittowork/kesehatan',
     roles: ['ftw_petugas_medis', 'superadmin'],
   },
   {
     id: '03',
     title: 'REKAP KONDISI PEKERJA',
-    image: '/ftw_data_rekap.png',
+    image: `${import.meta.env.BASE_URL}ftw_data_rekap.png`,
     path: '/fittowork/rekap',
     roles: ['ftw_petugas_medis', 'ftw_ehfs', 'superadmin'],
   },
@@ -62,7 +62,7 @@ export default function HomePage() {
       {/* ── Header ── */}
       <header className="home-header">
         <div className="app-header-brand-wrap">
-          <img src="/sinarmas_logo_head.png" alt="Sinarmas" className="header-brand-logo" />
+          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
         </div>
         <div className="app-header-right">
           <div className="app-header-user">
