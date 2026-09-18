@@ -96,14 +96,31 @@ export async function getPekerjaan() { return (await apiFetch('/api/fittowork/lo
 export async function getSafetyUsers() { return (await apiFetch('/api/fittowork/lookup/safety')).json(); }
 export async function getPetugasMedisUsers() { return (await apiFetch('/api/fittowork/lookup/medis')).json(); }
 
+// --- LIST RESPONSE NORMALIZER --------------------------------
+// Backend mengembalikan { data, total, page, size } saat parameter
+// page/size dikirim, atau array biasa (legacy) bila tidak. Helper ini
+// menyeragamkan keduanya agar pemanggil selalu menerima objek yang sama.
+export function unwrapList(res) {
+  if (Array.isArray(res)) {
+    return { data: res, total: res.length, page: 1, size: res.length, paginated: false };
+  }
+  return {
+    data: res?.data || [],
+    total: res?.total ?? 0,
+    page: res?.page ?? 1,
+    size: res?.size ?? 0,
+    paginated: true,
+  };
+}
+
 // --- PEKERJA -------------------------------------------------
 export async function listPekerja(params = {}) {
   const qs = new URLSearchParams(
-    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null))
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
   ).toString();
   const res = await apiFetch(`/api/fittowork/pekerja${qs ? `?${qs}` : ''}`);
   if (!res.ok) throw new Error('Gagal mengambil data pekerja.');
-  return res.json();
+  return unwrapList(await res.json());
 }
 
 export async function getPekerja(id) {
@@ -245,10 +262,13 @@ export async function deleteKaryawan(id) {
 }
 
 // --- KESEHATAN -----------------------------------------------
-export async function listKesehatan() {
-  const res = await apiFetch('/api/fittowork/kesehatan');
+export async function listKesehatan(params = {}) {
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString();
+  const res = await apiFetch(`/api/fittowork/kesehatan${qs ? `?${qs}` : ''}`);
   if (!res.ok) throw new Error('Gagal mengambil data kesehatan.');
-  return res.json();
+  return unwrapList(await res.json());
 }
 
 export async function getKesehatan(id) {
@@ -290,11 +310,11 @@ export async function deleteKesehatan(id) {
 
 export async function listRekap(params = {}) {
   const qs = new URLSearchParams(
-    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null))
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
   ).toString();
   const res = await apiFetch(`/api/fittowork/rekap${qs ? `?${qs}` : ''}`);
   if (!res.ok) throw new Error('Gagal mengambil data rekap.');
-  return res.json();
+  return unwrapList(await res.json());
 }
 
 export async function getRekapSummary(params = {}) {
@@ -314,9 +334,13 @@ export async function getRekapByPekerja(pekerjaId) {
 
 export async function exportRekap(params = {}) {
   const token = getToken();
+  // exportRekap selalu mengambil SEMUA baris sesuai filter, jadi page/size
+  // tidak boleh ikut dikirim.
   const qs = new URLSearchParams(
     Object.fromEntries(
-      Object.entries(params).filter(([, v]) => v != null && v !== '' && v !== 'all')
+      Object.entries(params).filter(
+        ([k, v]) => k !== 'page' && k !== 'size' && v != null && v !== '' && v !== 'all'
+      )
     )
   ).toString();
   const res = await fetch(withBase(`/api/fittowork/rekap/export${qs ? `?${qs}` : ''}`), {

@@ -16,6 +16,10 @@ export default function RekapPage() {
   const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState('All');
   const [selectedPekerja, setSelectedPekerja] = useState(null);
+  const [page, setPage] = useState(1);
+  const [size] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   // Filter States
   const [searchName, setSearchName] = useState('');
@@ -72,17 +76,41 @@ export default function RekapPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedPekerja, navigate]);
 
+  // Debounce kotak pencarian sebelum dikirim ke server.
   useEffect(() => {
-    listRekap()
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchName.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [searchName]);
+
+  // Reset ke halaman 1 tiap kali filter terapan berubah.
+  useEffect(() => { setPage(1); }, [appliedStatus, appliedAsal, appliedVendor, appliedKaryawan]);
+
+  // Fetch rekap dari server sesuai halaman + filter terapan.
+  useEffect(() => {
+    setLoading(true);
+    const params = { page, size };
+    if (appliedStatus !== 'all' && appliedStatus !== 'BELUM_DIPERIKSA') {
+      params.status_kondisi = appliedStatus;
+    }
+    if (appliedAsal !== 'all') params.asal_nama = appliedAsal;
+    if (appliedVendor !== 'all') params.vendor_nama = appliedVendor;
+    if (appliedKaryawan !== 'all') params.karyawan_tipe = appliedKaryawan;
+    if (debouncedSearch) params.search = debouncedSearch;
+
+    listRekap(params)
       .then(res => {
-        setData(res);
+        setData(res.data);
+        setTotal(res.total);
         setLoading(false);
       })
       .catch(err => {
         setError(err.message || 'Gagal memuat rekap.');
         setLoading(false);
       });
-  }, []);
+  }, [page, size, debouncedSearch, appliedStatus, appliedAsal, appliedVendor, appliedKaryawan]);
 
   // Load lookup data untuk pilihan filter Asal / Vendor / Tipe Karyawan
   useEffect(() => {
@@ -114,45 +142,15 @@ export default function RekapPage() {
   };
 
   // ── Filtered Data ──
+  // Server sudah menerapkan semua filter (status/asal/vendor/karyawan/search).
+  // Satu-satunya pengecualian: "BELUM_DIPERIKSA" bersifat client-only karena
+  // berarti status_kondisi kosong, jadi difilter di sisi klien.
   const filteredData = useMemo(() => {
-    return data.filter(curr => {
-      // 1. Filter Nama Pekerja
-      if (searchName.trim()) {
-        const query = searchName.trim().toLowerCase();
-        const nama = (curr.nama_pekerja || '').toLowerCase();
-        if (!nama.includes(query)) return false;
-      }
-
-      // 2. Filter Fit / Unfit (applied)
-      if (appliedStatus !== 'all') {
-        const status = (curr.status_kondisi || '').toUpperCase();
-        if (appliedStatus === 'FIT') {
-          if (status !== 'FIT') return false;
-        } else if (appliedStatus === 'UNFIT') {
-          if (status !== 'UNFIT' && (status === 'FIT' || !status)) return false;
-        } else if (appliedStatus === 'BELUM_DIPERIKSA') {
-          if (status !== '') return false;
-        }
-      }
-
-      // 3. Filter Asal (applied)
-      if (appliedAsal !== 'all') {
-        if ((curr.asal_nama || '') !== appliedAsal) return false;
-      }
-
-      // 4. Filter Vendor (applied)
-      if (appliedVendor !== 'all') {
-        if ((curr.vendor_nama || '') !== appliedVendor) return false;
-      }
-
-      // 5. Filter Tipe Karyawan (applied)
-      if (appliedKaryawan !== 'all') {
-        if ((curr.karyawan_tipe || '') !== appliedKaryawan) return false;
-      }
-
-      return true;
-    });
-  }, [data, searchName, appliedStatus, appliedAsal, appliedVendor, appliedKaryawan]);
+    if (appliedStatus === 'BELUM_DIPERIKSA') {
+      return data.filter(curr => !(curr.status_kondisi || '').trim());
+    }
+    return data;
+  }, [data, appliedStatus]);
 
   const groupedData = useMemo(() => {
     const groups = {};
@@ -199,7 +197,7 @@ export default function RekapPage() {
           onClick={() => setSelectedDate('All')}
         >
           <span>All</span>
-          <span className="rekap-count">{filteredData.length}</span>
+          <span className="rekap-count">{total}</span>
         </button>
         {dates.map(date => (
           <button
@@ -262,6 +260,7 @@ export default function RekapPage() {
     setExportLoading(true);
     setExportError(null);
     try {
+      // Export selalu seluruh data sesuai filter; page/size tidak dikirim.
       await exportRekap({
         status_kondisi: appliedStatus,
         asal_nama: appliedAsal,
@@ -274,6 +273,11 @@ export default function RekapPage() {
       setExportLoading(false);
     }
   };
+
+  // Nilai turunan pagination.
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const rangeStart = total === 0 ? 0 : (page - 1) * size + 1;
+  const rangeEnd = Math.min(page * size, total);
 
   const renderContent = () => {
     const isFiltered = hasAppliedFilter;
@@ -357,6 +361,32 @@ export default function RekapPage() {
             </div>
           </div>
         ))}
+        {total > 0 && (
+          <div className="rekap-pagination">
+            <span className="rekap-pagination-info">
+              Menampilkan {rangeStart}–{rangeEnd} dari {total} data
+            </span>
+            <div className="rekap-pagination-controls">
+              <button
+                type="button"
+                className="rekap-page-btn"
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page <= 1}
+              >
+                Sebelumnya
+              </button>
+              <span className="rekap-page-indicator">Halaman {page} dari {totalPages}</span>
+              <button
+                type="button"
+                className="rekap-page-btn"
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   };

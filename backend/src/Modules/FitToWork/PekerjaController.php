@@ -46,6 +46,11 @@ class PekerjaController {
         $statusUpload = $request->getQuery('status_upload');
         $tanggalDari = $request->getQuery('tanggal_dari');
         $tanggalSampai = $request->getQuery('tanggal_sampai');
+        $search = $request->getQuery('search');
+        $asalId = (int)$request->getQuery('asal_id');
+        $vendorId = (int)$request->getQuery('vendor_id');
+        $karyawanId = (int)$request->getQuery('karyawan_id');
+        $pekerjaanId = (int)$request->getQuery('pekerjaan_id');
 
         $where = ["1=1"];
         $params = [];
@@ -65,6 +70,26 @@ class PekerjaController {
         if ($tanggalSampai) {
             $where[] = "CAST(p.submitted_at AS DATE) <= ?";
             $params[] = $tanggalSampai;
+        }
+        if ($search) {
+            $where[] = "p.nama_pekerja LIKE ?";
+            $params[] = "%{$search}%";
+        }
+        if ($asalId > 0) {
+            $where[] = "p.asal_id = ?";
+            $params[] = $asalId;
+        }
+        if ($vendorId > 0) {
+            $where[] = "p.vendor_id = ?";
+            $params[] = $vendorId;
+        }
+        if ($karyawanId > 0) {
+            $where[] = "p.karyawan_id = ?";
+            $params[] = $karyawanId;
+        }
+        if ($pekerjaanId > 0) {
+            $where[] = "p.pekerjaan_id = ?";
+            $params[] = $pekerjaanId;
         }
 
         $whereSql = implode(" AND ", $where);

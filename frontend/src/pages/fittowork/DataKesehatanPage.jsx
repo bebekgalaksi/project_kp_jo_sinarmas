@@ -90,8 +90,8 @@ export default function DataKesehatanPage() {
   const fetchPekerja = async () => {
     try {
       setLoading(true);
-      const [data, lookups] = await Promise.all([
-        listPekerja(),
+      const [result, lookups] = await Promise.all([
+        listPekerja({ page: 1, size: 100 }),
         getAllLookups()
       ]);
       if (lookups) {
@@ -99,7 +99,7 @@ export default function DataKesehatanPage() {
         setPekerjaanList(lookups.pekerjaan || []);
         setPetugasMedisList(lookups.medis || []);
       }
-      setPekerjaList(data);
+      setPekerjaList(result.data);
     } catch (err) {
       showToast(err.message, 'error');
     } finally {

@@ -1108,3 +1108,70 @@
     /* Ekstra space bawah agar elemen terakhir tidak tertutup */
   }
 }
+/* ── Pagination ─────────────────────────────────────────── */
+.dp-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-top: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.dp-pagination-info {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.dp-pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dp-page-btn {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.dp-page-btn:hover:not(:disabled) {
+  background: #ccfbf1;
+}
+
+.dp-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dp-page-indicator {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  min-width: 7.5rem;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .dp-pagination {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .dp-pagination-controls {
+    width: 100%;
+    justify-content: center;
+  }
+}

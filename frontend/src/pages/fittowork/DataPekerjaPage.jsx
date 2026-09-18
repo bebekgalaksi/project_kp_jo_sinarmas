@@ -62,6 +62,10 @@ export default function DataPekerjaPage() {
   // ── UI states ──
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [size] = useState(20);
+  const [total, setTotal] = useState(0);
   const [toast, setToast] = useState(null);   // { msg, type }
   const [modal, setModal] = useState(false);  // tambah/edit
   const [editId, setEditId] = useState(null);   // null = add, id = edit
@@ -108,18 +112,32 @@ export default function DataPekerjaPage() {
 
   useEffect(() => { loadLookupData(); }, [loadLookupData]);
 
+  // Debounce kotak pencarian sebelum dikirim ke server.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
   // ── Load pekerja ──
   const loadPekerja = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await listPekerja();
+      const { data, total: totalRows } = await listPekerja({
+        page,
+        size,
+        search: debouncedSearch || undefined,
+      });
       setPekerjaList(data);
+      setTotal(totalRows);
     } catch (e) {
       showToast(e.message || 'Gagal memuat data.', 'error');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page, size, debouncedSearch]);
 
   useEffect(() => { loadPekerja(); }, [loadPekerja]);
 
@@ -206,12 +224,11 @@ export default function DataPekerjaPage() {
   // ── Toast helper ──
   const showToast = (msg, type = 'success') => setToast({ msg, type });
 
-  // ── Filtered list ──
-  const filtered = pekerjaList.filter(p =>
-    p.nama_pekerja?.toLowerCase().includes(search.toLowerCase()) ||
-    p.area_kerja?.toLowerCase().includes(search.toLowerCase()) ||
-    p.nama_pekerjaan?.toLowerCase().includes(search.toLowerCase())
-  );
+  // ── Pagination derived values ──
+  // Server sudah memfilter, jadi tabel langsung memakai pekerjaList.
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const rangeStart = total === 0 ? 0 : (page - 1) * size + 1;
+  const rangeEnd = Math.min(page * size, total);
 
   // ── Open modal: add ──
   const openAdd = () => {
@@ -574,7 +591,7 @@ export default function DataPekerjaPage() {
           </div>
           <div className="dp-stat-card">
             <span className="dp-stat-label">DITAMPILKAN</span>
-            <span className="dp-stat-value">{filtered.length}</span>
+            <span className="dp-stat-value">{pekerjaList.length}</span>
           </div>
         </div>
 
@@ -600,7 +617,7 @@ export default function DataPekerjaPage() {
         <div className="dp-table-wrap">
           {loading ? (
             <div className="dp-loading">Memuat data…</div>
-          ) : filtered.length === 0 ? (
+          ) : pekerjaList.length === 0 ? (
             <div className="dp-empty">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
                 strokeLinecap="round" strokeLinejoin="round">
@@ -630,7 +647,7 @@ export default function DataPekerjaPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((p, idx) => (
+                  {pekerjaList.map((p, idx) => (
                     <tr
                       key={p.pekerja_id}
                       className="dp-clickable-row"
@@ -699,6 +716,34 @@ export default function DataPekerjaPage() {
             </div>
           )}
         </div>
+
+        {/* Pagination */}
+        {!loading && total > 0 && (
+          <div className="dp-pagination">
+            <span className="dp-pagination-info">
+              Menampilkan {rangeStart}–{rangeEnd} dari {total} data
+            </span>
+            <div className="dp-pagination-controls">
+              <button
+                type="button"
+                className="dp-page-btn"
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page <= 1}
+              >
+                Sebelumnya
+              </button>
+              <span className="dp-page-indicator">Halaman {page} dari {totalPages}</span>
+              <button
+                type="button"
+                className="dp-page-btn"
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* ══ Modal Tambah / Edit ══ */}

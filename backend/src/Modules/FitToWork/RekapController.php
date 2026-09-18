@@ -18,6 +18,10 @@ class RekapController {
         $statusKondisi = $request->getQuery('status_kondisi');
         $tanggalDari = $request->getQuery('tanggal_dari');
         $tanggalSampai = $request->getQuery('tanggal_sampai');
+        $search = $request->getQuery('search');
+        $asalNama = $request->getQuery('asal_nama');
+        $vendorNama = $request->getQuery('vendor_nama');
+        $karyawanTipe = $request->getQuery('karyawan_tipe');
 
         $sql = "
             SELECT 
@@ -52,6 +56,22 @@ class RekapController {
         if ($tanggalSampai) {
             $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS DATE) <= ?";
             $params[] = $tanggalSampai;
+        }
+        if ($search) {
+            $sql .= " AND p.nama_pekerja LIKE ?";
+            $params[] = "%{$search}%";
+        }
+        if ($asalNama) {
+            $sql .= " AND a.nama_asal = ?";
+            $params[] = $asalNama;
+        }
+        if ($vendorNama) {
+            $sql .= " AND v.nama_vendor = ?";
+            $params[] = $vendorNama;
+        }
+        if ($karyawanTipe) {
+            $sql .= " AND k.tipe_karyawan = ?";
+            $params[] = $karyawanTipe;
         }
 
         $sql .= " ORDER BY COALESCE(h.submitted_at, p.submitted_at) DESC, p.pekerja_id DESC";
