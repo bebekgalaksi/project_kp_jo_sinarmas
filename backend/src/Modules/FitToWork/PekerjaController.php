@@ -69,7 +69,12 @@ class PekerjaController {
 
         $whereSql = implode(" AND ", $where);
         $pdo = Database::getConnection();
-        $sql = "
+
+        $pageParam = $request->getQuery('page');
+        $sizeParam = $request->getQuery('size');
+        $paginationRequested = ($pageParam !== null || $sizeParam !== null);
+
+        $selectSql = "
             SELECT p.*,
                    a.nama_asal AS asal_nama,
                    k.tipe_karyawan AS karyawan_tipe,
@@ -97,7 +102,36 @@ class PekerjaController {
             WHERE {$whereSql}
             ORDER BY p.submitted_at DESC
         ";
-        $stmt = $pdo->prepare($sql);
+
+        if ($paginationRequested) {
+            $page = max(1, (int)($pageParam ?? 1));
+            $size = max(1, min(100, (int)($sizeParam ?? 20)));
+            $skip = ($page - 1) * $size;
+
+            $countStmt = $pdo->prepare("SELECT COUNT(*) FROM ftw_pekerja p WHERE {$whereSql}");
+            $countStmt->execute($params);
+            $total = (int)$countStmt->fetchColumn();
+
+            $stmt = $pdo->prepare($selectSql . " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+            $idx = 1;
+            foreach ($params as $p) {
+                $stmt->bindValue($idx++, $p);
+            }
+            $stmt->bindValue($idx++, $skip, PDO::PARAM_INT);
+            $stmt->bindValue($idx++, $size, PDO::PARAM_INT);
+            $stmt->execute();
+            $rows = $stmt->fetchAll();
+
+            Response::json([
+                'data' => array_map([self::class, 'formatPekerja'], $rows),
+                'total' => $total,
+                'page' => $page,
+                'size' => $size
+            ]);
+        }
+
+        // Legacy path: no pagination params -> plain array, capped at 50 rows.
+        $stmt = $pdo->prepare(str_replace("SELECT p.*,", "SELECT TOP 50 p.*,", $selectSql));
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
 

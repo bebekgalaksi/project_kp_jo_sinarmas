@@ -57,9 +57,44 @@ class RekapController {
         $sql .= " ORDER BY COALESCE(h.submitted_at, p.submitted_at) DESC, p.pekerja_id DESC";
 
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        $rows = $stmt->fetchAll();
+
+        $pageParam = $request->getQuery('page');
+        $sizeParam = $request->getQuery('size');
+        $paginationRequested = ($pageParam !== null || $sizeParam !== null);
+
+        if ($paginationRequested) {
+            $page = max(1, (int)($pageParam ?? 1));
+            $size = max(1, min(100, (int)($sizeParam ?? 20)));
+            $skip = ($page - 1) * $size;
+
+            // Count on the same FROM/JOINs/WHERE (filters reference h.* too).
+            $fromPos = strpos($sql, 'FROM ftw_pekerja p');
+            $orderPos = strpos($sql, ' ORDER BY ');
+            $countSql = "SELECT COUNT_BIG(*) " . substr($sql, $fromPos, $orderPos - $fromPos);
+
+            $countStmt = $pdo->prepare($countSql);
+            $countStmt->execute($params);
+            $total = (int)$countStmt->fetchColumn();
+
+            $listStmt = $pdo->prepare($sql . " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+            $idx = 1;
+            foreach ($params as $p) {
+                $listStmt->bindValue($idx++, $p);
+            }
+            $listStmt->bindValue($idx++, $skip, PDO::PARAM_INT);
+            $listStmt->bindValue($idx++, $size, PDO::PARAM_INT);
+            $listStmt->execute();
+            $rows = $listStmt->fetchAll();
+        } else {
+            // Legacy path: no pagination params -> plain array, capped at 50 rows.
+            $legacySql = str_replace("SELECT \n", "SELECT TOP 50 \n", $sql);
+            $stmt = $pdo->prepare($legacySql);
+            $stmt->execute($params);
+            $rows = $stmt->fetchAll();
+            $total = null;
+            $page = null;
+            $size = null;
+        }
 
         $data = [];
         foreach ($rows as $r) {
@@ -86,6 +121,15 @@ class RekapController {
                 'petugas_medis' => $r['petugas_medis'] ?? null,
                 'status_dilengkapi' => $r['status_dilengkapi'] ?? null
             ];
+        }
+
+        if ($total !== null) {
+            Response::json([
+                'data' => $data,
+                'total' => $total,
+                'page' => $page,
+                'size' => $size
+            ]);
         }
 
         Response::json($data);
@@ -196,6 +240,10 @@ class RekapController {
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
+
+        if (count($rows) > 20000) {
+            Response::error('Data terlalu besar untuk diekspor sekaligus. Gunakan filter (status/asal/vendor/tipe karyawan) untuk mempersempit.', 413, 'ERR_EXPORT_TOO_LARGE');
+        }
 
         $headers = [
             'No',

@@ -32,7 +32,40 @@ class KesehatanController {
         Middleware::requireFtwPetugasMedis($user);
 
         $pdo = Database::getConnection();
-        $stmt = $pdo->query("SELECT * FROM ftw_kesehatan ORDER BY kesehatan_id DESC");
+
+        $pageParam = $request->getQuery('page');
+        $sizeParam = $request->getQuery('size');
+        $paginationRequested = ($pageParam !== null || $sizeParam !== null);
+
+        if ($paginationRequested) {
+            $page = max(1, (int)($pageParam ?? 1));
+            $size = max(1, min(100, (int)($sizeParam ?? 20)));
+            $skip = ($page - 1) * $size;
+
+            $countStmt = $pdo->query("SELECT COUNT(*) FROM ftw_kesehatan");
+            $total = (int)$countStmt->fetchColumn();
+
+            $sql = "
+                SELECT * FROM ftw_kesehatan
+                ORDER BY kesehatan_id DESC
+                OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
+            ";
+            $stmt = $pdo->prepare($sql);
+            $stmt->bindValue(1, $skip, PDO::PARAM_INT);
+            $stmt->bindValue(2, $size, PDO::PARAM_INT);
+            $stmt->execute();
+            $rows = $stmt->fetchAll();
+
+            Response::json([
+                'data' => array_map([self::class, 'formatKesehatan'], $rows),
+                'total' => $total,
+                'page' => $page,
+                'size' => $size
+            ]);
+        }
+
+        // Legacy path: no pagination params -> plain array, capped at 50 rows.
+        $stmt = $pdo->query("SELECT TOP 50 * FROM ftw_kesehatan ORDER BY kesehatan_id DESC");
         $rows = $stmt->fetchAll();
         Response::json(array_map([self::class, 'formatKesehatan'], $rows));
     }

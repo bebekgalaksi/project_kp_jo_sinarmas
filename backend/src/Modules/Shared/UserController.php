@@ -88,8 +88,54 @@ class UserController {
         $userIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
         $data = [];
-        foreach ($userIds as $uid) {
-            $data[] = self::getUserDetails($pdo, (int)$uid);
+        if (!empty($userIds)) {
+            $idPlaceholders = implode(',', array_fill(0, count($userIds), '?'));
+            $detailsStmt = $pdo->prepare("
+                SELECT u.user_id, u.nama_lengkap, u.email, u.is_active, r.role_name
+                FROM users u
+                LEFT JOIN user_roles ur ON ur.user_id = u.user_id
+                LEFT JOIN roles r ON ur.role_id = r.role_id
+                WHERE u.user_id IN ({$idPlaceholders})
+                ORDER BY u.user_id ASC
+            ");
+            $detailsStmt->execute(array_map('intval', $userIds));
+
+            $grouped = [];
+            foreach ($detailsStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $uid = (int)$row['user_id'];
+                if (!isset($grouped[$uid])) {
+                    $grouped[$uid] = [
+                        'user_id' => $uid,
+                        'nama_lengkap' => $row['nama_lengkap'],
+                        'email' => $row['email'] ?? null,
+                        'is_active' => (bool)$row['is_active'],
+                        'roles' => []
+                    ];
+                }
+                if ($row['role_name'] !== null && $row['role_name'] !== '') {
+                    $grouped[$uid]['roles'][] = $row['role_name'];
+                }
+            }
+
+            foreach ($userIds as $uid) {
+                $uid = (int)$uid;
+                if (!isset($grouped[$uid])) {
+                    continue;
+                }
+                $entry = $grouped[$uid];
+                $modules = [];
+                foreach ($entry['roles'] as $r) {
+                    if ($r === 'superadmin' || str_starts_with($r, 'ftw_')) {
+                        $modules[] = 'fittowork';
+                    }
+                }
+                $modules = array_values(array_unique($modules));
+                sort($modules);
+
+                $entry['roles'] = array_values(array_unique($entry['roles']));
+                $entry['modules'] = $modules;
+                $data[] = $entry;
+            }
         }
 
         Response::json([
