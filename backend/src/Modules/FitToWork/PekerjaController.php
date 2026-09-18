@@ -3,6 +3,7 @@
 namespace App\Modules\FitToWork;
 
 use App\Config\Database;
+use App\Core\Constants;
 use App\Core\Middleware;
 use App\Core\Request;
 use App\Core\Response;
@@ -64,11 +65,14 @@ class PekerjaController {
             $params[] = $statusUpload;
         }
         if ($tanggalDari) {
-            $where[] = "CAST(p.submitted_at AS DATE) >= ?";
+            // SARGable: hindari CAST(p.submitted_at AS DATE) yang membuat
+            // index IX_ftw_pekerja_submitted_at tidak terpakai.
+            $where[] = "p.submitted_at >= CAST(? AS date)";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $where[] = "CAST(p.submitted_at AS DATE) <= ?";
+            // Batas atas eksklusif: seluruh hari tanggal_sampai ikut terhitung.
+            $where[] = "p.submitted_at < DATEADD(day, 1, CAST(? AS date))";
             $params[] = $tanggalSampai;
         }
         if ($search) {
@@ -156,7 +160,7 @@ class PekerjaController {
         }
 
         // Legacy path: no pagination params -> plain array, capped at 50 rows.
-        $stmt = $pdo->prepare(str_replace("SELECT p.*,", "SELECT TOP 50 p.*,", $selectSql));
+        $stmt = $pdo->prepare(str_replace("SELECT p.*,", "SELECT TOP " . Constants::LEGACY_LIST_LIMIT . " p.*,", $selectSql));
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
 
@@ -238,7 +242,7 @@ class PekerjaController {
             $body['deskripsi_pekerjaan'] ?? null,
             $body['area_kerja'] ?? null,
             $body['nama_safety'] ?? $user['nama_lengkap'],
-            $body['status_upload'] ?? 'Manual'
+            $body['status_upload'] ?? Constants::UPLOAD_MANUAL
         ]);
         $row = $stmt->fetch();
 
@@ -565,7 +569,7 @@ class PekerjaController {
                         $data['deskripsi_pekerjaan'] ?: null,
                         $data['area_kerja'] ?: null,
                         $data['nama_safety'] ?: null,
-                        'pending',
+                        Constants::UPLOAD_PENDING,
                     ]);
                     $imported++;
                 } catch (\Throwable $e) {

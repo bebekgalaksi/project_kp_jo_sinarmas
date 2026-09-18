@@ -3,6 +3,7 @@
 namespace App\Modules\FitToWork;
 
 use App\Config\Database;
+use App\Core\Constants;
 use App\Core\Middleware;
 use App\Core\Request;
 use App\Core\Response;
@@ -65,7 +66,7 @@ class KesehatanController {
         }
 
         // Legacy path: no pagination params -> plain array, capped at 50 rows.
-        $stmt = $pdo->query("SELECT TOP 50 * FROM ftw_kesehatan ORDER BY kesehatan_id DESC");
+        $stmt = $pdo->query("SELECT TOP " . Constants::LEGACY_LIST_LIMIT . " * FROM ftw_kesehatan ORDER BY kesehatan_id DESC");
         $rows = $stmt->fetchAll();
         Response::json(array_map([self::class, 'formatKesehatan'], $rows));
     }
@@ -107,9 +108,9 @@ class KesehatanController {
 
         $petugasMedis = $body['petugas_medis'] ?? $user['nama_lengkap'];
 
-        $romberg = $body['romberg_test'] ?? 'Negatif';
+        $romberg = $body['romberg_test'] ?? Constants::ROMBERG_NEGATIF;
         if (is_bool($romberg)) {
-            $romberg = $romberg ? 'Negatif' : 'Positif';
+            $romberg = $romberg ? Constants::ROMBERG_NEGATIF : Constants::ROMBERG_POSITIF;
         }
 
         $statusDilengkapi = 1;
@@ -124,7 +125,7 @@ class KesehatanController {
                 // Interpretasikan langsung sebagai Asia/Jakarta — jangan parse sebagai
                 // UTC dulu (default timezone server) lalu dikonversi, karena itu akan
                 // menggeser waktu +7 jam.
-                $dt = new \DateTime($body['submitted_at'], new \DateTimeZone('Asia/Jakarta'));
+                $dt = new \DateTime($body['submitted_at'], new \DateTimeZone(Constants::APP_TIMEZONE));
                 $submittedAt = $dt->format('Y-m-d H:i:s.u P');
             } catch (\Exception $e) {
                 $submittedAt = null;
@@ -144,7 +145,7 @@ class KesehatanController {
             ";
             $params = [
                 $pekerjaId,
-                $body['status_kondisi'] ?? 'Fit',
+                $body['status_kondisi'] ?? Constants::STATUS_FIT,
                 $body['tekanan_darah'] ?? null,
                 isset($body['suhu']) && $body['suhu'] !== '' ? (float)$body['suhu'] : null,
                 isset($body['nadi']) && $body['nadi'] !== '' ? (int)$body['nadi'] : null,
@@ -164,11 +165,11 @@ class KesehatanController {
                     submitted_at, status_dilengkapi
                 )
                 OUTPUT INSERTED.*
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00'), ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SWITCHOFFSET(SYSDATETIMEOFFSET(), ?), ?)
             ";
             $params = [
                 $pekerjaId,
-                $body['status_kondisi'] ?? 'Fit',
+                $body['status_kondisi'] ?? Constants::STATUS_FIT,
                 $body['tekanan_darah'] ?? null,
                 isset($body['suhu']) && $body['suhu'] !== '' ? (float)$body['suhu'] : null,
                 isset($body['nadi']) && $body['nadi'] !== '' ? (int)$body['nadi'] : null,
@@ -177,6 +178,7 @@ class KesehatanController {
                 $body['penyakit_sekarang'] ?? null,
                 $body['riwayat_penyakit'] ?? null,
                 $petugasMedis,
+                Constants::APP_UTC_OFFSET,
                 $statusDilengkapi
             ];
         }
@@ -186,7 +188,7 @@ class KesehatanController {
         $row = $stmt->fetch();
 
         // Update worker's status_upload to 'uploaded'
-        $pdo->prepare("UPDATE ftw_pekerja SET status_upload = 'uploaded' WHERE pekerja_id = ?")->execute([$pekerjaId]);
+        $pdo->prepare("UPDATE ftw_pekerja SET status_upload = ? WHERE pekerja_id = ?")->execute([Constants::UPLOAD_UPLOADED, $pekerjaId]);
 
         Response::json(self::formatKesehatan($row), 201);
     }
@@ -216,7 +218,7 @@ class KesehatanController {
             if (array_key_exists($f, $body)) {
                 $val = $body[$f];
                 if ($f === 'romberg_test' && is_bool($val)) {
-                    $val = $val ? 'Negatif' : 'Positif';
+                    $val = $val ? Constants::ROMBERG_NEGATIF : Constants::ROMBERG_POSITIF;
                 }
                 if ($f === 'status_dilengkapi') {
                     $val = ($val === true || $val === 1 || $val === '1' || $val === 'Lengkap') ? 1 : 0;
@@ -226,7 +228,7 @@ class KesehatanController {
                         try {
                             // submitted_at dikirim frontend sebagai waktu lokal (WIB)
                             // tanpa offset. Interpretasikan langsung sebagai Asia/Jakarta.
-                            $dt = new \DateTime($val, new \DateTimeZone('Asia/Jakarta'));
+                            $dt = new \DateTime($val, new \DateTimeZone(Constants::APP_TIMEZONE));
                             $val = $dt->format('Y-m-d H:i:s.u P');
                         } catch (\Exception $e) {
                             $val = $existing['submitted_at'];
@@ -275,7 +277,7 @@ class KesehatanController {
         $remaining = (int)$countStmt->fetchColumn();
 
         if ($remaining === 0) {
-            $pdo->prepare("UPDATE ftw_pekerja SET status_upload = 'pending' WHERE pekerja_id = ?")->execute([$pekerjaId]);
+            $pdo->prepare("UPDATE ftw_pekerja SET status_upload = ? WHERE pekerja_id = ?")->execute([Constants::UPLOAD_PENDING, $pekerjaId]);
         }
 
         Response::json([

@@ -6,6 +6,7 @@ use App\Config\Database;
 use PDO;
 
 class Middleware {
+    // Menggunakan App\Core\Constants (namespace sama, tanpa import).
     public static function authenticate(Request $request): array {
         $authHeader = $request->getHeader('authorization');
         if (!$authHeader || !preg_match('/Bearer\s+(.*)$/i', $authHeader, $matches)) {
@@ -66,10 +67,10 @@ class Middleware {
 
         $modules = [];
         foreach ($roles as $r) {
-            if ($r === 'superadmin' || str_starts_with($r, 'ftw_')) {
-                $modules[] = 'fittowork';
-            } elseif (str_starts_with($r, 'ins_')) {
-                $modules[] = 'inspeksi';
+            if (Constants::isFtwRole($r)) {
+                $modules[] = Constants::MODULE_FITTOWORK;
+            } elseif (Constants::isInspeksiRole($r)) {
+                $modules[] = Constants::MODULE_INSPEKSI;
             }
         }
         $modules = array_values(array_unique($modules));
@@ -97,22 +98,37 @@ class Middleware {
     }
 
     public static function requireSuperadmin(array $user): array {
-        return self::requireRoles($user, ['superadmin']);
+        return self::requireRoles($user, [Constants::ROLE_SUPERADMIN]);
     }
 
     public static function requireFtwAccess(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis', 'ftw_ehfs']);
+        return self::requireRoles($user, Constants::ftwRoles());
     }
 
     public static function requireFtwPetugasMedis(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis']);
+        return self::requireRoles($user, [
+            Constants::ROLE_SUPERADMIN,
+            Constants::ROLE_FTW_PETUGAS_MEDIS,
+        ]);
     }
 
+    /**
+     * Akses pengelolaan data pekerja (tulis/ubah/hapus). Hanya petugas medis
+     * dan superadmin. Role ftw_ehfs sengaja TIDAK disertakan karena hanya
+     * diberi akses rekap (lihat deskripsi role di dump.sql).
+     */
     public static function requireFtwMedisOrSafety(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis']);
+        return self::requireRoles($user, [
+            Constants::ROLE_SUPERADMIN,
+            Constants::ROLE_FTW_PETUGAS_MEDIS,
+        ]);
     }
 
     public static function requireFtwMedisOrEhfs(array $user): array {
-        return self::requireRoles($user, ['superadmin', 'ftw_petugas_medis', 'ftw_ehfs']);
+        return self::requireRoles($user, [
+            Constants::ROLE_SUPERADMIN,
+            Constants::ROLE_FTW_PETUGAS_MEDIS,
+            Constants::ROLE_FTW_EHFS,
+        ]);
     }
 }

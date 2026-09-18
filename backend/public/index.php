@@ -188,6 +188,14 @@ try {
     Response::error("Rute {$method} {$uri} tidak ditemukan.", 404, 'ERR_NOT_FOUND');
 
 } catch (\Throwable $e) {
+    // Detail exception hanya ke log server; respons ke client dibuat generik
+    // agar tidak membocorkan path, query, atau struktur internal.
     error_log("Unhandled Exception at {$method} {$uri}: " . $e->getMessage() . "\n" . $e->getTraceAsString());
-    Response::error("Terjadi kesalahan internal server: " . $e->getMessage(), 500, 'ERR_INTERNAL_SERVER');
+
+    $debug = (string) Env::get('APP_DEBUG', '') === '1';
+    $message = $debug
+        ? ("Terjadi kesalahan internal server: " . $e->getMessage())
+        : "Terjadi kesalahan internal server. Silakan hubungi administrator.";
+
+    Response::error($message, 500, 'ERR_INTERNAL_SERVER');
 }

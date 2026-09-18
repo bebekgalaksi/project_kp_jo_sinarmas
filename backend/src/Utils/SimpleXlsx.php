@@ -95,10 +95,19 @@ class SimpleXlsx {
         $zip->addFromString('xl/styles.xml', $styles);
 
         // 6. xl/worksheets/sheet1.xml
-        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+        // Ditulis streaming ke file sementara agar tidak menahan seluruh XML
+        // sheet di memori (penting untuk export ribuan baris).
+        $sheetTmp = tempnam(sys_get_temp_dir(), 'ftw_sheet_');
+        $fh = fopen($sheetTmp, 'wb');
+        if ($fh === false) {
+            $zip->close();
+            return false;
+        }
+
+        fwrite($fh, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             . '<sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews>'
-            . '<sheetFormatPr defaultRowHeight="20"/>';
+            . '<sheetFormatPr defaultRowHeight="20"/>');
 
         // Column widths
         $defaultWidths = [
@@ -115,17 +124,17 @@ class SimpleXlsx {
         ];
         $widths = $colWidths !== null ? $colWidths : $defaultWidths;
         $totalCols = max(count($headers), count($defaultWidths));
-        $sheetXml .= '<cols>';
+        fwrite($fh, '<cols>');
         for ($cIdx = 1; $cIdx <= $totalCols; $cIdx++) {
             if (!isset($widths[$cIdx])) {
                 $label = isset($headers[$cIdx - 1]) ? (string)$headers[$cIdx - 1] : '';
                 $widths[$cIdx] = max(10, min(40, (int)ceil(mb_strlen($label) * 1.6) + 4));
             }
-            $sheetXml .= '<col min="' . $cIdx . '" max="' . $cIdx . '" width="' . $widths[$cIdx] . '" customWidth="1"/>';
+            fwrite($fh, '<col min="' . $cIdx . '" max="' . $cIdx . '" width="' . $widths[$cIdx] . '" customWidth="1"/>');
         }
-        $sheetXml .= '</cols>';
+        fwrite($fh, '</cols>');
 
-        $sheetXml .= '<sheetData>';
+        fwrite($fh, '<sheetData>');
 
         $colLetter = function(int $colIndex): string {
             $letter = '';
@@ -137,35 +146,44 @@ class SimpleXlsx {
         };
 
         // Header row (row 1, style 1)
-        $sheetXml .= '<row r="1" ht="28" customHeight="1">';
+        fwrite($fh, '<row r="1" ht="28" customHeight="1">');
         foreach ($headers as $colIdx => $h) {
             $cellRef = $colLetter($colIdx) . '1';
             $escaped = htmlspecialchars($h, ENT_XML1, 'UTF-8');
-            $sheetXml .= '<c r="' . $cellRef . '" t="inlineStr" s="1"><is><t>' . $escaped . '</t></is></c>';
+            fwrite($fh, '<c r="' . $cellRef . '" t="inlineStr" s="1"><is><t>' . $escaped . '</t></is></c>');
         }
-        $sheetXml .= '</row>';
+        fwrite($fh, '</row>');
 
-        // Data rows (start row 2, style 2)
+        // Data rows (start row 2, style 2), ditulis per baris.
         foreach ($rows as $rowIdx => $row) {
             $rowNum = $rowIdx + 2;
-            $sheetXml .= '<row r="' . $rowNum . '" ht="22" customHeight="1">';
+            $buf = '<row r="' . $rowNum . '" ht="22" customHeight="1">';
             foreach ($row as $colIdx => $val) {
                 $cellRef = $colLetter($colIdx) . $rowNum;
                 $valStr = (string)$val;
                 if ($valStr !== '' && is_numeric($val) && !str_starts_with($valStr, '0')) {
-                    $sheetXml .= '<c r="' . $cellRef . '" s="2"><v>' . $val . '</v></c>';
+                    $buf .= '<c r="' . $cellRef . '" s="2"><v>' . $val . '</v></c>';
                 } else {
                     $escaped = htmlspecialchars($valStr, ENT_XML1, 'UTF-8');
-                    $sheetXml .= '<c r="' . $cellRef . '" t="inlineStr" s="2"><is><t>' . $escaped . '</t></is></c>';
+                    $buf .= '<c r="' . $cellRef . '" t="inlineStr" s="2"><is><t>' . $escaped . '</t></is></c>';
                 }
             }
-            $sheetXml .= '</row>';
+            $buf .= '</row>';
+            fwrite($fh, $buf);
         }
 
-        $sheetXml .= '</sheetData></worksheet>';
-        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        fwrite($fh, '</sheetData></worksheet>');
+        fclose($fh);
+
+        // ZipArchive membaca dari disk, jadi XML tidak pernah ditahan penuh di memori.
+        if (!$zip->addFile($sheetTmp, 'xl/worksheets/sheet1.xml')) {
+            @unlink($sheetTmp);
+            $zip->close();
+            return false;
+        }
 
         $zip->close();
+        @unlink($sheetTmp);
         return true;
     }
 

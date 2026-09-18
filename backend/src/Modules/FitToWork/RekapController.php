@@ -3,6 +3,7 @@
 namespace App\Modules\FitToWork;
 
 use App\Config\Database;
+use App\Core\Constants;
 use App\Core\Middleware;
 use App\Core\Request;
 use App\Core\Response;
@@ -46,15 +47,22 @@ class RekapController {
             $params[] = "%{$areaKerja}%";
         }
         if ($statusKondisi) {
+            // Kolom menyimpan nilai HURUF BESAR (FIT/UNFIT/MONITOR) sesuai
+            // yang dikirim frontend. Normalkan input ke huruf besar agar
+            // perbandingan bisa memakai index (tanpa UPPER() pada kolom).
             $sql .= " AND h.status_kondisi = ?";
-            $params[] = $statusKondisi;
+            $params[] = strtoupper(trim($statusKondisi));
         }
         if ($tanggalDari) {
-            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS DATE) >= ?";
+            // SARGable: COALESCE + CAST membuat index tidak terpakai.
+            // Bandingkan tiap kolom secara langsung dengan range tanggal.
+            $sql .= " AND (h.submitted_at >= CAST(? AS date) OR (h.submitted_at IS NULL AND p.submitted_at >= CAST(? AS date)))";
+            $params[] = $tanggalDari;
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS DATE) <= ?";
+            $sql .= " AND (h.submitted_at < DATEADD(day, 1, CAST(? AS date)) OR (h.submitted_at IS NULL AND p.submitted_at < DATEADD(day, 1, CAST(? AS date))))";
+            $params[] = $tanggalSampai;
             $params[] = $tanggalSampai;
         }
         if ($search) {
@@ -107,7 +115,7 @@ class RekapController {
             $rows = $listStmt->fetchAll();
         } else {
             // Legacy path: no pagination params -> plain array, capped at 50 rows.
-            $legacySql = str_replace("SELECT \n", "SELECT TOP 50 \n", $sql);
+            $legacySql = str_replace("SELECT \n", "SELECT TOP " . Constants::LEGACY_LIST_LIMIT . " \n", $sql);
             $stmt = $pdo->prepare($legacySql);
             $stmt->execute($params);
             $rows = $stmt->fetchAll();
@@ -165,22 +173,26 @@ class RekapController {
         $where = "1=1";
         $params = [];
         if ($tanggalDari) {
-            $where .= " AND CAST(p.submitted_at AS DATE) >= ?";
+            $where .= " AND p.submitted_at >= CAST(? AS date)";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $where .= " AND CAST(p.submitted_at AS DATE) <= ?";
+            $where .= " AND p.submitted_at < DATEADD(day, 1, CAST(? AS date))";
             $params[] = $tanggalSampai;
         }
 
         $pdo = Database::getConnection();
 
+        $fit = Constants::STATUS_FIT;
+        $unfit = Constants::STATUS_UNFIT;
+        $monitor = Constants::STATUS_MONITOR;
+
         $sql = "
             SELECT 
                 COUNT(p.pekerja_id) AS total_pekerja,
-                COUNT(CASE WHEN latest.status_kondisi = 'Fit' THEN 1 END) AS fit,
-                COUNT(CASE WHEN latest.status_kondisi = 'Unfit' THEN 1 END) AS unfit,
-                COUNT(CASE WHEN latest.status_kondisi = 'Monitor' THEN 1 END) AS monitor
+                COUNT(CASE WHEN latest.status_kondisi = '{$fit}' THEN 1 END) AS fit,
+                COUNT(CASE WHEN latest.status_kondisi = '{$unfit}' THEN 1 END) AS unfit,
+                COUNT(CASE WHEN latest.status_kondisi = '{$monitor}' THEN 1 END) AS monitor
             FROM ftw_pekerja p
             OUTER APPLY (
                 SELECT TOP 1 h.status_kondisi
@@ -238,8 +250,12 @@ class RekapController {
 
         $params = [];
         if ($statusKondisi) {
-            $sql .= " AND UPPER(h.status_kondisi) = UPPER(?)";
-            $params[] = $statusKondisi;
+            // SARGable: UPPER(h.status_kondisi) = UPPER(?) mematikan penggunaan
+            // index IX_ftw_kesehatan_status_kondisi. Kolom menyimpan nilai
+            // HURUF BESAR (FIT/UNFIT/MONITOR), jadi cukup normalkan input.
+            $normalized = strtoupper(trim($statusKondisi));
+            $sql .= " AND h.status_kondisi = ?";
+            $params[] = $normalized;
         }
         if ($asalNama) {
             $sql .= " AND a.nama_asal = ?";
@@ -261,7 +277,7 @@ class RekapController {
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
 
-        if (count($rows) > 20000) {
+        if (count($rows) > Constants::MAX_EXPORT_ROWS) {
             Response::error('Data terlalu besar untuk diekspor sekaligus. Gunakan filter (status/asal/vendor/tipe karyawan) untuk mempersempit.', 413, 'ERR_EXPORT_TOO_LARGE');
         }
 
