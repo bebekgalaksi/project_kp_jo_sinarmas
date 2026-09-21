@@ -33,12 +33,16 @@ if ($method === 'OPTIONS') {
 $request = new Request();
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
-// The app can be deployed under a subpath (e.g. /fittowork). Strip that
+// The app can be deployed under a subpath (e.g. /ehfs/fittowork). Strip that
 // base path so route matching always sees the canonical '/api/...' paths.
 // Configure via APP_BASE_PATH in .env (empty = served from domain root).
-$basePath = rtrim((string) Env::get('APP_BASE_PATH', ''), '/');
+$basePath = rtrim((string) Env::get('APP_BASE_PATH', '/ehfs/fittowork'), '/');
 if ($basePath !== '' && str_starts_with($uri, $basePath)) {
     $uri = substr($uri, strlen($basePath));
+} elseif (str_starts_with($uri, '/ehfs/fittowork')) {
+    $uri = substr($uri, strlen('/ehfs/fittowork'));
+} elseif (str_starts_with($uri, '/fittowork')) {
+    $uri = substr($uri, strlen('/fittowork'));
 }
 
 $uri = rtrim($uri, '/');

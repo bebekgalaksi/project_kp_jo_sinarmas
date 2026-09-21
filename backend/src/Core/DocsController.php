@@ -9,7 +9,7 @@ class DocsController {
      * of the OpenAPI spec is <base>/api/docs/openapi.json.
      */
     private static function basePath(): string {
-        $base = (string) Env::get('APP_BASE_PATH', '');
+        $base = (string) Env::get('APP_BASE_PATH', '/ehfs/fittowork');
         return rtrim($base, '/');
     }
 

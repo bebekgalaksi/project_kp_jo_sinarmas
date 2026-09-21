@@ -3,8 +3,8 @@
 Panduan lengkap untuk mendeploy aplikasi **Fit to Work** ke server produksi
 (Windows + Apache + PHP 8.3 + SQL Server).
 
-> Ringkasan arsitektur: React SPA di-serve Apache dari `/fittowork/`, backend
-> PHP di-serve lewat alias `/fittowork/api/`. Database SQL Server bernama
+> Ringkasan arsitektur: React SPA di-serve Apache dari `/ehfs/fittowork/`, backend
+> PHP di-serve lewat alias `/ehfs/fittowork/api/`. Database SQL Server bernama
 > `fittowork_db`, dimiliki user `fittowork_user` (bukan `sa`).
 
 ---
@@ -80,9 +80,9 @@ JWT_ACCESS_EXPIRE_MINUTES=480
 
 CORS_ALLOWED_ORIGINS=https://domain-perusahaan.example
 
-# Served at http://host/fittowork/  -> APP_BASE_PATH=/fittowork
-# Served at http://host/            -> APP_BASE_PATH=   (kosongkan)
-APP_BASE_PATH=/fittowork
+# Served at http://host/ehfs/fittowork/  -> APP_BASE_PATH=/ehfs/fittowork
+# Served at http://host/                 -> APP_BASE_PATH=   (kosongkan)
+APP_BASE_PATH=/ehfs/fittowork
 
 UPLOAD_DIR=inspeksi_temuan
 ```
@@ -96,7 +96,7 @@ Tambahkan blok dari `deploy/apache-fittowork.conf` ke
 
 Yang penting di blok tersebut:
 - **`LoadFile` dependensi PHP** — mencegah `php_curl.dll` gagal load di Windows.
-- **`Alias /fittowork/api`** → `backend/public` dengan **`AllowOverride All`**.
+- **`Alias /ehfs/fittowork/api`** → `backend/public` dengan **`AllowOverride All`**.
 - **SPA fallback** — deep link frontend tetap memuat `index.html`, tapi asset
   yang tidak ada tetap **404** (bukan disajikan sebagai HTML).
 
@@ -143,25 +143,25 @@ net stop Apache2.4 && net start Apache2.4
 
 ```cmd
 :: Frontend
-curl -s -o NUL -w "%{http_code}" http://localhost/fittowork/
-curl -s -o NUL -w "%{http_code}" http://localhost/fittowork/login
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/login
 
 :: Gambar (harus 200, bukan 404)
-curl -s -o NUL -w "%{http_code}" http://localhost/fittowork/sinarmas_logo_head.png
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/sinarmas_logo_head.png
 
 :: API
-curl -s -o NUL -w "%{http_code}" http://localhost/fittowork/api/health
-curl -s -o NUL -w "%{http_code}" http://localhost/fittowork/api/docs
-curl -s -X POST http://localhost/fittowork/api/auth/login ^
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/api/health
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/api/docs
+curl -s -X POST http://localhost/ehfs/fittowork/api/auth/login ^
   -H "Content-Type: application/json" ^
   -d "{\"nama_lengkap\":\"master\",\"password\":\"kucing\"}"
 ```
 
 Checklist:
-- [ ] `/fittowork/` dan deep link (`/login`, `/fittowork/pekerja`) → 200
+- [ ] `/ehfs/fittowork/` dan deep link (`/login`, `/ehfs/fittowork/pekerja`) → 200
 - [ ] Semua gambar ter-load (logo, ikon menu)
-- [ ] `/fittowork/api/health` → 200 `{"status":"ok"}`
-- [ ] `/fittowork/api/docs` menampilkan Swagger UI lengkap
+- [ ] `/ehfs/fittowork/api/health` → 200 `{"status":"ok"}`
+- [ ] `/ehfs/fittowork/api/docs` menampilkan Swagger UI lengkap
 - [ ] Login mengembalikan `access_token`
 - [ ] Data Rekap / Pekerja tampil
 - [ ] Tombol **Export** mengunduh Excel sesuai filter
