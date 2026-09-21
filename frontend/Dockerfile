@@ -1,3 +1,6 @@
+# NOTE: NOT USED IN PRODUCTION.
+# Production deployment is Windows + Apache (see deploy/apache-fittowork.conf).
+# This Dockerfile only serves the optional Docker Compose setup.
 # ─────────────────────────────────────────────
 # Stage 1: Build React + Vite
 # ─────────────────────────────────────────────

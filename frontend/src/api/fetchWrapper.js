@@ -1,6 +1,6 @@
 // Resolve the API base from Vite's BASE_URL so the app works both at the
-// domain root and under a subpath such as /fittowork/.
-const APP_BASE = import.meta.env.BASE_URL.replace(/\/$/, ''); // '' or '/fittowork'
+// domain root and under a subpath such as /ehfs/fittowork/.
+const APP_BASE = import.meta.env.BASE_URL.replace(/\/$/, ''); // '' or '/ehfs/fittowork'
 const API_BASE = `${APP_BASE}/api`;
 
 export const customFetch = async (url, options = {}) => {

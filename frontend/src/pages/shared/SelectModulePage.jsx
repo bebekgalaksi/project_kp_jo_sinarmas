@@ -8,7 +8,7 @@ const ALL_MODULES = [
     id: 'fittowork',
     title: 'FIT TO WORK',
     image: `${import.meta.env.BASE_URL}ftw_ppkklogo.png`,
-    path: '/fittowork',
+    path: '/ftw',
     modules: ['fittowork'],
   },
   {

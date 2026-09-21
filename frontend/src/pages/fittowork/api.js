@@ -4,8 +4,8 @@
  */
 
 // --- Base path -------------------------------------------------
-// App is deployed under /fittowork/ on Apache, so every API call must be
-// prefixed with the Vite BASE_URL. BASE_URL is '/fittowork/' -> '/fittowork/api'.
+// App is deployed under /ehfs/fittowork/ on Apache, so every API call must be
+// prefixed with the Vite BASE_URL. BASE_URL is '/ehfs/fittowork/' -> '/ehfs/fittowork/api'.
 const APP_BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const withBase = (path) => (path.startsWith('/api') ? `${APP_BASE}${path}` : path);
 

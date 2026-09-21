@@ -28,7 +28,7 @@ const LoginPage = () => {
       if (userData.roles.includes('superadmin')) {
         navigate('/select-module', { replace: true });
       } else if (userData.modules.includes('fittowork')) {
-        navigate('/fittowork', { replace: true });
+        navigate('/ftw', { replace: true });
       } else if (userData.modules.includes('inspeksi')) {
         navigate('/inspeksi', { replace: true });
       } else {

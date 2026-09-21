@@ -172,7 +172,7 @@ export default function DataPekerjaPage() {
           else closeManageModal();
         }
         else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
-          navigate('/fittowork');
+          navigate('/ftw');
         }
       }
     };
@@ -537,7 +537,7 @@ export default function DataPekerjaPage() {
       <main className="dp-main">
         <div className="app-subpage-header">
           <div className="app-subpage-title-wrap">
-            <button className="app-subpage-back-btn" onClick={() => navigate('/fittowork')} title="Kembali ke Dashboard Fit to Work">
+            <button className="app-subpage-back-btn" onClick={() => navigate('/ftw')} title="Kembali ke Dashboard Fit to Work">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12" />
                 <polyline points="12 19 5 12 12 5" />

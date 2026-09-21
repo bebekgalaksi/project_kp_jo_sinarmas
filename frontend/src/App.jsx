@@ -19,13 +19,13 @@ const RootRedirect = () => {
   const { user, loading } = React.useContext(AuthContext);
   if (loading) return <div>Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to="/fittowork" replace />;
+  return <Navigate to="/ftw" replace />;
 };
 
 const App = () => {
   return (
     <AuthProvider>
-      {/* Deployed under /fittowork/ on Apache; basename keeps client-side
+      {/* Deployed under /ehfs/fittowork/ on Apache; basename keeps client-side
           routing + <Navigate>/navigate() paths inside that subpath. */}
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
@@ -43,7 +43,7 @@ const App = () => {
           </Route>
 
           {/* Fit to Work Routes */}
-          <Route path="/fittowork" element={<ProtectedRoute requiredModule="fittowork" />}>
+          <Route path="/ftw" element={<ProtectedRoute requiredModule="fittowork" />}>
             <Route index element={<FTWHomePage />} />
             <Route path="pekerja" element={<FTWDataPekerjaPage />} />
             <Route path="kesehatan" element={<FTWDataKesehatanPage />} />
@@ -51,7 +51,7 @@ const App = () => {
           </Route>
 
           {/* Catch All */}
-          <Route path="*" element={<Navigate to="/fittowork" replace />} />
+          <Route path="*" element={<Navigate to="/ftw" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

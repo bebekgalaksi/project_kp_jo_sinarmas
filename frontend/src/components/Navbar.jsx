@@ -40,21 +40,21 @@ export default function Navbar({ activeModule }) {
         <nav className="navbar-nav">
           {activeModule === 'Fit to Work' && (
             <>
-              <Link to="/fittowork" className={`nav-link ${location.pathname === '/fittowork' ? 'active' : ''}`}>
+              <Link to="/ftw" className={`nav-link ${location.pathname === '/ftw' ? 'active' : ''}`}>
                 Home
               </Link>
               {(roles.includes('ftw_petugas_medis') || isSuperadmin) && (
-                <Link to="/fittowork/pekerja" className={`nav-link ${location.pathname === '/fittowork/pekerja' ? 'active' : ''}`}>
+                <Link to="/ftw/pekerja" className={`nav-link ${location.pathname === '/ftw/pekerja' ? 'active' : ''}`}>
                   Data Pekerja
                 </Link>
               )}
               {(roles.includes('ftw_petugas_medis') || isSuperadmin) && (
-                <Link to="/fittowork/kesehatan" className={`nav-link ${location.pathname === '/fittowork/kesehatan' ? 'active' : ''}`}>
+                <Link to="/ftw/kesehatan" className={`nav-link ${location.pathname === '/ftw/kesehatan' ? 'active' : ''}`}>
                   Data Kesehatan
                 </Link>
               )}
               {(roles.includes('ftw_petugas_medis') || roles.includes('ftw_ehfs') || isSuperadmin) && (
-                <Link to="/fittowork/rekap" className={`nav-link ${location.pathname === '/fittowork/rekap' ? 'active' : ''}`}>
+                <Link to="/ftw/rekap" className={`nav-link ${location.pathname === '/ftw/rekap' ? 'active' : ''}`}>
                   Rekap Kondisi
                 </Link>
               )}
