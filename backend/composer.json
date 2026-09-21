@@ -1,9 +1,9 @@
 {
     "name": "sinarmas/backend",
-    "description": "Sinarmas Integrated Backend in PHP 8.3",
+    "description": "Sinarmas Integrated Backend in PHP 8.5",
     "type": "project",
     "require": {
-        "php": ">=8.2",
+        "php": ">=8.5",
         "firebase/php-jwt": "^6.10",
         "vlucas/phpdotenv": "^5.6"
     },

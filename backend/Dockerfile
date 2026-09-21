@@ -1,4 +1,4 @@
-FROM php:8.3-cli-bookworm
+FROM php:8.5-cli-bookworm
 
 ENV ACCEPT_EULA=Y
 ENV DEBIAN_FRONTEND=noninteractive

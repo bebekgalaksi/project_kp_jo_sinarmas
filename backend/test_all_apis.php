@@ -73,6 +73,14 @@ echo "[4.2] POST /api/admin/users -> {$res['status']}\n";
 assert($res['status'] === 201);
 $testUserId = $res['data']['user_id'];
 
+// Test login with newly created hashed password user
+$resLogin = request('POST', '/api/auth/login', [], [
+    'nama_lengkap' => 'Test User PHP Auto',
+    'password' => 'testpassword123'
+]);
+echo "[4.2.1] POST /api/auth/login (new user with hashed password) -> {$resLogin['status']}\n";
+assert($resLogin['status'] === 200);
+
 // Update test user
 $res = request('PUT', "/api/admin/users/{$testUserId}", $masterHeaders, [
     'nama_lengkap' => 'Test User PHP Auto Updated',

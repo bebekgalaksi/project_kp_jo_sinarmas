@@ -1,7 +1,7 @@
 # Panduan Deploy — Fit to Work (EHFS Sinarmas)
 
 Panduan lengkap untuk mendeploy aplikasi **Fit to Work** ke server produksi
-(Windows + Apache + PHP 8.3 + SQL Server).
+(Windows + Apache + PHP 8.5 + SQL Server).
 
 > Ringkasan arsitektur: React SPA di-serve Apache dari `/ehfs/fittowork/`, backend
 > PHP di-serve lewat alias `/ehfs/fittowork/api/`. Database SQL Server bernama
@@ -15,7 +15,7 @@ Panduan lengkap untuk mendeploy aplikasi **Fit to Work** ke server produksi
 |---|---|
 | Windows Server | — |
 | Apache | 2.4.x (Win64) |
-| PHP | **8.3, Thread-Safe (TS), x64** — wajib TS karena dipakai sebagai modul Apache |
+| PHP | **8.5, Thread-Safe (TS), x64** — wajib TS karena dipakai sebagai modul Apache |
 | SQL Server | 2019 / 2022 |
 | Node.js | 20+ — **hanya untuk build**, tidak perlu di server produksi |
 
@@ -42,7 +42,7 @@ C:\server\
 │               ├── public\         (index.php, .htaccess)
 │               ├── src\
 │               └── vendor\
-└── php\                            <- PHP 8.3 TS x64
+└── php\                            <- PHP 8.5 TS x64
 ```
 
 > **PENTING:** saat menyalin hasil build frontend, **JANGAN hapus folder `backend\`**.

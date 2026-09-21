@@ -87,7 +87,7 @@ class DocsController {
     <header class="custom-header">
         <h1>
             <span>🛡️ Sinarmas EHFS & FTW API Docs</span>
-            <span class="badge">PHP 8.3 & MSSQL</span>
+            <span class="badge">PHP 8.5 & MSSQL</span>
         </h1>
         <div class="nav-links">
             <a href="{$appUrl}" target="_blank">Open Web App</a>

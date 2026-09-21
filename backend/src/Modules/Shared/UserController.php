@@ -3,6 +3,7 @@
 namespace App\Modules\Shared;
 
 use App\Config\Database;
+use App\Core\Auth;
 use App\Core\Middleware;
 use App\Core\Request;
 use App\Core\Response;
@@ -223,12 +224,13 @@ class UserController {
         }
 
         // Insert User
+        $hashedPassword = Auth::hashPassword($password);
         $stmtInsert = $pdo->prepare("
             INSERT INTO users (nama_lengkap, email, password, is_active, created_at, updated_at)
             OUTPUT INSERTED.user_id
             VALUES (?, ?, ?, 1, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET())
         ");
-        $stmtInsert->execute([$namaLengkap, $email, $password]);
+        $stmtInsert->execute([$namaLengkap, $email, $hashedPassword]);
         $newUserId = (int)$stmtInsert->fetchColumn();
 
         // Assign Roles
@@ -278,12 +280,13 @@ class UserController {
         }
 
         if ($password) {
+            $hashedPassword = Auth::hashPassword($password);
             $stmtUpdate = $pdo->prepare("
                 UPDATE users 
                 SET nama_lengkap = ?, email = ?, password = ?, is_active = ?, updated_at = SYSDATETIMEOFFSET()
                 WHERE user_id = ?
             ");
-            $stmtUpdate->execute([$namaLengkap, $email, $password, $isActive ? 1 : 0, $userId]);
+            $stmtUpdate->execute([$namaLengkap, $email, $hashedPassword, $isActive ? 1 : 0, $userId]);
         } else {
             $stmtUpdate = $pdo->prepare("
                 UPDATE users 
