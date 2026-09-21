@@ -54,7 +54,15 @@ class Auth {
         return [];
     }
 
+    public static function hashPassword(string $plain): string {
+        return password_hash($plain, PASSWORD_DEFAULT);
+    }
+
     public static function verifyPassword(string $plain, string $stored): bool {
-        return password_verify($plain, $stored) || $plain === $stored;
+        if (password_verify($plain, $stored)) {
+            return true;
+        }
+        // Fallback for legacy plain text passwords in database (timing-attack safe)
+        return hash_equals($stored, $plain);
     }
 }

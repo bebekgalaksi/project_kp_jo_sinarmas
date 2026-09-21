@@ -204,12 +204,17 @@ GO
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET IDENTITY_INSERT [dbo].[users] ON;
+-- Seed users: default passwords hashed with bcrypt (cost 10)
+-- Default logins:
+--   master: kucing
+--   PPKK:   111
+--   EHFS:   ehfs
 IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_id] = 1)
-    INSERT INTO [dbo].[users] ([user_id], [nama_lengkap], [email], [password], [is_active], [created_at], [updated_at]) VALUES (1, N'master', N'master@example.com', N'kucing', 1, '2026-08-12', '2026-08-12');
+    INSERT INTO [dbo].[users] ([user_id], [nama_lengkap], [email], [password], [is_active], [created_at], [updated_at]) VALUES (1, N'master', N'master@example.com', N'$2y$10$abcdefghijklmnopqrstu.exoLV9Y8jQnOCDYPjtfpc.W28boB0H2', 1, '2026-08-12', '2026-08-12');
 IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_id] = 10)
-    INSERT INTO [dbo].[users] ([user_id], [nama_lengkap], [email], [password], [is_active], [created_at], [updated_at]) VALUES (10, N'PPKK', N'ppkk@example.com', N'111', 1, '2026-08-12', '2026-08-12');
+    INSERT INTO [dbo].[users] ([user_id], [nama_lengkap], [email], [password], [is_active], [created_at], [updated_at]) VALUES (10, N'PPKK', N'ppkk@example.com', N'$2y$10$111111111111111111111.vmiS54yT7g5EwlKraw4Sq8itoC0Qfrm', 1, '2026-08-12', '2026-08-12');
 IF NOT EXISTS (SELECT 1 FROM [dbo].[users] WHERE [user_id] = 11)
-    INSERT INTO [dbo].[users] ([user_id], [nama_lengkap], [email], [password], [is_active], [created_at], [updated_at]) VALUES (11, N'EHFS', N'ehfs@example.com', N'ehfs', 1, '2026-08-12', '2026-08-12');
+    INSERT INTO [dbo].[users] ([user_id], [nama_lengkap], [email], [password], [is_active], [created_at], [updated_at]) VALUES (11, N'EHFS', N'ehfs@example.com', N'$2y$10$ehfsehfsehfsehfsehfse.QsvV0QF5sPwBXPe0xPL1QlsJJa.Eh7G', 1, '2026-08-12', '2026-08-12');
 SET IDENTITY_INSERT [dbo].[users] OFF;
 GO
 

@@ -235,19 +235,19 @@ class SimpleXlsx {
         // Each dropdown list occupies its own column on the Daftar sheet
         // (A = first list, B = second, ...). Names are built so Excel data
         // validation can reference them across sheets reliably.
-        $listSheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
-            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
-            . '<sheetData>';
-
-        $nameMap = [];   // data col index => defined name
-        $listCounts = []; // data col index => number of options
+        $nameMap = [];     // data col index => defined name
+        $listCounts = [];  // data col index => number of options
         $definedNamesXml = '';
         $listIndex = 0;
 
+        // Group options by column: [columnLetter => [opt1, opt2, ...]]
+        $columns = [];
+        $maxListRows = 0;
+
         foreach ($columnOptions as $colIdx => $opts) {
             $listLetter = $colLetter($listIndex);
-            $listCount = is_array($opts) ? count($opts) : 0;
+            $optsArr = is_array($opts) ? array_values($opts) : [];
+            $listCount = count($optsArr);
             $listCounts[$colIdx] = $listCount;
 
             $name = 'Daftar_' . str_replace(' ', '_', $colLetter($colIdx));
@@ -256,21 +256,35 @@ class SimpleXlsx {
             if ($listCount > 0) {
                 $range = "'Daftar'!\$" . $listLetter . '$1:$' . $listLetter . '$' . $listCount;
                 $definedNamesXml .= '<definedName name="' . $name . '">' . $range . '</definedName>';
-            }
-
-            if (is_array($opts)) {
-                $n = 0;
-                foreach ($opts as $opt) {
-                    $n++;
-                    $cellRef = $listLetter . $n;
-                    $escaped = htmlspecialchars((string)$opt, ENT_XML1, 'UTF-8');
-                    $listSheetXml .= '<row r="' . $n . '">'
-                        . '<c r="' . $cellRef . '" t="inlineStr"><is><t>' . $escaped . '</t></is></c>'
-                        . '</row>';
+                $columns[$listLetter] = $optsArr;
+                if ($listCount > $maxListRows) {
+                    $maxListRows = $listCount;
                 }
             }
             $listIndex++;
         }
+
+        // OpenXML requires rows to be in strictly ascending order and unique.
+        // Therefore, we iterate row-by-row (1 .. $maxListRows) rather than column-by-column.
+        $listSheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+            . '<sheetData>';
+
+        for ($r = 1; $r <= $maxListRows; $r++) {
+            $rowXml = '<row r="' . $r . '">';
+            foreach ($columns as $listLetter => $items) {
+                $itemIndex = $r - 1;
+                if (isset($items[$itemIndex])) {
+                    $cellRef = $listLetter . $r;
+                    $escaped = htmlspecialchars((string)$items[$itemIndex], ENT_XML1, 'UTF-8');
+                    $rowXml .= '<c r="' . $cellRef . '" t="inlineStr"><is><t>' . $escaped . '</t></is></c>';
+                }
+            }
+            $rowXml .= '</row>';
+            $listSheetXml .= $rowXml;
+        }
+
         $listSheetXml .= '</sheetData></worksheet>';
 
         // 1. [Content_Types].xml (sheet1 + sheet2)
@@ -388,23 +402,25 @@ class SimpleXlsx {
         $mainSheet .= '</sheetData>';
 
         // Data validations referencing defined names of the "Daftar" sheet
-        if (!empty($columnOptions)) {
-            $mainSheet .= '<dataValidations count="' . count($columnOptions) . '">';
-            foreach ($columnOptions as $colIdx => $opts) {
-                $letter = $colLetter($colIdx);
-                $name = $nameMap[$colIdx] ?? '';
-                $listCount = $listCounts[$colIdx] ?? 0;
-                if ($name === '' || $listCount < 1) {
-                    continue;
-                }
-                $firstRow = 2;
-                $lastRow = $dataRows + 1;
-                $sqref = $letter . $firstRow . ':' . $letter . $lastRow;
-                $mainSheet .= '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="' . $sqref . '">'
-                    . '<formula1>=' . $name . '</formula1>'
-                    . '</dataValidation>';
+        $validationsXml = '';
+        $validCount = 0;
+        foreach ($columnOptions as $colIdx => $opts) {
+            $name = $nameMap[$colIdx] ?? '';
+            $listCount = $listCounts[$colIdx] ?? 0;
+            if ($name === '' || $listCount < 1) {
+                continue;
             }
-            $mainSheet .= '</dataValidations>';
+            $letter = $colLetter($colIdx);
+            $firstRow = 2;
+            $lastRow = $dataRows + 1;
+            $sqref = $letter . $firstRow . ':' . $letter . $lastRow;
+            $validationsXml .= '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="' . $sqref . '">'
+                . '<formula1>=' . $name . '</formula1>'
+                . '</dataValidation>';
+            $validCount++;
+        }
+        if ($validCount > 0) {
+            $mainSheet .= '<dataValidations count="' . $validCount . '">' . $validationsXml . '</dataValidations>';
         }
 
         $mainSheet .= '</worksheet>';
