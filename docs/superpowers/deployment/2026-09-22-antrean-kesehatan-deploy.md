@@ -204,6 +204,55 @@ DROP TABLE dbo.ftw_antrean_kesehatan;
 - **Akun seed**: `PPKK`/`111`, `EHFS`/`ehfs` berfungsi; akun `master` di server
   ini menggunakan password berbeda dari dump contoh.
 
+## Revisi 2026-09-22 (post-deploy): Area Kerja dihapus + fix fgetcsv
+
+Revisi diterapkan langsung ke server setelah deploy awal.
+
+### Perubahan
+
+| Item | Sebelum | Sesudah |
+|---|---|---|
+| Kunci pencocokan import | Nama + **Area Kerja** + scope | Nama + scope |
+| Kolom template | Nama Pekerja, **Area Kerja**, Tanggal Rencana | Nama Pekerja, Tanggal Rencana |
+| `fgetcsv()` | tanpa `$escape` (deprecated di PHP 8.5) | `fgetcsv($h, 4096, $delim, '"', '\\')` |
+
+Perilaku duplikat tidak berubah: bila satu nama cocok >1 pekerja, **semua**
+dimasukkan antrean dengan warning.
+
+`SimpleXlsx.php` pada server sebelumnya memicu deprecation PHP 8.5 yang outputnya
+tercetak **sebelum** JSON, sehingga respons import CSV gagal di-parse frontend.
+Diperbaiki dengan meneruskan parameter `$escape` eksplisit.
+
+### File yang di-deploy ulang
+
+| File | Backup |
+|---|---|
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | `deploy_backup\20260922_predeploy\AntreanKesehatanController.php.pre_arearemove` |
+| `backend/src/Utils/SimpleXlsx.php` | `deploy_backup\20260922_predeploy\SimpleXlsx.php.pre_fgetcsv` |
+
+### Verifikasi revisi
+
+| Uji | Hasil |
+|---|---|
+| Header template (inspeksi `sheet1.xml` via ZipArchive) | `Nama Pekerja`, `Tanggal Rencana` — **tanpa** Area Kerja |
+| `Area Kerja` di template | tidak ditemukan (OK) |
+| Defined name dropdown | `Daftar_A => 'Daftar'!$A$1:$A$5` (Nama Pekerja) |
+| Import CSV (nama tidak dikenal, non-destruktif) | `{"success":true,"queued":0,"errors":["...pekerja tidak ditemukan untuk Vendor terpilih."]}` |
+| Output deprecation PHP | hilang — JSON bersih |
+| File deployed | `AntreanKesehatanController.php` 22.146 byte; `SimpleXlsx.php` 28.418 byte |
+
+Catatan: pengujian import memakai nama fiktif agar **tidak** menambah baris
+antrean pada data produksi nyata.
+
+### Rollback revisi
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260922_predeploy"
+copy /Y "$B\AntreanKesehatanController.php.pre_arearemove" "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\SimpleXlsx.php.pre_fgetcsv"                     "$R\backend\src\Utils\SimpleXlsx.php"
+```
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
