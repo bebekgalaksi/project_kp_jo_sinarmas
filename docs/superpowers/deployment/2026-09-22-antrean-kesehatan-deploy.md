@@ -1,0 +1,211 @@
+# Deployment: Antrean Data Kesehatan Pekerja
+
+Tanggal: 2026-09-22
+Status: **Berhasil diterapkan & terverifikasi**
+
+## Ringkasan
+
+Fitur **Antrean Data Kesehatan Pekerja** (reset harian + import Excel ber-scope
+Karyawan/Vendor) telah di-deploy ke server produksi.
+
+| Item | Nilai |
+|---|---|
+| Server | `10.168.241.78` (Windows) |
+| SSH user | `deploy` |
+| Web root | `C:\server\Apache24\htdocs\ehfs\fittowork\` |
+| Backend root | `C:\server\Apache24\htdocs\ehfs\fittowork\backend\` |
+| Apache | `C:\server\Apache24\` |
+| PHP | 8.5.10 (CLI), `php.exe` |
+| Database | MSSQL `localhost:1433`, DB `fittowork_db` |
+| DB user | `fittowork_user` |
+| sqlcmd | `C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE` |
+
+### Peta arsitektur deploy
+
+```
+C:\server\Apache24\htdocs\ehfs\fittowork\      <- web root (frontend build output)
+├── index.html                                 <- dari frontend/dist/index.html
+├── assets/                                    <- dari frontend/dist/assets/
+│   ├── index-<hash>.js
+│   └── index-<hash>.css
+├── *.png / *.svg / *.jpg / *.webp             <- aset statis publik
+└── backend/                                   <- aplikasi PHP
+    ├── .env                                   <- JANGAN ditimpa (konfigurasi server)
+    ├── public/index.php                       <- router
+    ├── src/                                   <- Core, Modules, Utils, Config
+    ├── vendor/                                <- dependency composer (jangan diubah)
+    ├── migrations/                            <- skrip migrasi DB
+    └── deploy_backup/                         <- backup pre-deploy
+```
+
+Catatan: **tidak ada** folder `frontend/` di server — hasil build Vite (`dist/`)
+di-copy langsung ke web root.
+
+## Perubahan yang Di-deploy
+
+### Backend
+| File | Aksi |
+|---|---|
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | **baru** |
+| `backend/src/Modules/FitToWork/KesehatanController.php` | diubah (hook antrean) |
+| `backend/src/Modules/FitToWork/PekerjaController.php` | diubah (cleanup antrean) |
+| `backend/src/Core/Constants.php` | diubah (konstanta antrean) |
+| `backend/public/index.php` | diubah (5 rute baru) |
+| `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql` | **baru** |
+
+### Database
+- Tabel `ftw_antrean_kesehatan` (9 kolom)
+- `UX_ftw_antrean_active` — filtered unique index `(pekerja_id, tanggal_antrean) WHERE status_antrean='menunggu'`
+- `IX_ftw_antrean_tanggal_status`, `IX_ftw_antrean_pekerja_id`
+- `FK_ftw_antrean_pekerja_id`, `FK_ftw_antrean_kesehatan_id`
+
+### Frontend
+- `index.html` + `assets/index-<hash>.js/.css` (build baru)
+- Bundle lama (`index-Ba38NF1e.js`, `index-CzuA4o71.css`) dihapus
+
+## Prosedur Deployment
+
+### 0. Prasyarat di mesin lokal
+
+```bash
+cd /path/to/projek_1
+```
+
+Gunakan helper SSH berbasis password (tanpa `sshpass`). Helper yang dipakai:
+`/tmp/opencode/sshx.py` (perintah) dan `/tmp/opencode/ssh_put2.py` (upload file
+via base64 + `certutil` chunked).
+
+### 1. Build frontend
+
+```bash
+cd frontend
+npm install          # bila node_modules belum ada
+npm run build        # menghasilkan frontend/dist/
+```
+
+### 2. Backup file backend yang akan ditimpa
+
+Selalu backup sebelum menimpa:
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260922_predeploy"
+mkdir $B
+copy /Y "$R\backend\public\index.php"                                  "$B\index.php"
+copy /Y "$R\backend\src\Core\Constants.php"                           "$B\Constants.php"
+copy /Y "$R\backend\src\Modules\FitToWork\KesehatanController.php"    "$B\KesehatanController.php"
+copy /Y "$R\backend\src\Modules\FitToWork\PekerjaController.php"      "$B\PekerjaController.php"
+```
+
+> Catatan: hindari variabel `%TS%` di dalam perintah `cmd` yang dikirim lewat
+> SSH — ekspansi variabel tidak berjalan seperti di shell interaktif. Pakai nama
+> folder literal.
+
+### 3. Upload file backend
+
+```
+backend/public/index.php                                   -> $R\backend\public\index.php
+backend/src/Core/Constants.php                             -> $R\backend\src\Core\Constants.php
+backend/src/Modules/FitToWork/AntreanKesehatanController.php -> $R\backend\src\Modules\FitToWork\
+backend/src/Modules/FitToWork/KesehatanController.php      -> $R\backend\src\Modules\FitToWork\
+backend/src/Modules/FitToWork/PekerjaController.php        -> $R\backend\src\Modules\FitToWork\
+backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql    -> $R\backend\migrations\
+```
+
+Buat folder `backend\migrations` lebih dulu bila belum ada:
+
+```powershell
+if not exist "$R\backend\migrations" mkdir "$R\backend\migrations"
+```
+
+### 4. Jalankan migrasi database
+
+```powershell
+& 'C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE' `
+  -S localhost -U fittowork_user -P <password> -C -d fittowork_db `
+  -i 'C:\server\Apache24\htdocs\ehfs\fittowork\backend\migrations\2026-09-22_ftw_antrean_kesehatan.sql'
+```
+
+Migrasi bersifat **idempoten** — aman dijalankan berulang.
+
+### 5. Upload frontend
+
+```
+frontend/dist/index.html        -> $R\index.html
+frontend/dist/assets/*.js|*.css -> $R\assets\
+```
+
+Hapus bundle lama (nama hash berubah setiap build):
+
+```powershell
+del /Q "$R\assets\index-Ba38NF1e.js" "$R\assets\index-CzuA4o71.css"
+```
+
+### 6. Verifikasi pasca-deploy
+
+```powershell
+# Health check
+Invoke-WebRequest http://localhost/ehfs/fittowork/api/health -UseBasicParsing
+
+# Endpoint baru harus 401 (butuh login), BUKAN 404/500
+Invoke-WebRequest http://localhost/ehfs/fittowork/api/fittowork/antrean -UseBasicParsing
+
+# Login + uji endpoint
+$b = @{ nama_lengkap='PPKK'; password='111' } | ConvertTo-Json
+$t = Invoke-RestMethod http://localhost/ehfs/fittowork/api/auth/login -Method Post -Body $b -ContentType 'application/json'
+$h = @{ Authorization = 'Bearer ' + $t.access_token }
+Invoke-RestMethod 'http://localhost/ehfs/fittowork/api/fittowork/antrean/scope-options' -Headers $h
+Invoke-RestMethod 'http://localhost/ehfs/fittowork/api/fittowork/antrean?page=1&size=20' -Headers $h
+```
+
+## Hasil Verifikasi (2026-09-22)
+
+| Uji | Hasil |
+|---|---|
+| Migrasi DB | `Created table ftw_antrean_kesehatan` — sukses |
+| Tabel + 5 index/FK + 9 kolom | Terverifikasi via `sys.indexes`/`sys.foreign_keys`/`sys.columns` |
+| `GET /api/health` | 200 `{"status":"ok",...}` |
+| Endpoint baru tanpa token | 401 (rute terdaftar, controller ter-autoload) |
+| Login `PPKK` | OK |
+| `GET /antrean/scope-options` | OK — `karyawan=0`, `vendor=2` (hanya yang punya pekerja) |
+| `GET /antrean?page=1&size=20` | OK — `total=0`, `tanggal=2026-09-22` (default hari ini) |
+| `GET /antrean/template?scope_type=vendor&scope_id=6` | OK — 8103 byte, `Content-Type` xlsx |
+| Frontend `index.html` | 200, mereferensikan bundle baru |
+
+## Rollback
+
+Bila terjadi masalah, kembalikan file dari backup lalu restart bila perlu:
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260922_predeploy"
+copy /Y "$B\index.php"                               "$R\backend\public\index.php"
+copy /Y "$B\Constants.php"                           "$R\backend\src\Core\Constants.php"
+copy /Y "$B\KesehatanController.php"                 "$R\backend\src\Modules\FitToWork\KesehatanController.php"
+copy /Y "$B\PekerjaController.php"                   "$R\backend\src\Modules\FitToWork\PekerjaController.php"
+```
+
+Untuk tabel antrean, migrasi bersifat additive (tabel baru) sehingga **tidak
+mengganggu** fitur lama. Bila perlu dibersihkan:
+
+```sql
+DROP TABLE dbo.ftw_antrean_kesehatan;
+```
+
+## Catatan Operasional
+
+- **Tanpa cron**: reset harian murni berbasis kolom `tanggal_antrean`; tampilan
+  "hari ini" = `WHERE tanggal_antrean = CAST(today AS date)`.
+- **Opcache**: perubahan PHP langsung terbaca tanpa restart Apache (terverifikasi
+  oleh respons endpoint baru). Bila ragu, restart `Apache24` via
+  `C:\server\Apache24\bin\httpd.exe -k restart`.
+- **Kredensial**: password DB dan JWT ada di `backend/.env` (gitignored). Jangan
+  menimpa `.env` saat deploy — file ini berbeda dari repo lokal.
+- **Akun seed**: `PPKK`/`111`, `EHFS`/`ehfs` berfungsi; akun `master` di server
+  ini menggunakan password berbeda dari dump contoh.
+
+## Referensi
+
+- Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
+- Rencana: `docs/superpowers/plans/2026-09-22-antrean-kesehatan.md`
+- Migrasi: `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql`
