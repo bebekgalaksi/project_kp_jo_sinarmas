@@ -44,6 +44,15 @@ final class Constants {
     public const UPLOAD_UPLOADED = 'uploaded';
     public const UPLOAD_MANUAL = 'Manual';
 
+    /** Status antrean pemeriksaan kesehatan. */
+    public const ANTREAN_MENUNGGU = 'menunggu';
+    public const ANTREAN_SELESAI = 'selesai';
+    public const ANTREAN_DIBATALKAN = 'dibatalkan';
+
+    /** Jenis scope pemilihan antrean (satu kali import = satu scope). */
+    public const SCOPE_KARYAWAN = 'karyawan';
+    public const SCOPE_VENDOR = 'vendor';
+
     /** Nilai romberg test. */
     public const ROMBERG_NEGATIF = 'Negatif';
     public const ROMBERG_POSITIF = 'Positif';

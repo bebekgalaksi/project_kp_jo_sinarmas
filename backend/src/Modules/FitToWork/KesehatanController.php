@@ -184,11 +184,51 @@ class KesehatanController {
         }
 
         $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        $row = $stmt->fetch();
 
-        // Update worker's status_upload to 'uploaded'
-        $pdo->prepare("UPDATE ftw_pekerja SET status_upload = ? WHERE pekerja_id = ?")->execute([Constants::UPLOAD_UPLOADED, $pekerjaId]);
+        // Insert pemeriksaan + penandaan antrean dijalankan dalam satu transaksi
+        // agar tidak ada kondisi pemeriksaan tersimpan namun antrean tetap
+        // 'menunggu' (menyebabkan pekerja diperiksa berulang).
+        $pdo->beginTransaction();
+        try {
+            $stmt->execute($params);
+            $row = $stmt->fetch();
+
+            // Update worker's status_upload to 'uploaded'
+            $pdo->prepare("UPDATE ftw_pekerja SET status_upload = ? WHERE pekerja_id = ?")->execute([Constants::UPLOAD_UPLOADED, $pekerjaId]);
+
+            // Tandai entri antrean sebagai selesai.
+            // Prioritas: antrean_id yang dikirim frontend (deterministik, sesuai
+            // baris yang dibuka petugas). Fallback: entri aktif milik pekerja —
+            // cross-day diizinkan, entri tanggal lama tetap ditandai selesai.
+            $kesehatanId = (int)$row['kesehatan_id'];
+            $antreanId = (int)($body['antrean_id'] ?? 0);
+
+            if ($antreanId > 0) {
+                $pdo->prepare("
+                    UPDATE ftw_antrean_kesehatan
+                    SET status_antrean = ?, kesehatan_id = ?, completed_at = SYSDATETIMEOFFSET()
+                    WHERE antrean_id = ? AND pekerja_id = ? AND status_antrean = ?
+                ")->execute([Constants::ANTREAN_SELESAI, $kesehatanId, $antreanId, $pekerjaId, Constants::ANTREAN_MENUNGGU]);
+            } else {
+                $pdo->prepare("
+                    UPDATE ftw_antrean_kesehatan
+                    SET status_antrean = ?, kesehatan_id = ?, completed_at = SYSDATETIMEOFFSET()
+                    WHERE antrean_id = (
+                        SELECT TOP 1 antrean_id
+                        FROM ftw_antrean_kesehatan
+                        WHERE pekerja_id = ? AND status_antrean = ?
+                        ORDER BY tanggal_antrean DESC, antrean_id DESC
+                    )
+                ")->execute([Constants::ANTREAN_SELESAI, $kesehatanId, $pekerjaId, Constants::ANTREAN_MENUNGGU]);
+            }
+
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
 
         Response::json(self::formatKesehatan($row), 201);
     }
@@ -269,15 +309,46 @@ class KesehatanController {
 
         $pekerjaId = (int)$row['pekerja_id'];
 
-        $pdo->prepare("DELETE FROM ftw_kesehatan WHERE kesehatan_id = ?")->execute([$kesehatanId]);
+        // Semua langkah dijalankan dalam transaksi agar kegagalan UPDATE tidak
+        // meninggalkan state setengah jalan dan tidak membuat pemeriksaan
+        // menjadi tidak bisa dihapus.
+        $pdo->beginTransaction();
+        try {
+            // Jika pemeriksaan ini terkait entri antrean, kembalikan ke 'menunggu'
+            // agar pekerja masuk kembali ke daftar antrean (konsistensi queue).
+            // Guard: hanya aktifkan kembali bila TIDAK ada entri 'menunggu' lain
+            // pada (pekerja, tanggal) yang sama — mencegah pelanggaran filtered
+            // unique index UX_ftw_antrean_active.
+            $pdo->prepare("
+                UPDATE ftw_antrean_kesehatan
+                SET status_antrean = ?, kesehatan_id = NULL, completed_at = NULL
+                WHERE kesehatan_id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM ftw_antrean_kesehatan x
+                      WHERE x.pekerja_id = ftw_antrean_kesehatan.pekerja_id
+                        AND x.tanggal_antrean = ftw_antrean_kesehatan.tanggal_antrean
+                        AND x.status_antrean = ?
+                        AND x.antrean_id <> ftw_antrean_kesehatan.antrean_id
+                  )
+            ")->execute([Constants::ANTREAN_MENUNGGU, $kesehatanId, Constants::ANTREAN_MENUNGGU]);
 
-        // Check if worker still has any health records left
-        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM ftw_kesehatan WHERE pekerja_id = ?");
-        $countStmt->execute([$pekerjaId]);
-        $remaining = (int)$countStmt->fetchColumn();
+            $pdo->prepare("DELETE FROM ftw_kesehatan WHERE kesehatan_id = ?")->execute([$kesehatanId]);
 
-        if ($remaining === 0) {
-            $pdo->prepare("UPDATE ftw_pekerja SET status_upload = ? WHERE pekerja_id = ?")->execute([Constants::UPLOAD_PENDING, $pekerjaId]);
+            // Check if worker still has any health records left
+            $countStmt = $pdo->prepare("SELECT COUNT(*) FROM ftw_kesehatan WHERE pekerja_id = ?");
+            $countStmt->execute([$pekerjaId]);
+            $remaining = (int)$countStmt->fetchColumn();
+
+            if ($remaining === 0) {
+                $pdo->prepare("UPDATE ftw_pekerja SET status_upload = ? WHERE pekerja_id = ?")->execute([Constants::UPLOAD_PENDING, $pekerjaId]);
+            }
+
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
 
         Response::json([

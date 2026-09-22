@@ -301,9 +301,20 @@ class PekerjaController {
             Response::notFound("Pekerja");
         }
 
-        // Delete health records first
-        $pdo->prepare("DELETE FROM ftw_kesehatan WHERE pekerja_id = ?")->execute([$pekerjaId]);
-        $pdo->prepare("DELETE FROM ftw_pekerja WHERE pekerja_id = ?")->execute([$pekerjaId]);
+        // Delete antrean + health records first (FK NO ACTION: harus manual),
+        // dalam satu transaksi agar tidak meninggalkan data yatim bila gagal.
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare("DELETE FROM ftw_antrean_kesehatan WHERE pekerja_id = ?")->execute([$pekerjaId]);
+            $pdo->prepare("DELETE FROM ftw_kesehatan WHERE pekerja_id = ?")->execute([$pekerjaId]);
+            $pdo->prepare("DELETE FROM ftw_pekerja WHERE pekerja_id = ?")->execute([$pekerjaId]);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
 
         Response::json(["success" => true, "message" => "Pekerja berhasil dihapus."], 200);
     }

@@ -10,6 +10,7 @@ use App\Modules\Shared\UserController;
 use App\Modules\FitToWork\LookupController;
 use App\Modules\FitToWork\PekerjaController;
 use App\Modules\FitToWork\KesehatanController;
+use App\Modules\FitToWork\AntreanKesehatanController;
 use App\Modules\FitToWork\RekapController;
 use App\Modules\FitToWork\MasterDataController;
 use Dotenv\Dotenv;
@@ -149,7 +150,29 @@ try {
         if ($method === 'DELETE') KesehatanController::deleteKesehatan($request, $kesehatanId);
     }
 
-    // 7. Fit to Work - Rekap
+    // 7. Fit to Work - Antrean Kesehatan
+    // Catatan: rute literal (/scope-options, /template, /import) didaftarkan
+    // SEBELUM rute regex /antrean/{id} agar tidak tertelan sebagai id.
+    if ($method === 'GET' && $uri === '/api/fittowork/antrean') {
+        AntreanKesehatanController::listAntrean($request);
+    }
+    if ($method === 'GET' && $uri === '/api/fittowork/antrean/summary') {
+        AntreanKesehatanController::summaryAntrean($request);
+    }
+    if ($method === 'GET' && $uri === '/api/fittowork/antrean/scope-options') {
+        AntreanKesehatanController::scopeOptions($request);
+    }
+    if ($method === 'GET' && $uri === '/api/fittowork/antrean/template') {
+        AntreanKesehatanController::downloadTemplate($request);
+    }
+    if ($method === 'POST' && $uri === '/api/fittowork/antrean/import') {
+        AntreanKesehatanController::importAntrean($request);
+    }
+    if (preg_match('#^/api/fittowork/antrean/(\d+)$#', $uri, $m)) {
+        if ($method === 'DELETE') AntreanKesehatanController::deleteAntrean($request, (int)$m[1]);
+    }
+
+    // 8. Fit to Work - Rekap
     if ($method === 'GET' && $uri === '/api/fittowork/rekap') {
         RekapController::listRekap($request);
     }

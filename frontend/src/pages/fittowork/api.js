@@ -308,6 +308,86 @@ export async function deleteKesehatan(id) {
   if (!res.ok) throw new Error('Gagal menghapus data kesehatan.');
 }
 
+// --- ANTREAN KESEHATAN ---------------------------------------
+// Antrean pekerja yang harus diperiksa kesehatannya. Di-reset harian
+// berdasarkan `tanggal`; hanya pekerja hasil Import Excel yang masuk antrean.
+export async function listAntrean(params = {}) {
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString();
+  const res = await apiFetch(`/api/fittowork/antrean${qs ? `?${qs}` : ''}`);
+  if (!res.ok) throw new Error('Gagal mengambil data antrean.');
+  return unwrapList(await res.json());
+}
+
+export async function getAntreanSummary(params = {}) {
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString();
+  const res = await apiFetch(`/api/fittowork/antrean/summary${qs ? `?${qs}` : ''}`);
+  if (!res.ok) throw new Error('Gagal mengambil ringkasan antrean.');
+  return res.json();
+}
+
+// Opsi scope: hanya Tipe Karyawan / Vendor yang sudah punya data pekerja.
+export async function getAntreanScopeOptions() {
+  const res = await apiFetch('/api/fittowork/antrean/scope-options');
+  if (!res.ok) throw new Error('Gagal mengambil pilihan Karyawan/Vendor.');
+  return res.json(); // { karyawan: [...], vendor: [...] }
+}
+
+// scope = { type: 'karyawan' | 'vendor', id: number }
+function scopeQuery({ type, id } = {}) {
+  const qs = new URLSearchParams();
+  if (type) qs.set('scope_type', type);
+  if (id != null && id !== '') qs.set('scope_id', String(id));
+  return qs.toString();
+}
+
+export async function downloadTemplateAntrean(scope) {
+  const token = getToken();
+  const qs = scopeQuery(scope);
+  const res = await fetch(withBase(`/api/fittowork/antrean/template${qs ? `?${qs}` : ''}`), {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error?.message || 'Gagal mengunduh template antrean.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'template_import_antrean.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export async function importAntrean(file, scope) {
+  const token = getToken();
+  const formData = new FormData();
+  formData.append('file', file);
+  if (scope?.type) formData.append('scope_type', scope.type);
+  if (scope?.id != null && scope?.id !== '') formData.append('scope_id', String(scope.id));
+  const res = await fetch(withBase('/api/fittowork/antrean/import'), {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || 'Gagal mengimpor antrean.');
+  return data; // { success, queued, skipped, errors, warnings, message }
+}
+
+export async function deleteAntrean(id) {
+  const res = await apiFetch(`/api/fittowork/antrean/${id}`, { method: 'DELETE' });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error?.message || 'Gagal mengeluarkan pekerja dari antrean.');
+  return data;
+}
+
 export async function listRekap(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))

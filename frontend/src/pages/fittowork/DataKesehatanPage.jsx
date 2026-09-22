@@ -2,11 +2,15 @@ import { useEffect, useState, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
-  listPekerja,
+  listAntrean,
   createKesehatan,
   updateKesehatan,
   deleteKesehatan,
   getKesehatanByPekerja,
+  getAntreanScopeOptions,
+  downloadTemplateAntrean,
+  importAntrean,
+  deleteAntrean,
   getAllLookups
 } from './api';
 import './DataKesehatanPage.css';
@@ -53,6 +57,19 @@ const EMPTY_FORM = {
   submitted_at: ''
 };
 
+const pad = (n) => String(n).padStart(2, '0');
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const formatDateDisplay = (dateStr) => {
+  if (!dateStr) return '-';
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
 export default function DataKesehatanPage() {
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
@@ -63,14 +80,16 @@ export default function DataKesehatanPage() {
   const canSwitchModule = Boolean(user);
 
   const [pekerjaList, setPekerjaList] = useState([]);
-  const [asalList, setAsalList] = useState([]);
-  const [pekerjaanList, setPekerjaanList] = useState([]);
   const [petugasMedisList, setPetugasMedisList] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Tanggal antrean aktif (default hari ini). Antrean kosong otomatis saat
+  // tanggal berganti karena tampilan hanya memuat entri tanggal tsb.
+  const [selectedDate, setSelectedDate] = useState(todayStr());
+
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'pending', 'uploaded'
+  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'menunggu', 'selesai'
 
   // Form State
   const [targetPekerja, setTargetPekerja] = useState(null); // Pekerja yg sedang diinput kesehatannya
@@ -83,23 +102,35 @@ export default function DataKesehatanPage() {
   const [historyList, setHistoryList] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
+  // Import Antrean State
+  const [importOpen, setImportOpen] = useState(false);
+  const [scopeOptions, setScopeOptions] = useState({ karyawan: [], vendor: [] });
+  const [scopeType, setScopeType] = useState(''); // 'karyawan' | 'vendor'
+  const [scopeId, setScopeId] = useState('');
+  const [importFile, setImportFile] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+
   // Toast
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
 
+  // Pagination state (server-side; data bisa > 100 baris per tanggal)
+  const [page, setPage] = useState(1);
+  const [size] = useState(20);
+  const [total, setTotal] = useState(0);
+
   // ── Fetch Data ──
-  const fetchPekerja = async () => {
+  const fetchAntrean = async (tanggal = selectedDate, pageArg = page, searchArg = searchQuery) => {
     try {
       setLoading(true);
-      const [result, lookups] = await Promise.all([
-        listPekerja({ page: 1, size: 100 }),
-        getAllLookups()
-      ]);
-      if (lookups) {
-        setAsalList(lookups.asal || []);
-        setPekerjaanList(lookups.pekerjaan || []);
-        setPetugasMedisList(lookups.medis || []);
-      }
+      const result = await listAntrean({
+        tanggal,
+        page: pageArg,
+        size,
+        search: searchArg.trim() || undefined,
+      });
       setPekerjaList(result.data);
+      setTotal(result.total ?? result.data.length);
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -107,9 +138,42 @@ export default function DataKesehatanPage() {
     }
   };
 
+  const fetchLookups = async () => {
+    try {
+      const lookups = await getAllLookups();
+      if (lookups) {
+        setPetugasMedisList(lookups.medis || []);
+      }
+    } catch (err) {
+      // lookup gagal tidak fatal bagi tabel antrean
+    }
+  };
+
+  // Refetch saat tanggal atau halaman berubah. Pencarian ditangani debounce
+  // di efek terpisah di bawah agar tidak memicu request tiap ketikan.
   useEffect(() => {
-    fetchPekerja();
+    fetchAntrean(selectedDate, page, searchQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDate, page]);
+
+  // Debounce pencarian lalu reset ke halaman 1.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setPage(1);
+      fetchAntrean(selectedDate, 1, searchQuery);
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
+
+  useEffect(() => {
+    fetchLookups();
   }, []);
+
+  // Reset halaman ketika tanggal antrean berubah.
+  useEffect(() => {
+    setPage(1);
+  }, [selectedDate]);
 
   const searchInputRef = useRef(null);
 
@@ -138,6 +202,8 @@ export default function DataKesehatanPage() {
           setEditingKesehatanId(null);
         } else if (historyPekerja) {
           setHistoryPekerja(null);
+        } else if (importOpen) {
+          closeImport();
         } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
           // Navigate back to Fit to Work dashboard
           navigate('/ftw');
@@ -146,7 +212,7 @@ export default function DataKesehatanPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [targetPekerja, historyPekerja, navigate]);
+  }, [targetPekerja, historyPekerja, importOpen, navigate]);
 
   // Autofocus first editable field when modal opens
   useEffect(() => {
@@ -256,7 +322,7 @@ export default function DataKesehatanPage() {
         const updated = await getKesehatanByPekerja(historyPekerja.pekerja_id);
         setHistoryList(updated || []);
       }
-      fetchPekerja();
+      fetchAntrean(); // entri antrean terkait kembali berstatus menunggu
     } catch (err) {
       showToast(err.message || 'Gagal menghapus pemeriksaan.', 'error');
     }
@@ -348,6 +414,11 @@ export default function DataKesehatanPage() {
         await updateKesehatan(editingKesehatanId, payloadKesehatan);
         showToast('Data Pemeriksaan berhasil diperbarui!', 'success');
       } else {
+        // Kirim antrean_id agar entri antrean yang selesai deterministik
+        // (sesuai baris tanggal yang dibuka petugas).
+        if (targetPekerja.antrean_id) {
+          payloadKesehatan.antrean_id = targetPekerja.antrean_id;
+        }
         await createKesehatan(payloadKesehatan);
         showToast('Data Pemeriksaan baru berhasil disimpan!', 'success');
       }
@@ -358,7 +429,7 @@ export default function DataKesehatanPage() {
         const updated = await getKesehatanByPekerja(historyPekerja.pekerja_id);
         setHistoryList(updated || []);
       }
-      fetchPekerja(); // Refresh list
+      fetchAntrean(); // Refresh antrean tanggal aktif
 
     } catch (err) {
       showToast(err.message || 'Terjadi kesalahan', 'error');
@@ -367,34 +438,117 @@ export default function DataKesehatanPage() {
     }
   };
 
-  // ── Derived Data (Filter & Search) ──
-  const filtered = useMemo(() => {
-    return pekerjaList.filter(p => {
-      // 1. Search text
-      const term = searchQuery.toLowerCase();
-      const matchName = p.nama_pekerja?.toLowerCase().includes(term);
-      const matchJob = (pekerjaanList.find(pk => pk.pekerjaan_id === p.pekerjaan_id)?.jenis_pekerjaan || p.nama_pekerjaan || '').toLowerCase().includes(term);
-      const matchAsal = (asalList.find(a => a.asal_id === p.asal_id)?.nama_asal || '').toLowerCase().includes(term);
-      if (searchQuery && !(matchName || matchJob || matchAsal)) return false;
+  const handleDeleteFromQueue = async (antreanId, nama) => {
+    if (!window.confirm(`Keluarkan ${nama} dari antrean pemeriksaan?`)) return;
+    try {
+      await deleteAntrean(antreanId);
+      showToast(`${nama} berhasil dikeluarkan dari antrean.`, 'success');
+      fetchAntrean();
+    } catch (err) {
+      showToast(err.message || 'Gagal mengeluarkan pekerja dari antrean.', 'error');
+    }
+  };
 
-      // 2. Status Filter
-      if (filterStatus !== 'all') {
-        const hasChecks = (p.total_kesehatan > 0) || (p.status_upload === 'uploaded');
-        if (filterStatus === 'uploaded' && !hasChecks) return false;
-        if (filterStatus === 'pending' && hasChecks) return false;
+  // ── Import Antrean ──
+  const openImport = async () => {
+    setImportOpen(true);
+    setScopeType('');
+    setScopeId('');
+    setImportFile(null);
+    setImportResult(null);
+    try {
+      const opts = await getAntreanScopeOptions();
+      setScopeOptions(opts || { karyawan: [], vendor: [] });
+    } catch (err) {
+      showToast(err.message || 'Gagal memuat pilihan Karyawan/Vendor.', 'error');
+    }
+  };
+
+  const closeImport = () => {
+    setImportOpen(false);
+    setImportFile(null);
+    setImportResult(null);
+    setImporting(false);
+  };
+
+  const scopeReady = Boolean(scopeType && scopeId !== '');
+  const currentScope = { type: scopeType, id: scopeId };
+
+  const handleScopeTypeChange = (type) => {
+    setScopeType(type);
+    setScopeId(''); // pilih salah satu; reset id saat tipe berubah
+  };
+
+  const handleDownloadTemplate = async () => {
+    if (!scopeReady) {
+      showToast('Pilih Tipe Karyawan atau Vendor terlebih dahulu.', 'error');
+      return;
+    }
+    try {
+      await downloadTemplateAntrean(currentScope);
+    } catch (err) {
+      showToast(err.message || 'Gagal mengunduh template.', 'error');
+    }
+  };
+
+  const handleImportFileChange = (e) => {
+    const f = e.target.files?.[0];
+    if (f) {
+      const ext = f.name.split('.').pop()?.toLowerCase();
+      if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+        showToast('Format file harus .xlsx atau .csv.', 'error');
+        e.target.value = '';
+        return;
       }
+      setImportFile(f);
+    }
+  };
 
-      return true;
-    });
-  }, [pekerjaList, asalList, pekerjaanList, searchQuery, filterStatus]);
+  const handleImportSubmit = async () => {
+    if (!scopeReady) {
+      showToast('Pilih Tipe Karyawan atau Vendor terlebih dahulu.', 'error');
+      return;
+    }
+    if (!importFile) {
+      showToast('Pilih file terlebih dahulu.', 'error');
+      return;
+    }
+    setImporting(true);
+    setImportResult(null);
+    try {
+      const result = await importAntrean(importFile, currentScope);
+      setImportResult(result);
+      if (result.queued > 0) {
+        showToast(result.message, 'success');
+        // Arahkan tampilan ke tanggal antrean hari ini agar hasil terlihat.
+        setSelectedDate(todayStr());
+        fetchAntrean(todayStr());
+      }
+    } catch (err) {
+      showToast(err.message || 'Gagal mengimpor antrean.', 'error');
+      setImporting(false);
+    }
+  };
 
-  // Statistik
+  // ── Derived Data ──
+  // Pencarian & pagination dilakukan di server; filter status tetap lokal agar
+  // responsif. `pekerjaList` hanya berisi baris halaman aktif.
+  const filtered = useMemo(() => {
+    if (filterStatus === 'all') return pekerjaList;
+    return pekerjaList.filter(p => p.status_antrean === filterStatus);
+  }, [pekerjaList, filterStatus]);
+
+  // Statistik untuk tanggal terpilih (dihitung dari seluruh hasil, bukan hanya
+  // halaman aktif; server mengirim total per halaman+filter).
   const stats = useMemo(() => {
-    const total = pekerjaList.length;
-    const uploaded = pekerjaList.filter(p => (p.total_kesehatan > 0) || (p.status_upload === 'uploaded')).length;
-    const pending = total - uploaded;
-    return { total, uploaded, pending };
-  }, [pekerjaList]);
+    const menunggu = pekerjaList.filter(p => p.status_antrean === 'menunggu').length;
+    const selesai = pekerjaList.filter(p => p.status_antrean === 'selesai').length;
+    return { total, menunggu, selesai };
+  }, [pekerjaList, total]);
+
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const rangeStart = total === 0 ? 0 : (page - 1) * size + 1;
+  const rangeEnd = Math.min(page * size, total);
 
   return (
     <div className="dk-root">
@@ -453,26 +607,58 @@ export default function DataKesehatanPage() {
               <h1 className="dk-page-title" style={{ margin: 0 }}>Data Kesehatan Pekerja</h1>
             </div>
           </div>
+
+          <div className="app-subpage-actions">
+            <button id="import-antrean-btn" className="dk-add-btn" onClick={openImport}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Import Antrean
+            </button>
+          </div>
         </div>
 
         {/* Stats */}
         <div className="dk-stats">
           <div className="dk-stat-card">
-            <span className="dk-stat-label">TOTAL PEKERJA</span>
+            <span className="dk-stat-label">TOTAL ANTREAN ({formatDateDisplay(selectedDate)})</span>
             <span className="dk-stat-value">{stats.total}</span>
           </div>
           <div className="dk-stat-card">
-            <span className="dk-stat-label">BELUM CEK (PENDING)</span>
-            <span className="dk-stat-value" style={{ color: '#854d0e' }}>{stats.pending}</span>
+            <span className="dk-stat-label">MENUNGGU DIPERIKSA</span>
+            <span className="dk-stat-value" style={{ color: '#854d0e' }}>{stats.menunggu}</span>
           </div>
           <div className="dk-stat-card orange">
-            <span className="dk-stat-label">SUDAH CEK (UPLOADED)</span>
-            <span className="dk-stat-value" style={{ color: '#16a34a' }}>{stats.uploaded}</span>
+            <span className="dk-stat-label">SUDAH DIPERIKSA</span>
+            <span className="dk-stat-value" style={{ color: '#16a34a' }}>{stats.selesai}</span>
           </div>
         </div>
 
         {/* Toolbar */}
         <div className="dk-toolbar">
+          <div className="dk-date-wrap">
+            <label className="dk-date-label" htmlFor="antrean-date">Tanggal Antrean</label>
+            <input
+              id="antrean-date"
+              type="date"
+              className="dk-date-input"
+              value={selectedDate}
+              onChange={e => setSelectedDate(e.target.value || todayStr())}
+            />
+            {selectedDate !== todayStr() && (
+              <button
+                type="button"
+                className="dk-date-today-btn"
+                onClick={() => setSelectedDate(todayStr())}
+                title="Kembali ke antrean hari ini"
+              >
+                Hari Ini
+              </button>
+            )}
+          </div>
+
           <select
             className="dk-search"
             style={{ paddingLeft: '0.8rem', minWidth: '150px', flex: '0 1 auto' }}
@@ -480,8 +666,8 @@ export default function DataKesehatanPage() {
             onChange={e => setFilterStatus(e.target.value)}
           >
             <option value="all">Semua Status</option>
-            <option value="pending">Pending (Belum Cek)</option>
-            <option value="uploaded">Uploaded (Sudah Cek)</option>
+            <option value="menunggu">Menunggu Diperiksa</option>
+            <option value="selesai">Sudah Diperiksa</option>
           </select>
 
           <div className="dk-search-wrap">
@@ -530,23 +716,29 @@ export default function DataKesehatanPage() {
                 </thead>
                 <tbody>
                   {filtered.map((p, idx) => {
-                    const checkCount = p.total_kesehatan ?? (p.status_upload === 'uploaded' ? 1 : 0);
-                    const hasChecked = checkCount > 0;
+                    const isSelesai = p.status_antrean === 'selesai';
+                    const checkCount = p.total_kesehatan ?? 0;
+                    const hasChecked = isSelesai || checkCount > 0;
 
                     return (
-                      <tr key={p.pekerja_id}>
+                      <tr key={p.antrean_id}>
                         <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
-                        <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
+                        <td style={{ fontWeight: 600 }}>
+                          {p.nama_pekerja}
+                          {p.catatan && (
+                            <span className="dk-queue-note" title={p.catatan}>⚠ duplikat</span>
+                          )}
+                        </td>
                         <td>{p.umur ?? '—'}</td>
-                        <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal || '—'}</td>
-                        <td>{p.jenis_pekerjaan || pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan || p.nama_pekerjaan || '—'}</td>
+                        <td>{p.nama_asal || '—'}</td>
+                        <td>{p.jenis_pekerjaan || p.nama_pekerjaan || '—'}</td>
                         <td>{p.area_kerja ?? '—'}</td>
                         <td>
                           <div className="dk-status-cell">
-                            {hasChecked ? (
+                            {isSelesai ? (
                               <>
                                 <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                                  <span className="dk-badge-count checked">{checkCount}x Cek</span>
+                                  <span className="dk-badge-count checked">{checkCount > 1 ? `${checkCount}x Cek` : 'Sudah Cek'}</span>
                                   {p.latest_status_kondisi && (
                                     <span className={`dk-badge-status ${p.latest_status_kondisi === 'FIT' ? 'fit' : 'unfit'}`}>
                                       {p.latest_status_kondisi}
@@ -560,7 +752,7 @@ export default function DataKesehatanPage() {
                                 )}
                               </>
                             ) : (
-                              <span className="dk-badge-count pending">Belum Cek</span>
+                              <span className="dk-badge-count pending">Menunggu Diperiksa</span>
                             )}
                           </div>
                         </td>
@@ -591,6 +783,20 @@ export default function DataKesehatanPage() {
                                 <span>Riwayat ({checkCount})</span>
                               </button>
                             )}
+
+                            {!isSelesai && (
+                              <button
+                                className="dk-table-action-btn dk-btn-queue-remove"
+                                onClick={() => handleDeleteFromQueue(p.antrean_id, p.nama_pekerja)}
+                                title="Keluarkan pekerja ini dari antrean"
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                                <span>Keluarkan</span>
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -601,6 +807,34 @@ export default function DataKesehatanPage() {
             </div>
           )}
         </div>
+
+        {/* Pagination */}
+        {!loading && total > 0 && (
+          <div className="dk-pagination">
+            <span className="dk-pagination-info">
+              Menampilkan {rangeStart}–{rangeEnd} dari {total} antrean
+            </span>
+            <div className="dk-pagination-controls">
+              <button
+                type="button"
+                className="dk-page-btn"
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page <= 1}
+              >
+                Sebelumnya
+              </button>
+              <span className="dk-page-indicator">Halaman {page} dari {totalPages}</span>
+              <button
+                type="button"
+                className="dk-page-btn"
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* ── Modal Input / Edit Kesehatan ── */}
@@ -866,6 +1100,167 @@ export default function DataKesehatanPage() {
               >
                 Tutup
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal Import Antrean ── */}
+      {importOpen && (
+        <div className="dk-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeImport(); }}>
+          <div className="dk-modal dk-import-modal">
+            <div className="dk-modal-header">
+              <div>
+                <h2 className="dk-modal-title">Import Antrean Kesehatan</h2>
+                <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem' }}>
+                  Pilih <strong>Tipe Karyawan</strong> atau <strong>Vendor</strong> terlebih dahulu,
+                  lalu unduh template dan unggah file yang telah diisi.
+                </div>
+              </div>
+              <button className="dk-modal-close" onClick={closeImport}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <div className="dk-modal-body">
+              {importResult ? (
+                <div className="dk-import-result">
+                  <div className={`dk-import-icon ${importResult.queued > 0 ? 'success' : 'error'}`}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                      <polyline points="22 4 12 14.01 9 11.01" />
+                    </svg>
+                  </div>
+                  <p className="dk-import-message">{importResult.message}</p>
+                  <p className="dk-import-count">
+                    Masuk antrean: <strong>{importResult.queued}</strong>
+                    {importResult.skipped > 0 && (
+                      <span style={{ marginLeft: '1rem', color: '#64748b' }}>
+                        Dilewati: <strong>{importResult.skipped}</strong>
+                      </span>
+                    )}
+                    {importResult.errors?.length > 0 && (
+                      <span style={{ marginLeft: '1rem', color: '#dc2626' }}>
+                        Gagal: <strong>{importResult.errors.length}</strong>
+                      </span>
+                    )}
+                  </p>
+
+                  {importResult.warnings?.length > 0 && (
+                    <div className="dk-import-warnings">
+                      <p className="dk-import-errors-title">Peringatan:</p>
+                      <ul>{importResult.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+                    </div>
+                  )}
+
+                  {importResult.errors?.length > 0 && (
+                    <div className="dk-import-errors">
+                      <p className="dk-import-errors-title">Rincian Error:</p>
+                      <ul>{importResult.errors.map((er, i) => <li key={i}>{er}</li>)}</ul>
+                    </div>
+                  )}
+
+                  <div className="dk-modal-footer" style={{ borderTop: 'none', padding: '0.5rem 0 0' }}>
+                    <button className="dk-btn-cancel" onClick={closeImport}>Tutup</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="dk-import-info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="16" x2="12" y2="12" />
+                      <line x1="12" y1="8" x2="12.01" y2="8" />
+                    </svg>
+                    <span>
+                      Hanya Tipe Karyawan / Vendor yang <strong>sudah memiliki data pekerja</strong> yang tampil.
+                      Pilih salah satu sebelum mengunduh template.
+                    </span>
+                  </div>
+
+                  {/* Pilih scope: Karyawan ATAU Vendor (wajib salah satu) */}
+                  <div className="dk-scope-grid">
+                    <div className="dk-form-group">
+                      <label className="dk-form-label">Tipe Karyawan</label>
+                      <select
+                        className="dk-form-select"
+                        value={scopeType === 'karyawan' ? scopeId : ''}
+                        onChange={(e) => { handleScopeTypeChange('karyawan'); setScopeId(e.target.value); }}
+                      >
+                        <option value="">— Pilih Tipe Karyawan —</option>
+                        {scopeOptions.karyawan.map(k => (
+                          <option key={k.karyawan_id} value={k.karyawan_id}>{k.tipe_karyawan}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="dk-scope-or">ATAU</div>
+
+                    <div className="dk-form-group">
+                      <label className="dk-form-label">Vendor</label>
+                      <select
+                        className="dk-form-select"
+                        value={scopeType === 'vendor' ? scopeId : ''}
+                        onChange={(e) => { handleScopeTypeChange('vendor'); setScopeId(e.target.value); }}
+                      >
+                        <option value="">— Pilih Vendor —</option>
+                        {scopeOptions.vendor.map(v => (
+                          <option key={v.vendor_id} value={v.vendor_id}>{v.nama_vendor}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="dk-import-template-wrap">
+                    <button
+                      className="dk-btn-download-template"
+                      onClick={handleDownloadTemplate}
+                      disabled={!scopeReady}
+                      title={scopeReady ? 'Unduh template Excel' : 'Pilih Tipe Karyawan atau Vendor dulu'}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      Download Template
+                    </button>
+                  </div>
+
+                  <div className="dk-import-file-wrap">
+                    <label className={`dk-import-file-label ${!scopeReady ? 'disabled' : ''}`}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="12" y1="18" x2="12" y2="12" />
+                        <line x1="9" y1="15" x2="12" y2="18" />
+                        <line x1="15" y1="15" x2="12" y2="18" />
+                      </svg>
+                      <span>{importFile ? importFile.name : 'Pilih File Excel…'}</span>
+                      <input
+                        type="file"
+                        accept=".xlsx,.csv"
+                        onChange={handleImportFileChange}
+                        disabled={!scopeReady}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="dk-modal-footer" style={{ borderTop: 'none', padding: '0.5rem 0 0' }}>
+                    <button className="dk-btn-cancel" onClick={closeImport}>Batal</button>
+                    <button
+                      className="dk-btn-save"
+                      onClick={handleImportSubmit}
+                      disabled={!scopeReady || !importFile || importing}
+                    >
+                      {importing ? 'Mengimpor…' : 'Import Antrean'}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
