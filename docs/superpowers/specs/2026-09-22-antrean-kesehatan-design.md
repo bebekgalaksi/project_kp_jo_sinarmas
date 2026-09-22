@@ -78,19 +78,20 @@ picker.
 
 ### Isi template
 
-- Kolom: **Nama Pekerja** (dropdown pekerja yang cocok dengan scope), **Area
-  Kerja** (dropdown), **Tanggal Rencana** (opsional, diparse sebagai tanggal).
+- Kolom: **Nama Pekerja** (dropdown pekerja yang cocok dengan scope), **Tanggal
+  Rencana** (opsional, diparse sebagai tanggal).
 - Dropdown hanya berisi pekerja sesuai scope; pengguna tetap dapat mengetik nama
   di luar daftar.
+- Kolom **Area Kerja tidak dipakai** (dihapus dari template maupun kunci
+  pencocokan).
 
 ### Validasi baris saat import
 
 Dengan `scope_type` = `karyawan` | `vendor` dan `scope_id`:
 
-1. Cocokkan pekerja dengan `nama_pekerja` AND `area_kerja` (case-insensitive,
-   trim) **AND** kondisi scope
-   (`karyawan_id = scope_id` untuk scope karyawan, `vendor_id = scope_id` untuk
-   scope vendor).
+1. Cocokkan pekerja dengan `nama_pekerja` (case-insensitive, trim) **AND**
+   kondisi scope (`karyawan_id = scope_id` untuk scope karyawan,
+   `vendor_id = scope_id` untuk scope vendor). Area Kerja tidak dipakai.
 2. **0 match** → error:
    `Baris N (Nama): pekerja tidak ditemukan untuk <Tipe Karyawan/Vendor> terpilih`.
 3. **>1 match** → masukkan **semua** match dan tambahkan warning:

@@ -603,7 +603,10 @@ class SimpleXlsx {
             }
         }
 
-        while (($data = fgetcsv($handle, 4096, $delimiter)) !== false) {
+        // $escape diteruskan eksplisit: PHP 8.5+ mendeprekasi pemanggilan
+        // fgetcsv() tanpa parameter ini, dan output deprecation-nya merusak
+        // respons JSON import. Nilai "\\" menjaga perilaku lama.
+        while (($data = fgetcsv($handle, 4096, $delimiter, '"', '\\')) !== false) {
             $trimmed = array_map('trim', $data);
             $hasData = false;
             foreach ($trimmed as $v) {

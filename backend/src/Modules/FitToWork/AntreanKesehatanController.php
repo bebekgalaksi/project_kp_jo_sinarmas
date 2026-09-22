@@ -292,8 +292,8 @@ class AntreanKesehatanController {
     }
 
     /**
-     * Download template Excel antrean, dengan dropdown Nama Pekerja & Area Kerja
-     * yang discope ke Tipe Karyawan ATAU Vendor terpilih.
+     * Download template Excel antrean, dengan dropdown Nama Pekerja yang
+     * discope ke Tipe Karyawan ATAU Vendor terpilih.
      */
     public static function downloadTemplate(Request $request): void {
         $user = Middleware::authenticate($request);
@@ -314,21 +314,14 @@ class AntreanKesehatanController {
         }
 
         $namaOptions = [];
-        $areaOptions = [];
         foreach ($workers as $w) {
             $namaOptions[] = $w['nama_pekerja'];
-            if (!empty($w['area_kerja'])) {
-                $areaOptions[] = $w['area_kerja'];
-            }
         }
         $namaOptions = array_values(array_unique($namaOptions));
-        $areaOptions = array_values(array_unique($areaOptions));
-        sort($areaOptions);
 
-        $headers = ['Nama Pekerja', 'Area Kerja', 'Tanggal Rencana'];
+        $headers = ['Nama Pekerja', 'Tanggal Rencana'];
         $columnOptions = [
             0 => $namaOptions, // Nama Pekerja
-            1 => $areaOptions, // Area Kerja
         ];
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions);
@@ -390,8 +383,6 @@ class AntreanKesehatanController {
         $colExact = [
             'nama pekerja' => 'nama_pekerja',
             'nama' => 'nama_pekerja',
-            'area kerja' => 'area_kerja',
-            'area' => 'area_kerja',
             'tanggal rencana' => 'tanggal_rencana',
             'tanggal' => 'tanggal_rencana',
         ];
@@ -410,23 +401,19 @@ class AntreanKesehatanController {
         }
 
         $hasNama = in_array('nama_pekerja', $dbColumns, true);
-        $hasArea = in_array('area_kerja', $dbColumns, true);
         if (!$hasNama) {
             Response::validation("Kolom 'Nama Pekerja' wajib ada di file excel.");
-        }
-        if (!$hasArea) {
-            Response::validation("Kolom 'Area Kerja' wajib ada di file excel.");
         }
 
         $pdo = Database::getConnection();
         $today = self::today();
 
-        // Query pencocokan pekerja per baris (nama + area + scope).
+        // Query pencocokan pekerja per baris: nama + scope (Area Kerja tidak
+        // dipakai lagi sebagai kunci pencocokan).
         $matchStmt = $pdo->prepare("
             SELECT p.pekerja_id
             FROM ftw_pekerja p
             WHERE LOWER(LTRIM(RTRIM(p.nama_pekerja))) = LOWER(?)
-              AND LOWER(LTRIM(RTRIM(ISNULL(p.area_kerja, '')))) = LOWER(?)
               AND {$scopeColumn} = ?
         ");
 
@@ -457,15 +444,10 @@ class AntreanKesehatanController {
                 }
 
                 $nama = $data['nama_pekerja'] ?? '';
-                $area = $data['area_kerja'] ?? '';
                 $baris = $rowIdx + 2;
 
                 if ($nama === '') {
                     $errors[] = "Baris {$baris}: Nama pekerja kosong, dilewati.";
-                    continue;
-                }
-                if ($area === '') {
-                    $errors[] = "Baris {$baris} ({$nama}): Area Kerja kosong, dilewati.";
                     continue;
                 }
 
@@ -475,7 +457,7 @@ class AntreanKesehatanController {
                 }
                 $tanggalAntrean = $parsedTanggal ?? $today;
 
-                $matchStmt->execute([$nama, $area, $scopeId]);
+                $matchStmt->execute([$nama, $scopeId]);
                 $matches = $matchStmt->fetchAll(PDO::FETCH_COLUMN);
 
                 if (count($matches) === 0) {
@@ -500,7 +482,7 @@ class AntreanKesehatanController {
                             $pekerjaId,
                             $tanggalAntrean,
                             Constants::ANTREAN_MENUNGGU,
-                            count($matches) > 1 ? 'Nama duplikat pada area yang sama' : null,
+                            count($matches) > 1 ? 'Nama duplikat pada scope yang sama' : null,
                             $user['nama_lengkap'],
                         ]);
                         $queued++;
