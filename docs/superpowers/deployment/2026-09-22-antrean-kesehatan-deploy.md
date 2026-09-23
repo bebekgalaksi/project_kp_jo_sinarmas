@@ -376,6 +376,41 @@ copy /Y "$B\RekapController.php.pre_exportdate" "$R\backend\src\Modules\FitToWor
 # lalu pulihkan bundle frontend sebelumnya (index-BaXuhMQS.js + index.html)
 ```
 
+## Revisi 2026-09-22 (lanjutan 4): nama file export Rekap
+
+Nama file unduhan export Rekap diubah dari `rekap_kondisi_pekerja.xlsx` menjadi
+**`Rekap_Kondisi_Pekerja_[YYYY-MM-DD_HHMM].xlsx`** (tanggal & jam export).
+
+- Contoh: `Rekap_Kondisi_Pekerja_2026-09-23_1003.xlsx`.
+- Frontend membaca `Content-Disposition` dari server (tidak hardcode lagi).
+
+### File yang di-deploy ulang
+
+| File | Backup |
+|---|---|
+| `backend/src/Modules/FitToWork/RekapController.php` | `deploy_backup\20260922_predeploy\RekapController.php.pre_expname` |
+| `frontend/dist/assets/index-D56RsmNX.js` → `assets/` | bundle lama `index-CQCuBrkf.js` dihapus |
+| `frontend/dist/index.html` | (referensi bundle diperbarui) |
+
+### Verifikasi revisi
+
+| Uji | Hasil |
+|---|---|
+| `GET /rekap/export` | `filename="Rekap_Kondisi_Pekerja_2026-09-23_1003.xlsx"` ✓ |
+| Isi export tanpa filter | 6 baris, file xlsx valid ✓ |
+| Isi export `tanggal=2026-09-16` | 4 baris (sesuai DB) ✓ |
+| `index.html` | mereferensikan `index-D56RsmNX.js` ✓ |
+| Aset lama dihapus | hanya `index-Bb2dEwiG.css` + `index-D56RsmNX.js` tersisa ✓ |
+
+### Rollback revisi
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260922_predeploy"
+copy /Y "$B\RekapController.php.pre_expname" "$R\backend\src\Modules\FitToWork\RekapController.php"
+# lalu pulihkan bundle frontend sebelumnya (index-CQCuBrkf.js + index.html)
+```
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
