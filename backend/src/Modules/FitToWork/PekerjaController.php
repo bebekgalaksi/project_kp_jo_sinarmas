@@ -361,8 +361,11 @@ class PekerjaController {
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions);
 
+        // Nama file: Template_Import_Pekerja_[YYYY-MM-DD].xlsx (tanggal unduh).
+        $filename = 'Template_Import_Pekerja_' . (new \DateTime('now', new \DateTimeZone(Constants::APP_TIMEZONE)))->format('Y-m-d') . '.xlsx';
+
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment; filename="template_import_pekerja.xlsx"');
+        header("Content-Disposition: attachment; filename=\"{$filename}\"");
         header('Content-Length: ' . strlen($binary));
         echo $binary;
         exit;
