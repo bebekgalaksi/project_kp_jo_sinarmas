@@ -292,6 +292,34 @@ class AntreanKesehatanController {
     }
 
     /**
+     * Nama tampilan scope yang dipakai sebagai bagian nama file template.
+     * Vendor -> nama_vendor; Karyawan -> tipe_karyawan (karena tidak ada vendor).
+     */
+    private static function getScopeName(PDO $pdo, string $scopeType, int $scopeId): string {
+        if ($scopeType === Constants::SCOPE_VENDOR) {
+            $stmt = $pdo->prepare("SELECT nama_vendor FROM ftw_vendor WHERE vendor_id = ?");
+        } elseif ($scopeType === Constants::SCOPE_KARYAWAN) {
+            $stmt = $pdo->prepare("SELECT tipe_karyawan FROM ftw_karyawan WHERE karyawan_id = ?");
+        } else {
+            return 'Antrean';
+        }
+        $stmt->execute([$scopeId]);
+        $name = (string)($stmt->fetchColumn() ?: '');
+        return $name !== '' ? $name : 'Antrean';
+    }
+
+    /**
+     * Bersihkan nama scope agar aman dipakai sebagai nama file unduhan
+     * (buang karakter ilegal Windows: \ / : * ? " < > | dan kontrol).
+     */
+    private static function sanitizeFilenamePart(string $name): string {
+        $name = preg_replace('#[\\\\/:*?"<>|\x00-\x1F]#u', ' ', $name);
+        $name = preg_replace('/\s+/u', ' ', (string)$name);
+        $name = trim((string)$name, " .");
+        return $name !== '' ? $name : 'Antrean';
+    }
+
+    /**
      * Download template Excel antrean, dengan dropdown Nama Pekerja yang
      * discope ke Tipe Karyawan ATAU Vendor terpilih.
      */
@@ -326,8 +354,18 @@ class AntreanKesehatanController {
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions);
 
+        // Nama file: [nama_vendor/tipe_karyawan]_[YYYY-MM-DD].xlsx
+        // Tanggal = hari unduh; nama di-sanitasi agar aman sebagai nama file.
+        $scopeName = self::sanitizeFilenamePart(self::getScopeName($pdo, $scopeType, $scopeId));
+        $filename = $scopeName . '_' . self::today() . '.xlsx';
+        // Fallback ASCII untuk header Content-Disposition (hindari nama non-ASCII
+        // pada klien lama), plus filename* UTF-8 untuk nama yang mengandung
+        // karakter khusus.
+        $asciiName = preg_replace('/[^\x20-\x7E]/', '_', $filename);
+        $asciiName = str_replace(['"', '\\'], '_', (string)$asciiName);
+
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment; filename="template_import_antrean.xlsx"');
+        header("Content-Disposition: attachment; filename=\"{$asciiName}\"; filename*=UTF-8''" . rawurlencode($filename));
         header('Content-Length: ' . strlen($binary));
         echo $binary;
         exit;
