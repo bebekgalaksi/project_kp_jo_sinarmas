@@ -253,6 +253,48 @@ copy /Y "$B\AntreanKesehatanController.php.pre_arearemove" "$R\backend\src\Modul
 copy /Y "$B\SimpleXlsx.php.pre_fgetcsv"                     "$R\backend\src\Utils\SimpleXlsx.php"
 ```
 
+## Revisi 2026-09-22 (lanjutan): nama file template
+
+Nama file unduhan template antrean diubah dari `template_import_antrean.xlsx`
+menjadi **`[nama_scope]_[YYYY-MM-DD].xlsx`**.
+
+- Scope Vendor → `nama_vendor` (contoh: `ISS Indonesia_2026-09-23.xlsx`).
+- Scope Karyawan → `tipe_karyawan` (contoh: `Process & Production_2026-09-23.xlsx`).
+- Tanggal = tanggal unduh (hari ini), format `Y-m-d`.
+- Nama di-sanitasi dari karakter ilegal Windows (`\ / : * ? " < > |` + kontrol);
+  bila kosong → `Antrean`.
+- Header mengirim `filename="..."` (ASCII) dan `filename*=UTF-8''...` (lengkap);
+  frontend membaca `Content-Disposition` alih-alih hardcode.
+
+### File yang di-deploy ulang
+
+| File | Backup |
+|---|---|
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | `deploy_backup\20260922_predeploy\AntreanKesehatanController.php.pre_filename` |
+| `frontend/dist/assets/index-DpYb0g7x.js` → `assets/` | bundle lama `index-oPqehNL8.js` dihapus |
+| `frontend/dist/index.html` | (referensi bundle diperbarui) |
+
+### Verifikasi revisi
+
+| Uji | Hasil |
+|---|---|
+| Vendor `ISS Indonesia` | `filename="ISS Indonesia_2026-09-23.xlsx"` ✓ |
+| Vendor `ZTE - XL SMART` | `filename="ZTE - XL SMART_2026-09-23.xlsx"` ✓ |
+| Sanitasi karakter ilegal (unit test) | 7/7 PASS — `PT A/B "C": D*E?F<G>H|I` → `PT A B C D E F G H I` |
+| `&` dipertahankan | `Process & Production` → `Process & Production` ✓ |
+| Nama kosong | → `Antrean` ✓ |
+| `index.html` | mereferensikan `index-DpYb0g7x.js` ✓ |
+| Aset lama dihapus | hanya `index-Bb2dEwiG.css` + `index-DpYb0g7x.js` tersisa ✓ |
+
+### Rollback revisi
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260922_predeploy"
+copy /Y "$B\AntreanKesehatanController.php.pre_filename" "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+# lalu pulihkan bundle frontend sebelumnya (index-oPqehNL8.js + index.html)
+```
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
