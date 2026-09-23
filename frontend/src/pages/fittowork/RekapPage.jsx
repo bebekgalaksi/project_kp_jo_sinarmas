@@ -256,16 +256,39 @@ export default function RekapPage() {
   const [exportLoading, setExportLoading] = useState(false);
   const [exportError, setExportError] = useState(null);
 
+  // Ubah label tanggal sidebar (mis. "22 September 2026") menjadi YYYY-MM-DD
+  // agar bisa dipakai sebagai filter tanggal export.
+  const sidebarDateToISO = (label) => {
+    if (!label || label === 'All' || label === 'Belum Diperiksa') return null;
+    const parts = label.split(' ');
+    if (parts.length !== 3) return null;
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const day = parseInt(parts[0], 10);
+    const month = months.indexOf(parts[1]);
+    const year = parseInt(parts[2], 10);
+    if (isNaN(day) || month < 0 || isNaN(year)) return null;
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${year}-${pad(month + 1)}-${pad(day)}`;
+  };
+
   const handleExport = async () => {
     setExportLoading(true);
     setExportError(null);
     try {
       // Export selalu seluruh data sesuai filter; page/size tidak dikirim.
+      // Bila pengguna memilih tanggal tertentu di sidebar, tanggal itu ikut
+      // menjadi filter export (tanggal_dari = tanggal_sampai = hari tsb).
+      const isoDate = sidebarDateToISO(selectedDate);
       await exportRekap({
         status_kondisi: appliedStatus,
         asal_nama: appliedAsal,
         vendor_nama: appliedVendor,
         karyawan_tipe: appliedKaryawan,
+        tanggal_dari: isoDate || undefined,
+        tanggal_sampai: isoDate || undefined,
       });
     } catch (e) {
       setExportError(e.message || 'Gagal export.');

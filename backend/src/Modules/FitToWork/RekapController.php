@@ -230,6 +230,9 @@ class RekapController {
         $asalNama = $request->getQuery('asal_nama');
         $vendorNama = $request->getQuery('vendor_nama');
         $karyawanTipe = $request->getQuery('karyawan_tipe');
+        $tanggalDari = $request->getQuery('tanggal_dari');
+        $tanggalSampai = $request->getQuery('tanggal_sampai');
+        $search = $request->getQuery('search');
 
         $sql = "
             SELECT
@@ -268,6 +271,22 @@ class RekapController {
         if ($karyawanTipe) {
             $sql .= " AND k.tipe_karyawan = ?";
             $params[] = $karyawanTipe;
+        }
+        // Filter tanggal mengikuti listRekap: pakai tanggal pemeriksaan bila ada,
+        // jika belum diperiksa pakai tanggal input pekerja.
+        if ($tanggalDari) {
+            $sql .= " AND (h.submitted_at >= CAST(? AS date) OR (h.submitted_at IS NULL AND p.submitted_at >= CAST(? AS date)))";
+            $params[] = $tanggalDari;
+            $params[] = $tanggalDari;
+        }
+        if ($tanggalSampai) {
+            $sql .= " AND (h.submitted_at < DATEADD(day, 1, CAST(? AS date)) OR (h.submitted_at IS NULL AND p.submitted_at < DATEADD(day, 1, CAST(? AS date))))";
+            $params[] = $tanggalSampai;
+            $params[] = $tanggalSampai;
+        }
+        if ($search) {
+            $sql .= " AND p.nama_pekerja LIKE ?";
+            $params[] = "%{$search}%";
         }
 
         $sql .= " ORDER BY COALESCE(h.submitted_at, p.submitted_at) DESC, p.pekerja_id DESC";
