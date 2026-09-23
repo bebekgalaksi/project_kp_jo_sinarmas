@@ -330,6 +330,52 @@ copy /Y "$B\PekerjaController.php.pre_tplname" "$R\backend\src\Modules\FitToWork
 # lalu pulihkan bundle frontend sebelumnya (index-DpYb0g7x.js + index.html)
 ```
 
+## Revisi 2026-09-22 (lanjutan 3): filter tanggal pada export Rekap
+
+Export **Rekap Kondisi Pekerja** kini mengikuti **tanggal sidebar yang aktif**.
+Bila pengguna memilih tanggal tertentu (bukan "All"), tanggal itu ikut menjadi
+filter export.
+
+- Semantik tanggal sama dengan `listRekap`: pakai tanggal pemeriksaan bila ada,
+  jika belum diperiksa pakai tanggal input pekerja.
+- Perubahan hanya di `exportRekap` (membaca `tanggal_dari`/`tanggal_sampai`) dan
+  `RekapPage.handleExport` (konversi label tanggal sidebar → `YYYY-MM-DD`).
+- Tidak ada UI baru; filter memakai pilihan tanggal sidebar yang sudah ada.
+
+### File yang di-deploy ulang
+
+| File | Backup |
+|---|---|
+| `backend/src/Modules/FitToWork/RekapController.php` | `deploy_backup\20260922_predeploy\RekapController.php.pre_exportdate` |
+| `frontend/dist/assets/index-CQCuBrkf.js` → `assets/` | bundle lama `index-BaXuhMQS.js` dihapus |
+| `frontend/dist/index.html` | (referensi bundle diperbarui) |
+
+### Verifikasi revisi
+
+Sebaran tanggal di DB: `2026-09-16`=4, `2026-09-17`=1, `2026-09-22`=1 (total 6).
+
+| Uji export | Baris data | Sesuai DB |
+|---|---|---|
+| Tanpa filter | 6 | ✓ |
+| `tanggal=2026-09-16` | 4 | ✓ |
+| `tanggal=2026-09-17` | 1 | ✓ |
+| `tanggal=2026-09-22` | 1 | ✓ |
+| `tanggal=2026-09-23` (tidak ada data) | 0 | ✓ |
+| `tanggal=1990-01-01` (di luar rentang) | 0 | ✓ |
+| `tanggal=2026-09-16` + `status_kondisi=FIT` | 1 (dari 4) | ✓ |
+
+Konversi label tanggal sidebar (`RekapPage`) diuji terpisah: 7/7 kasus PASS
+(termasuk `All`, `Belum Diperiksa`, dan input tidak valid → `null`).
+
+### Rollback revisi
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260922_predeploy"
+copy /Y "$B\RekapController.php.pre_exportdate" "$R\backend\src\Modules\FitToWork\RekapController.php"
+# lalu pulihkan bundle frontend sebelumnya (index-BaXuhMQS.js + index.html)
+```
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
