@@ -386,8 +386,12 @@ class RekapController {
             Response::error('Gagal membuat file export.', 500, 'ERR_EXPORT');
         }
 
+        // Nama file: Rekap_Kondisi_Pekerja_[YYYY-MM-DD_HHMM].xlsx (tanggal & jam export).
+        $exportStamp = (new \DateTime('now', new \DateTimeZone(Constants::APP_TIMEZONE)))->format('Y-m-d_Hi');
+        $filename = 'Rekap_Kondisi_Pekerja_' . $exportStamp . '.xlsx';
+
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment; filename="rekap_kondisi_pekerja.xlsx"');
+        header("Content-Disposition: attachment; filename=\"{$filename}\"");
         header('Content-Length: ' . strlen($binary));
         echo $binary;
         exit;

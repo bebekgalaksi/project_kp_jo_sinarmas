@@ -457,10 +457,23 @@ export async function exportRekap(params = {}) {
     throw new Error(data?.error?.message || 'Gagal mengunduh export Excel.');
   }
   const blob = await res.blob();
+
+  // Pakai nama file dari server ( Rekap_Kondisi_Pekerja_[tanggal_jam].xlsx )
+  // bila tersedia; fallback ke nama default.
+  let filename = 'Rekap_Kondisi_Pekerja.xlsx';
+  const cd = res.headers.get('Content-Disposition') || '';
+  const star = cd.match(/filename\*=UTF-8''([^;]+)/i);
+  const plain = cd.match(/filename="?([^";]+)"?/i);
+  if (star && star[1]) {
+    try { filename = decodeURIComponent(star[1]); } catch { /* pakai plain */ }
+  } else if (plain && plain[1]) {
+    filename = plain[1];
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'rekap_kondisi_pekerja.xlsx';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
