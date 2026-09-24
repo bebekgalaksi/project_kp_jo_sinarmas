@@ -210,7 +210,8 @@ function UserModal({ mode, initialData, onSave, onClose }) {
 
 export default function KelolaPenggunaPage() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useContext(AuthContext);
+  const { user, loading: authLoading, logout } = useContext(AuthContext);
+  const userName = user?.nama_lengkap || sessionStorage.getItem('userName') || 'Master Admin';
 
   const storedRole = (sessionStorage.getItem('userRole') || sessionStorage.getItem('role') || localStorage.getItem('role') || '').toLowerCase();
   const isSuperadmin = Boolean(
@@ -356,54 +357,71 @@ export default function KelolaPenggunaPage() {
 
   return (
     <div className="kp-root">
-      <header className="kp-header">
-        <button className="kp-back-btn" id="kp-back-btn" onClick={() => navigate('/select-module')}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 5 5 12 12 19" />
-          </svg>
-          Kembali
-        </button>
+      <header className="app-header">
+        <div className="app-header-container">
+          <div className="app-header-brand-wrap">
+            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
+            <span className="dp-header-brand">PORTAL EHFS</span>
+          </div>
 
-        <div className="kp-header-center">
-          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="kp-header-logo" />
-          <h1 className="kp-header-title">Kelola Pengguna</h1>
+          <div className="app-header-right">
+            <div className="app-header-user">
+              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+              <span className="app-header-username">{userName}</span>
+            </div>
+            <button
+              className="app-subpage-back-btn"
+              onClick={() => navigate('/select-module')}
+              title="Pindah ke pilihan modul"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+                <line x1="4" y1="4" x2="9" y2="9" />
+              </svg>
+              <span>Ganti Modul</span>
+            </button>
+            <button
+              id="sign-out-btn"
+              className="app-btn-signout"
+              onClick={() => { logout(); navigate('/login'); }}
+              title="Keluar dari akun"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
-
-        <span className="kp-master-badge">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-          </svg>
-          Master
-        </span>
       </header>
 
       {/* -- Main -- */}
-      <main className="kp-main">
-
-        {/* Toolbar */}
-        <div className="kp-toolbar">
-          <div>
-            <h2 className="kp-page-title">Manajemen User</h2>
-            <p className="kp-page-subtitle">Kelola data akun pengguna aplikasi inspeksi.</p>
-          </div>
-          <div className="kp-toolbar-right">
-            <div className="kp-search-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+      <main className="dp-main">
+        <div className="app-subpage-header">
+          <div className="app-subpage-title-wrap">
+            <button className="app-subpage-back-btn" onClick={() => navigate(-1)} title="Kembali">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
               </svg>
-              <input
-                id="kp-search-input"
-                type="text"
-                className="kp-search"
-                placeholder="Cari nama, email, role..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <span>Kembali</span>
+            </button>
+            <div className="app-subpage-divider"></div>
+            <div>
+              <span className="app-subpage-breadcrumb">Pengaturan Sistem</span>
+              <h1 className="dp-page-title" style={{ margin: 0 }}>Kelola Pengguna</h1>
             </div>
+          </div>
+
+          <div className="app-subpage-actions">
             <button
               id="kp-add-user-btn"
-              className="kp-add-btn"
+              className="dp-add-btn"
               onClick={() => setModal({ mode: 'add', data: null })}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -415,40 +433,35 @@ export default function KelolaPenggunaPage() {
         </div>
 
         {/* Stats */}
-        <div className="kp-stats">
-          <div className="kp-stat-card">
-            <div className="kp-stat-icon orange">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </div>
-            <div>
-              <div className="kp-stat-val">{totalUsers}</div>
-              <div className="kp-stat-lbl">Total User</div>
-            </div>
+        <div className="dp-stats">
+          <div className="dp-stat-card orange">
+            <span className="dp-stat-label">TOTAL PENGGUNA</span>
+            <span className="dp-stat-value">{totalUsers}</span>
           </div>
-          <div className="kp-stat-card">
-            <div className="kp-stat-icon blue">
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-            </div>
-            <div>
-              <div className="kp-stat-val">{totalMaster}</div>
-              <div className="kp-stat-lbl">Master</div>
-            </div>
+          <div className="dp-stat-card blue">
+            <span className="dp-stat-label">MASTER ADMIN</span>
+            <span className="dp-stat-value">{totalMaster}</span>
           </div>
-          <div className="kp-stat-card">
-            <div className="kp-stat-icon green">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-              </svg>
-            </div>
-            <div>
-              <div className="kp-stat-val">{totalMedis}</div>
-              <div className="kp-stat-lbl">Petugas Medis</div>
-            </div>
+          <div className="dp-stat-card green">
+            <span className="dp-stat-label">PETUGAS MEDIS</span>
+            <span className="dp-stat-value">{totalMedis}</span>
+          </div>
+        </div>
+
+        {/* Toolbar */}
+        <div className="dp-toolbar">
+          <div className="dp-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              id="kp-search-input"
+              type="text"
+              className="dp-search"
+              placeholder="Cari nama, email, role..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
         </div>
 
@@ -464,7 +477,7 @@ export default function KelolaPenggunaPage() {
         )}
 
         {/* Table Card */}
-        <div className="kp-table-card">
+        <div className="dp-table-wrap">
           <div className="kp-table-header">
             <span className="kp-table-header-title">Daftar Pengguna</span>
             <span className="kp-table-count">Menampilkan {users.length} dari {totalCount} pengguna</span>
@@ -550,28 +563,35 @@ export default function KelolaPenggunaPage() {
               </table>
             )}
           </div>
+        </div>
 
-          {/* Pagination Controls */}
-          {totalCount > size && (
-            <div className="kp-pagination">
+        {/* Pagination Controls */}
+        {totalCount > 0 && (
+          <div className="dp-pagination">
+            <span className="dp-pagination-info">
+              Menampilkan {(page - 1) * size + 1}–{Math.min(page * size, totalCount)} dari {totalCount} data
+            </span>
+            <div className="dp-pagination-controls">
               <button
-                className="kp-btn kp-btn-ghost"
+                className="dp-page-btn"
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page === 1}
               >
-                Prev
+                Sebelumnya
               </button>
-              <span className="kp-page-info">Halaman {page} dari {Math.ceil(totalCount / size)}</span>
+              <span className="dp-page-indicator">
+                Halaman {page} dari {Math.max(1, Math.ceil(totalCount / size))}
+              </span>
               <button
-                className="kp-btn kp-btn-ghost"
+                className="dp-page-btn"
                 onClick={() => setPage(p => p + 1)}
                 disabled={page >= Math.ceil(totalCount / size)}
               >
-                Next
+                Berikutnya
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </main>
 
       {modal && (

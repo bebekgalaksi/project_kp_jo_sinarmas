@@ -41,13 +41,25 @@ const SelectModulePage = () => {
   return (
     <div className="select-module-root">
       {/* ── Header ── */}
-      <header className="select-module-header">
-        <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-        <div className="select-module-header-right">
-          <span className="select-module-user">{userName}</span>
-          <button id="sign-out-btn" className="select-module-signout-btn" onClick={handleLogout}>
-            SIGN OUT
-          </button>
+      <header className="app-header">
+        <div className="app-header-container">
+          <div className="app-header-brand-wrap">
+            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
+          </div>
+          <div className="app-header-right">
+            <div className="app-header-user">
+              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+              <span className="app-header-username">{userName}</span>
+            </div>
+            <button id="sign-out-btn" className="app-btn-signout" onClick={handleLogout} title="Keluar dari akun">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
       </header>
 

@@ -589,4 +589,85 @@ class AntreanKesehatanController {
             'message' => 'Pekerja berhasil dikeluarkan dari antrean.',
         ], 200);
     }
+
+    /**
+     * Tambah pekerja secara manual ke antrean (POST /api/fittowork/antrean).
+     */
+    public static function createAntrean(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwPetugasMedis($user);
+
+        $pekerjaId = (int)$request->getBody('pekerja_id');
+        if (!$pekerjaId) {
+            Response::validation("Pekerja wajib dipilih.");
+        }
+
+        $tanggal = self::normalizeDate((string)$request->getBody('tanggal_antrean')) ?? self::today();
+        $catatan = trim((string)$request->getBody('catatan'));
+
+        $pdo = Database::getConnection();
+
+        // Pastikan pekerja ada
+        $pStmt = $pdo->prepare("SELECT pekerja_id, nama_pekerja FROM ftw_pekerja WHERE pekerja_id = ?");
+        $pStmt->execute([$pekerjaId]);
+        $pekerja = $pStmt->fetch();
+        if (!$pekerja) {
+            Response::notFound("Pekerja");
+        }
+
+        // Cek apakah sudah ada antrean berstatus 'menunggu' untuk pekerja ini pada tanggal tersebut
+        $checkStmt = $pdo->prepare("
+            SELECT antrean_id FROM ftw_antrean_kesehatan
+            WHERE pekerja_id = ? AND tanggal_antrean = CAST(? AS date) AND status_antrean = ?
+        ");
+        $checkStmt->execute([$pekerjaId, $tanggal, Constants::ANTREAN_MENUNGGU]);
+        if ($checkStmt->fetch()) {
+            Response::conflict("Pekerja '{$pekerja['nama_pekerja']}' sudah berada dalam antrean aktif untuk tanggal {$tanggal}.");
+        }
+
+        $insertStmt = $pdo->prepare("
+            INSERT INTO ftw_antrean_kesehatan (
+                pekerja_id, tanggal_antrean, status_antrean, catatan, created_by
+            )
+            VALUES (?, ?, ?, ?, ?)
+        ");
+        $userName = $user['nama_lengkap'] ?? $user['email'] ?? 'Petugas Medis';
+        $insertStmt->execute([
+            $pekerjaId,
+            $tanggal,
+            Constants::ANTREAN_MENUNGGU,
+            $catatan !== '' ? $catatan : null,
+            $userName,
+        ]);
+
+        Response::json([
+            'success' => true,
+            'message' => "Pekerja '{$pekerja['nama_pekerja']}' berhasil ditambahkan ke antrean.",
+        ], 201);
+    }
+
+    /**
+     * Kosongkan/reset semua antrean berstatus 'menunggu' pada tanggal tertentu (DELETE /api/fittowork/antrean/reset).
+     */
+    public static function resetAntrean(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwPetugasMedis($user);
+
+        $tanggal = self::normalizeDate($request->getQuery('tanggal')) ?? self::today();
+        $pdo = Database::getConnection();
+
+        $stmt = $pdo->prepare("
+            UPDATE ftw_antrean_kesehatan
+            SET status_antrean = ?
+            WHERE tanggal_antrean = CAST(? AS date) AND status_antrean = ?
+        ");
+        $stmt->execute([Constants::ANTREAN_DIBATALKAN, $tanggal, Constants::ANTREAN_MENUNGGU]);
+        $count = $stmt->rowCount();
+
+        Response::json([
+            'success' => true,
+            'message' => "Berhasil membatalkan {$count} antrean pada tanggal {$tanggal}.",
+            'affected' => $count,
+        ], 200);
+    }
 }

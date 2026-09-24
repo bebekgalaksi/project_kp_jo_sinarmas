@@ -414,6 +414,27 @@ export async function deleteAntrean(id) {
   return data;
 }
 
+export async function createAntrean(payload) {
+  const res = await apiFetch('/api/fittowork/antrean', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error?.message || 'Gagal menambahkan pekerja ke antrean.');
+  return data;
+}
+
+export async function resetAntrean(tanggal) {
+  const qs = tanggal ? `?tanggal=${encodeURIComponent(tanggal)}` : '';
+  const res = await apiFetch(`/api/fittowork/antrean/reset${qs}`, {
+    method: 'DELETE',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error?.message || 'Gagal mereset antrean.');
+  return data;
+}
+
 export async function listRekap(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))

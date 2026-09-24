@@ -496,40 +496,42 @@ export default function DataPekerjaPage() {
       )}
 
       {/* ── Header ── */}
-      <header className="dp-header">
-        <div className="app-header-brand-wrap">
-          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-        </div>
-        <div className="app-header-right">
-          <div className="app-header-user">
-            <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
-            <span className="app-header-username">{userName}</span>
+      <header className="app-header">
+        <div className="app-header-container">
+          <div className="app-header-brand-wrap">
+            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
           </div>
-          {canSwitchModule && (
-            <button
-              id="switch-module-btn"
-              className="app-btn-switch-module"
-              onClick={() => navigate('/select-module')}
-              title="Pindah atau ganti modul aplikasi"
-            >
+          <div className="app-header-right">
+            <div className="app-header-user">
+              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+              <span className="app-header-username">{userName}</span>
+            </div>
+            {canSwitchModule && (
+              <button
+                id="switch-module-btn"
+                className="app-btn-switch-module"
+                onClick={() => navigate('/select-module')}
+                title="Pindah atau ganti modul aplikasi"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                <span>Ganti Modul</span>
+              </button>
+            )}
+            <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="16 3 21 3 21 8"></polyline>
-                <line x1="4" y1="20" x2="21" y2="3"></line>
-                <polyline points="21 16 21 21 16 21"></polyline>
-                <line x1="15" y1="15" x2="21" y2="21"></line>
-                <line x1="4" y1="4" x2="9" y2="9"></line>
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
               </svg>
-              <span>Ganti Modul</span>
+              <span>Sign Out</span>
             </button>
-          )}
-          <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>Sign Out</span>
-          </button>
+          </div>
         </div>
       </header>
 
@@ -552,7 +554,7 @@ export default function DataPekerjaPage() {
           </div>
 
           <div className="app-subpage-actions">
-            <button id="kelola-data-btn" className="dp-import-btn" onClick={openManageModal}>
+            <button id="kelola-data-btn" className="dp-manage-btn" onClick={openManageModal}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
                 strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -587,7 +589,7 @@ export default function DataPekerjaPage() {
         <div className="dp-stats">
           <div className="dp-stat-card orange">
             <span className="dp-stat-label">TOTAL PEKERJA</span>
-            <span className="dp-stat-value">{pekerjaList.length}</span>
+            <span className="dp-stat-value">{total}</span>
           </div>
           <div className="dp-stat-card">
             <span className="dp-stat-label">DITAMPILKAN</span>

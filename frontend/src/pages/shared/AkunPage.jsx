@@ -6,7 +6,7 @@ import './AkunPage.css';
 
 export default function AkunPage() {
   const navigate = useNavigate();
-  const { user, login } = useContext(AuthContext);
+  const { user, login, logout } = useContext(AuthContext);
   
   // Guard clause for unauthenticated users
   useEffect(() => {
@@ -94,29 +94,68 @@ export default function AkunPage() {
 
   return (
     <div className="akun-root">
-      <header className="akun-header">
-        <div className="akun-header-left">
-          <button className="akun-back-btn" onClick={() => navigate(-1)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 5 5 12 12 19" />
-            </svg>
-            Kembali
-          </button>
-        </div>
-        
-        <div className="akun-header-center">
-          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="akun-header-logo" />
-          <h1 className="akun-header-title">Profil Pengguna</h1>
-        </div>
+      <header className="app-header">
+        <div className="app-header-container">
+          <div className="app-header-brand-wrap">
+            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
+            <span className="dp-header-brand">PORTAL EHFS</span>
+          </div>
 
-        <div className="akun-header-right">
-          {/* Empty spacer for flex alignment */}
+          <div className="app-header-right">
+            <div className="app-header-user">
+              <span className="app-header-avatar">{namaLengkap ? namaLengkap.charAt(0).toUpperCase() : '?'}</span>
+              <span className="app-header-username">{namaLengkap || 'Pengguna'}</span>
+            </div>
+            <button
+              className="app-subpage-back-btn"
+              onClick={() => navigate('/select-module')}
+              title="Pindah ke pilihan modul"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+                <line x1="4" y1="4" x2="9" y2="9" />
+              </svg>
+              <span>Ganti Modul</span>
+            </button>
+            <button
+              id="sign-out-btn"
+              className="app-btn-signout"
+              onClick={() => { logout(); navigate('/login'); }}
+              title="Keluar dari akun"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="akun-main">
-        <div className="akun-container">
+      <main className="dp-main" style={{ minHeight: 'calc(100vh - 65px)' }}>
+        <div className="app-subpage-header">
+          <div className="app-subpage-title-wrap">
+            <button className="app-subpage-back-btn" onClick={() => navigate(-1)} title="Kembali ke halaman sebelumnya">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+              <span>Kembali</span>
+            </button>
+            <div className="app-subpage-divider"></div>
+            <div>
+              <span className="app-subpage-breadcrumb">Akun Pengguna</span>
+              <h1 className="dp-page-title" style={{ margin: 0 }}>Profil Akun</h1>
+            </div>
+          </div>
+        </div>
+
+        <div className="akun-container" style={{ margin: '1.5rem auto 0', width: '100%' }}>
           
           <div className="akun-sidebar">
             <div className="akun-avatar">

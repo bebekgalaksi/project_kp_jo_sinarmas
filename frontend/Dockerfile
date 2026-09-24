@@ -25,6 +25,8 @@ RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/app.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+RUN mkdir -p /usr/share/nginx/html/ehfs && ln -s /usr/share/nginx/html /usr/share/nginx/html/ehfs/fittowork
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]

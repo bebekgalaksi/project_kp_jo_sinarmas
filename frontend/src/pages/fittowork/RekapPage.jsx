@@ -152,6 +152,10 @@ export default function RekapPage() {
     return data;
   }, [data, appliedStatus]);
 
+  const fitCount = useMemo(() => filteredData.filter(d => (d.status_kondisi || '').toUpperCase() === 'FIT').length, [filteredData]);
+  const unfitCount = useMemo(() => filteredData.filter(d => (d.status_kondisi || '').toUpperCase() === 'UNFIT').length, [filteredData]);
+  const pendingCount = useMemo(() => filteredData.filter(d => !(d.status_kondisi || '').trim()).length, [filteredData]);
+
   const groupedData = useMemo(() => {
     const groups = {};
     filteredData.forEach(curr => {
@@ -358,11 +362,21 @@ export default function RekapPage() {
                     }}
                   >
                     <div className="rekap-info-left">
-                      <div className="rekap-name-status" style={{ color: getStatusColor(pekerja.status_kondisi) }}>
-                        {isUnfit && <span style={{ fontWeight: 'bold' }}>! </span>}
-                        <span style={{ fontWeight: isUnfit ? 'bold' : 'normal' }}>
-                          {pekerja.nama_pekerja} {pekerja.status_kondisi ? `(${pekerja.status_kondisi})` : '(Belum Diperiksa)'}
+                      <div className="rekap-name-status" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 700, color: '#0f172a' }}>
+                          {pekerja.nama_pekerja}
                         </span>
+                        {pekerja.status_kondisi === 'FIT' && (
+                          <span className="dk-badge-status fit">FIT</span>
+                        )}
+                        {pekerja.status_kondisi === 'UNFIT' && (
+                          <span className="dk-badge-status unfit">UNFIT</span>
+                        )}
+                        {!pekerja.status_kondisi && (
+                          <span className="dk-badge-count pending" style={{ fontSize: '0.68rem', padding: '0.12rem 0.5rem' }}>
+                            Belum Diperiksa
+                          </span>
+                        )}
                       </div>
                       <div className="rekap-area">
                         {pekerja.area_kerja || 'All'} {pekerja.nama_pekerjaan ? `(${pekerja.nama_pekerjaan})` : ''}
@@ -417,40 +431,42 @@ export default function RekapPage() {
   return (
     <div className="rekap-page">
       {/* Header */}
-      <header className="rekap-top-header">
-        <div className="app-header-brand-wrap">
-          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-        </div>
-        <div className="app-header-right">
-          <div className="app-header-user">
-            <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
-            <span className="app-header-username">{userName}</span>
+      <header className="app-header">
+        <div className="app-header-container">
+          <div className="app-header-brand-wrap">
+            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
           </div>
-          {canSwitchModule && (
-            <button
-              id="switch-module-btn"
-              className="app-btn-switch-module"
-              onClick={() => navigate('/select-module')}
-              title="Pindah atau ganti modul aplikasi"
-            >
+          <div className="app-header-right">
+            <div className="app-header-user">
+              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+              <span className="app-header-username">{userName}</span>
+            </div>
+            {canSwitchModule && (
+              <button
+                id="switch-module-btn"
+                className="app-btn-switch-module"
+                onClick={() => navigate('/select-module')}
+                title="Pindah atau ganti modul aplikasi"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                <span>Ganti Modul</span>
+              </button>
+            )}
+            <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="16 3 21 3 21 8"></polyline>
-                <line x1="4" y1="20" x2="21" y2="3"></line>
-                <polyline points="21 16 21 21 16 21"></polyline>
-                <line x1="15" y1="15" x2="21" y2="21"></line>
-                <line x1="4" y1="4" x2="9" y2="9"></line>
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
               </svg>
-              <span>Ganti Modul</span>
+              <span>Sign Out</span>
             </button>
-          )}
-          <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>Sign Out</span>
-          </button>
+          </div>
         </div>
       </header>
 
@@ -469,6 +485,44 @@ export default function RekapPage() {
               <span className="app-subpage-breadcrumb">Fit to Work</span>
               <h1 className="rekap-page-title" style={{ margin: 0 }}>Rekap Kondisi Pekerja</h1>
             </div>
+          </div>
+
+          <div className="app-subpage-actions">
+            <button
+              id="export-rekap-btn"
+              className="dp-import-btn"
+              onClick={handleExport}
+              disabled={exportLoading}
+              title="Export data rekap kondisi pekerja ke file Excel"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              {exportLoading ? 'Mengekspor...' : 'Export Excel'}
+            </button>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="rekap-stats">
+          <div className="rekap-stat-card orange">
+            <span className="rekap-stat-label">TOTAL DATA REKAP</span>
+            <span className="rekap-stat-value">{total}</span>
+          </div>
+          <div className="rekap-stat-card green">
+            <span className="rekap-stat-label">KONDISI FIT</span>
+            <span className="rekap-stat-value">{fitCount}</span>
+          </div>
+          <div className="rekap-stat-card red">
+            <span className="rekap-stat-label">KONDISI UNFIT</span>
+            <span className="rekap-stat-value">{unfitCount}</span>
+          </div>
+          <div className="rekap-stat-card amber">
+            <span className="rekap-stat-label">BELUM DIPERIKSA</span>
+            <span className="rekap-stat-value">{pendingCount}</span>
           </div>
         </div>
 
@@ -559,18 +613,6 @@ export default function RekapPage() {
             </button>
           )}
 
-          <div className="rekap-export-btn-group">
-            <button
-              type="button"
-              className="rekap-export-btn"
-              onClick={handleExport}
-              disabled={exportLoading}
-              title="Export data sesuai filter yang diterapkan"
-            >
-              Export
-            </button>
-          </div>
-
           {exportError && (
             <span className="rekap-export-error">{exportError}</span>
           )}
@@ -619,7 +661,12 @@ export default function RekapPage() {
           <div className="rekap-modal" onClick={e => e.stopPropagation()}>
             <div className="rekap-modal-header">
               <h2>Detail Pekerja & Kesehatan</h2>
-              <button className="rekap-modal-close" onClick={() => setSelectedPekerja(null)}>&times;</button>
+              <button className="rekap-modal-close" onClick={() => setSelectedPekerja(null)} title="Tutup">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
             </div>
             <div className="rekap-modal-body">
               <div className="rekap-detail-group">
@@ -635,7 +682,16 @@ export default function RekapPage() {
               <div className="rekap-detail-group">
                 <h3>Data Kesehatan</h3>
                 <p><strong>Tanggal Diperiksa:</strong> {selectedPekerja.kesehatan_submitted_at ? new Date(selectedPekerja.kesehatan_submitted_at).toLocaleString('id-ID') : 'Belum Diperiksa'}</p>
-                <p><strong>Status Kondisi:</strong> {selectedPekerja.status_kondisi || '-'}</p>
+                <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <strong>Status Kondisi:</strong>
+                  {selectedPekerja.status_kondisi === 'FIT' ? (
+                    <span className="dk-badge-status fit">FIT</span>
+                  ) : selectedPekerja.status_kondisi === 'UNFIT' ? (
+                    <span className="dk-badge-status unfit">UNFIT</span>
+                  ) : (
+                    <span className="dk-badge-count pending" style={{ fontSize: '0.68rem', padding: '0.12rem 0.5rem' }}>Belum Diperiksa</span>
+                  )}
+                </p>
                 <p><strong>Tekanan Darah:</strong> {selectedPekerja.tekanan_darah || '-'}</p>
                 <p><strong>Suhu:</strong> {selectedPekerja.suhu ? `${selectedPekerja.suhu} °C` : '-'}</p>
                 <p><strong>Nadi:</strong> {selectedPekerja.nadi ? `${selectedPekerja.nadi} x/menit` : '-'}</p>
@@ -650,8 +706,7 @@ export default function RekapPage() {
             <div style={{ padding: '0.9rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', background: '#f8fafc', borderRadius: '0 0 12px 12px' }}>
               <button
                 type="button"
-                className="rekap-signout-btn"
-                style={{ padding: '0.4rem 1rem', background: '#ffffff', color: '#475569', fontWeight: 600, borderColor: '#cbd5e1' }}
+                className="dp-btn-cancel"
                 onClick={() => setSelectedPekerja(null)}
               >
                 Tutup

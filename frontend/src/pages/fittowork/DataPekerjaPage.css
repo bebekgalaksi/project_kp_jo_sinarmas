@@ -61,8 +61,8 @@
 /* ─── Main ──────────────────────────────────────────── */
 .dp-main {
   flex: 1;
-  padding: 1.5rem clamp(1.2rem, 4vw, 2.5rem);
-  max-width: 1300px;
+  padding: 1.5rem clamp(1.2rem, 2.5vw, 2.5rem);
+  max-width: 1720px;
   width: 100%;
   margin: 0 auto;
 }
@@ -249,20 +249,51 @@
 }
 
 .dp-table th {
-  padding: 0.9rem 1rem;
+  padding: 0.85rem 0.85rem;
   text-align: left;
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
   color: #64748b;
   white-space: nowrap;
 }
 
 .dp-table td {
-  padding: 0.85rem 1rem;
+  padding: 0.8rem 0.85rem;
   color: #1e293b;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+}
+
+.dp-table th:nth-child(1),
+.dp-table td:nth-child(1) {
+  width: 48px;
+  text-align: center;
+}
+
+.dp-table th:nth-child(3),
+.dp-table td:nth-child(3) {
+  width: 60px;
+  text-align: center;
+}
+
+.dp-table th:nth-child(10),
+.dp-table td:nth-child(10) {
+  text-align: center;
+  width: 105px;
+}
+
+.dp-table th:nth-child(11),
+.dp-table td:nth-child(11) {
+  white-space: nowrap;
+  width: 115px;
+}
+
+.dp-table th:nth-child(12),
+.dp-table td:nth-child(12) {
+  text-align: center;
+  width: 90px;
+  white-space: nowrap;
 }
 
 .dp-table tbody tr {
@@ -303,7 +334,9 @@
 
 /* Action buttons */
 .dp-action-btns {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.4rem;
 }
 
@@ -746,7 +779,50 @@
   }
 }
 
-/* ─── Import Button ──────────────────────────────────── */
+/* ─── Manage & Import Buttons ───────────────────────── */
+.dp-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  color: #ea580c;
+  border: 1.5px solid #f97316;
+  border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.55rem 1.15rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.dp-manage-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke: #ea580c;
+}
+
+.dp-manage-btn:hover {
+  background: #fff7ed;
+  border-color: #ea580c;
+  color: #ea580c;
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.18);
+  transform: translateY(-1px);
+}
+
+.dp-manage-btn.active {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3);
+}
+
+.dp-manage-btn.active svg {
+  stroke: #ffffff;
+}
+
 .dp-import-btn {
   display: flex;
   align-items: center;
@@ -1136,24 +1212,32 @@
 }
 
 .dp-page-btn {
-  padding: 0.4rem 0.9rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #0f766e;
-  background: #f0fdfa;
-  border: 1px solid #99f6e4;
+  padding: 0.45rem 1rem;
+  color: #334155;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .dp-page-btn:hover:not(:disabled) {
-  background: #ccfbf1;
+  background: #fff7ed;
+  border-color: #f97316;
+  color: #ea580c;
+  box-shadow: 0 2px 6px rgba(249, 115, 22, 0.15);
 }
 
 .dp-page-btn:disabled {
-  opacity: 0.45;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #94a3b8;
   cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .dp-page-indicator {

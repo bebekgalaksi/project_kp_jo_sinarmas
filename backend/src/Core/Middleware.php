@@ -9,11 +9,16 @@ class Middleware {
     // Menggunakan App\Core\Constants (namespace sama, tanpa import).
     public static function authenticate(Request $request): array {
         $authHeader = $request->getHeader('authorization');
-        if (!$authHeader || !preg_match('/Bearer\s+(.*)$/i', $authHeader, $matches)) {
-            Response::unauthorized("Header Authorization dengan Bearer Token diperlukan.");
+        $token = null;
+        if ($authHeader && preg_match('/Bearer\s+(.*)$/i', $authHeader, $matches)) {
+            $token = trim($matches[1]);
+        } elseif ($request->getQuery('token')) {
+            $token = trim((string)$request->getQuery('token'));
         }
 
-        $token = trim($matches[1]);
+        if (!$token) {
+            Response::unauthorized("Header Authorization dengan Bearer Token diperlukan.");
+        }
         $payload = Auth::verifyAccessToken($token);
         $userId = $payload['sub'] ?? null;
 

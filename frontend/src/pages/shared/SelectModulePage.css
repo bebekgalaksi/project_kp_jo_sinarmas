@@ -11,13 +11,18 @@
 
 /* ─── Header ────────────────────────────────────────── */
 .select-module-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 2.5rem;
   background: #ffffff;
   border-bottom: 1px solid #e8edf3;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.select-module-header-container {
+  max-width: 1720px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 2rem;
 }
 
 .select-module-brand {

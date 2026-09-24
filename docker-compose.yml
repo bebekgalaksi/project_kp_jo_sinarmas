@@ -11,12 +11,14 @@ services:
       - mssql_data:/var/opt/mssql/data
       - ./dump.sql:/mssql-server-setup-scripts.d/01_dump.sql:ro
       - ./set_owner_fittowork.sql:/mssql-server-setup-scripts.d/02_set_owner_fittowork.sql:ro
+      - ./deploy/init-db.sh:/init-db.sh:ro
+    entrypoint: ["/bin/bash", "/init-db.sh"]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${DB_PASSWORD}\" -C -d fittowork_db -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$${DB_PASSWORD}\" -d fittowork_db -Q \"SELECT 1\" || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -d fittowork_db -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -d fittowork_db -Q \"SELECT 1\" || exit 1"]
       interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 25
       start_period: 10s
 
   backend:
@@ -49,6 +51,8 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: sinarmas_cloudflared
+    profiles:
+      - tunnel
     env_file:
       - .env
     command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN}

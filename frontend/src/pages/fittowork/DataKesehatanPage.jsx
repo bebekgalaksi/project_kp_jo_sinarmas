@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
   listAntrean,
+  createAntrean,
+  resetAntrean,
+  listPekerja,
   createKesehatan,
   updateKesehatan,
   deleteKesehatan,
@@ -110,6 +113,19 @@ export default function DataKesehatanPage() {
   const [importFile, setImportFile] = useState(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
+
+  // Kelola Antrian Mode State (default: hanya input kesehatan; jika aktif: bisa hapus antrean)
+  const [isManagingAntrean, setIsManagingAntrean] = useState(false);
+
+  // Tambah Antrian Modal State
+  const [addAntreanModal, setAddAntreanModal] = useState(false);
+  const [allPekerjaList, setAllPekerjaList] = useState([]);
+  const [allPekerjaLoading, setAllPekerjaLoading] = useState(false);
+  const [selectedPekerjaId, setSelectedPekerjaId] = useState('');
+  const [addCatatan, setAddCatatan] = useState('');
+  const [pekerjaFilterText, setPekerjaFilterText] = useState('');
+  const [addSaving, setAddSaving] = useState(false);
+  const [addError, setAddError] = useState('');
 
   // Toast
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
@@ -449,6 +465,80 @@ export default function DataKesehatanPage() {
     }
   };
 
+  const handleResetQueue = async () => {
+    if (!window.confirm(`Kosongkan semua antrean yang berstatus 'Menunggu' pada tanggal ${formatDateDisplay(selectedDate)}?`)) return;
+    try {
+      const res = await resetAntrean(selectedDate);
+      showToast(res.message || 'Antrean berhasil dikosongkan.', 'success');
+      fetchAntrean();
+    } catch (err) {
+      showToast(err.message || 'Gagal mengosongkan antrean.', 'error');
+    }
+  };
+
+  const openAddAntrean = async () => {
+    setSelectedPekerjaId('');
+    setAddCatatan('');
+    setPekerjaFilterText('');
+    setAddError('');
+    setAddAntreanModal(true);
+    if (allPekerjaList.length === 0) {
+      setAllPekerjaLoading(true);
+      try {
+        const res = await listPekerja({ page: 1, size: 500 });
+        setAllPekerjaList(res.data || []);
+      } catch (err) {
+        setAddError('Gagal memuat daftar pekerja.');
+      } finally {
+        setAllPekerjaLoading(false);
+      }
+    }
+  };
+
+  const handleSaveAddAntrean = async (e) => {
+    e.preventDefault();
+    if (!selectedPekerjaId) {
+      setAddError('Silakan pilih salah satu pekerja.');
+      return;
+    }
+    setAddSaving(true);
+    setAddError('');
+    try {
+      await createAntrean({
+        pekerja_id: Number(selectedPekerjaId),
+        tanggal_antrean: selectedDate,
+        catatan: addCatatan.trim() || undefined,
+      });
+      showToast('Pekerja berhasil ditambahkan ke antrean.', 'success');
+      setAddAntreanModal(false);
+      setSelectedPekerjaId('');
+      setAddCatatan('');
+      setPekerjaFilterText('');
+      fetchAntrean();
+    } catch (err) {
+      setAddError(err.message || 'Gagal menambahkan pekerja ke antrean.');
+    } finally {
+      setAddSaving(false);
+    }
+  };
+
+  const filteredMasterPekerja = useMemo(() => {
+    if (!pekerjaFilterText.trim()) return allPekerjaList;
+    const q = pekerjaFilterText.toLowerCase();
+    return allPekerjaList.filter(p => {
+      const nama = (p.nama_pekerja || '').toLowerCase();
+      const vendor = (p.nama_vendor || p.vendor_nama || '').toLowerCase();
+      const karyawan = (p.tipe_karyawan || p.karyawan_tipe || '').toLowerCase();
+      const area = (p.area_kerja || '').toLowerCase();
+      const asal = (p.nama_asal || p.asal_nama || '').toLowerCase();
+      return nama.includes(q) || vendor.includes(q) || karyawan.includes(q) || area.includes(q) || asal.includes(q);
+    });
+  }, [allPekerjaList, pekerjaFilterText]);
+
+  const selectedPekerjaObj = useMemo(() => {
+    return allPekerjaList.find(p => String(p.pekerja_id) === String(selectedPekerjaId)) || null;
+  }, [allPekerjaList, selectedPekerjaId]);
+
   // ── Import Antrean ──
   const openImport = async () => {
     setImportOpen(true);
@@ -553,40 +643,42 @@ export default function DataKesehatanPage() {
   return (
     <div className="dk-root">
       {/* ── Header ── */}
-      <header className="dk-header">
-        <div className="app-header-brand-wrap">
-          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-        </div>
-        <div className="app-header-right">
-          <div className="app-header-user">
-            <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
-            <span className="app-header-username">{userName}</span>
+      <header className="app-header">
+        <div className="app-header-container">
+          <div className="app-header-brand-wrap">
+            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
           </div>
-          {canSwitchModule && (
-            <button
-              id="switch-module-btn"
-              className="app-btn-switch-module"
-              onClick={() => navigate('/select-module')}
-              title="Pindah atau ganti modul aplikasi"
-            >
+          <div className="app-header-right">
+            <div className="app-header-user">
+              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
+              <span className="app-header-username">{userName}</span>
+            </div>
+            {canSwitchModule && (
+              <button
+                id="switch-module-btn"
+                className="app-btn-switch-module"
+                onClick={() => navigate('/select-module')}
+                title="Pindah atau ganti modul aplikasi"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                <span>Ganti Modul</span>
+              </button>
+            )}
+            <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="16 3 21 3 21 8"></polyline>
-                <line x1="4" y1="20" x2="21" y2="3"></line>
-                <polyline points="21 16 21 21 16 21"></polyline>
-                <line x1="15" y1="15" x2="21" y2="21"></line>
-                <line x1="4" y1="4" x2="9" y2="9"></line>
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
               </svg>
-              <span>Ganti Modul</span>
+              <span>Sign Out</span>
             </button>
-          )}
-          <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>Sign Out</span>
-          </button>
+          </div>
         </div>
       </header>
 
@@ -609,30 +701,67 @@ export default function DataKesehatanPage() {
           </div>
 
           <div className="app-subpage-actions">
-            <button id="import-antrean-btn" className="dk-add-btn" onClick={openImport}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <button
+              id="kelola-antrean-btn"
+              className={`dp-manage-btn ${isManagingAntrean ? 'active' : ''}`}
+              onClick={() => setIsManagingAntrean(prev => !prev)}
+              title="Kelola antrean (aktifkan mode hapus/keluarkan pekerja dari antrean)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="12" y2="18" />
+                <line x1="15" y1="15" x2="12" y2="18" />
+              </svg>
+              {isManagingAntrean ? 'Selesai Kelola' : 'Kelola Antrian'}
+            </button>
+
+            <button
+              id="import-antrean-btn"
+              className="dp-import-btn"
+              onClick={openImport}
+              title="Import antrean dari file Excel"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              Import Antrean
+              Impor Antrian
+            </button>
+
+            <button
+              id="tambah-antrean-btn"
+              className="dk-add-btn"
+              onClick={openAddAntrean}
+              title="Tambah pekerja ke antrean secara manual"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Tambah Antrian
             </button>
           </div>
         </div>
 
         {/* Stats */}
         <div className="dk-stats">
-          <div className="dk-stat-card">
+          <div className="dk-stat-card orange">
             <span className="dk-stat-label">TOTAL ANTREAN ({formatDateDisplay(selectedDate)})</span>
             <span className="dk-stat-value">{stats.total}</span>
           </div>
-          <div className="dk-stat-card">
+          <div className="dk-stat-card amber">
             <span className="dk-stat-label">MENUNGGU DIPERIKSA</span>
-            <span className="dk-stat-value" style={{ color: '#854d0e' }}>{stats.menunggu}</span>
+            <span className="dk-stat-value">{stats.menunggu}</span>
           </div>
-          <div className="dk-stat-card orange">
+          <div className="dk-stat-card green">
             <span className="dk-stat-label">SUDAH DIPERIKSA</span>
-            <span className="dk-stat-value" style={{ color: '#16a34a' }}>{stats.selesai}</span>
+            <span className="dk-stat-value">{stats.selesai}</span>
           </div>
         </div>
 
@@ -685,6 +814,41 @@ export default function DataKesehatanPage() {
             />
           </div>
         </div>
+
+        {/* Banner Mode Kelola Antrian */}
+        {isManagingAntrean && (
+          <div className="dk-manage-banner">
+            <div className="dk-manage-banner-text">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span>
+                <strong>Mode Kelola Antrian Aktif:</strong> Klik tombol <em>Keluarkan</em> pada baris pekerja yang ingin dihapus dari antrean hari ini.
+              </span>
+            </div>
+            <div className="dk-manage-banner-actions">
+              {stats.menunggu > 0 && (
+                <button
+                  type="button"
+                  className="dk-btn-clear-queue"
+                  onClick={handleResetQueue}
+                  title="Keluarkan semua pekerja yang menunggu dari antrean tanggal ini"
+                >
+                  Kosongkan Antrean Menunggu ({stats.menunggu})
+                </button>
+              )}
+              <button
+                type="button"
+                className="dk-btn-done-manage"
+                onClick={() => setIsManagingAntrean(false)}
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Data Table */}
         <div className="dk-table-wrap">
@@ -784,7 +948,7 @@ export default function DataKesehatanPage() {
                               </button>
                             )}
 
-                            {!isSelesai && (
+                            {isManagingAntrean && !isSelesai && (
                               <button
                                 className="dk-table-action-btn dk-btn-queue-remove"
                                 onClick={() => handleDeleteFromQueue(p.antrean_id, p.nama_pekerja)}
@@ -1262,6 +1426,138 @@ export default function DataKesehatanPage() {
                 </>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal Tambah Antrian ── */}
+      {addAntreanModal && (
+        <div className="dk-overlay" onClick={() => setAddAntreanModal(false)}>
+          <div className="dk-modal" style={{ maxWidth: '560px' }} onClick={e => e.stopPropagation()}>
+            <div className="dk-modal-header">
+              <div>
+                <span className="app-subpage-breadcrumb">Fit to Work</span>
+                <h2 className="dk-modal-title" style={{ margin: 0 }}>Tambah Antrian Pekerja</h2>
+              </div>
+              <button
+                type="button"
+                className="dk-modal-close"
+                onClick={() => setAddAntreanModal(false)}
+                title="Tutup"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAddAntrean}>
+              <div className="dk-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                <div style={{ background: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.82rem', color: '#475569', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>📅 Tanggal Antrean:</span>
+                  <strong style={{ color: '#0f172a' }}>{formatDateDisplay(selectedDate)}</strong>
+                </div>
+
+                {addError && (
+                  <div style={{ background: '#fef2f2', border: '1.5px solid #fca5a5', color: '#dc2626', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.84rem' }}>
+                    {addError}
+                  </div>
+                )}
+
+                <div className="dk-form-group">
+                  <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    Pilih Pekerja <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="dk-form-input"
+                    style={{ marginBottom: '0.4rem' }}
+                    placeholder="Ketik untuk mencari nama pekerja, vendor, dll..."
+                    value={pekerjaFilterText}
+                    onChange={e => setPekerjaFilterText(e.target.value)}
+                  />
+
+                  {allPekerjaLoading ? (
+                    <div style={{ padding: '1rem', textAlign: 'center', color: '#64748b', fontSize: '0.82rem' }}>Memuat daftar pekerja...</div>
+                  ) : (
+                    <select
+                      className="dk-form-select dk-select-worker"
+                      value={selectedPekerjaId}
+                      onChange={e => {
+                        setSelectedPekerjaId(e.target.value);
+                        setAddError('');
+                      }}
+                      size={6}
+                      style={{
+                        width: '100%',
+                        padding: '0.4rem',
+                        height: '160px',
+                      }}
+                    >
+                      {filteredMasterPekerja.length === 0 ? (
+                        <option disabled value="">Tidak ada pekerja yang cocok</option>
+                      ) : (
+                        filteredMasterPekerja.map(p => {
+                          const inQueue = pekerjaList.some(q => q.pekerja_id === p.pekerja_id && q.status_antrean === 'menunggu');
+                          return (
+                            <option
+                              key={p.pekerja_id}
+                              value={p.pekerja_id}
+                              disabled={inQueue}
+                              style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid #f1f5f9' }}
+                            >
+                              {p.nama_pekerja} {p.umur ? `(${p.umur} th)` : ''} — {p.nama_asal || p.asal_nama || p.nama_vendor || p.tipe_karyawan || 'Pekerja'} {inQueue ? '• [Sudah di antrean]' : ''}
+                            </option>
+                          );
+                        })
+                      )}
+                    </select>
+                  )}
+                </div>
+
+                {selectedPekerjaObj && (
+                  <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '8px', padding: '0.8rem 1rem', fontSize: '0.82rem', color: '#9a3412', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#ea580c' }}>{selectedPekerjaObj.nama_pekerja}</div>
+                    <div>Umur: <strong>{selectedPekerjaObj.umur ?? '—'} tahun</strong></div>
+                    <div>Asal: <strong>{selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama || '—'}</strong></div>
+                    <div>Tipe/Vendor: <strong>{selectedPekerjaObj.nama_vendor || selectedPekerjaObj.tipe_karyawan || '—'}</strong></div>
+                    <div>Area Kerja: <strong>{selectedPekerjaObj.area_kerja || '—'}</strong></div>
+                  </div>
+                )}
+
+                <div className="dk-form-group">
+                  <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    Catatan Tambahan (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    className="dk-form-input"
+                    placeholder="Contoh: Pekerja tambahan mendadak..."
+                    value={addCatatan}
+                    onChange={e => setAddCatatan(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="dk-modal-footer">
+                <button
+                  type="button"
+                  className="dk-btn-cancel"
+                  onClick={() => setAddAntreanModal(false)}
+                  disabled={addSaving}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="dk-btn-save"
+                  disabled={addSaving || !selectedPekerjaId}
+                >
+                  {addSaving ? 'Menambahkan…' : 'Tambahkan ke Antrian'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

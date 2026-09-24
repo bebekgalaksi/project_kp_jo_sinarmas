@@ -165,8 +165,14 @@ try {
     if ($method === 'GET' && $uri === '/api/fittowork/antrean/template') {
         AntreanKesehatanController::downloadTemplate($request);
     }
+    if ($method === 'POST' && $uri === '/api/fittowork/antrean') {
+        AntreanKesehatanController::createAntrean($request);
+    }
     if ($method === 'POST' && $uri === '/api/fittowork/antrean/import') {
         AntreanKesehatanController::importAntrean($request);
+    }
+    if ($method === 'DELETE' && $uri === '/api/fittowork/antrean/reset') {
+        AntreanKesehatanController::resetAntrean($request);
     }
     if (preg_match('#^/api/fittowork/antrean/(\d+)$#', $uri, $m)) {
         if ($method === 'DELETE') AntreanKesehatanController::deleteAntrean($request, (int)$m[1]);
