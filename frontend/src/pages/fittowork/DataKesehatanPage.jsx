@@ -539,6 +539,17 @@ export default function DataKesehatanPage() {
     return allPekerjaList.find(p => String(p.pekerja_id) === String(selectedPekerjaId)) || null;
   }, [allPekerjaList, selectedPekerjaId]);
 
+  // Auto-select jika hasil filter hanya ada 1 pekerja dan belum dipilih
+  useEffect(() => {
+    if (addAntreanModal && filteredMasterPekerja.length === 1) {
+      const onlyOne = filteredMasterPekerja[0];
+      const inQueue = pekerjaList.some(q => q.pekerja_id === onlyOne.pekerja_id && q.status_antrean === 'menunggu');
+      if (!inQueue && String(selectedPekerjaId) !== String(onlyOne.pekerja_id)) {
+        setSelectedPekerjaId(String(onlyOne.pekerja_id));
+      }
+    }
+  }, [filteredMasterPekerja, addAntreanModal, pekerjaList, selectedPekerjaId]);
+
   // ── Import Antrean ──
   const openImport = async () => {
     setImportOpen(true);
@@ -1481,38 +1492,84 @@ export default function DataKesehatanPage() {
                   {allPekerjaLoading ? (
                     <div style={{ padding: '1rem', textAlign: 'center', color: '#64748b', fontSize: '0.82rem' }}>Memuat daftar pekerja...</div>
                   ) : (
-                    <select
-                      className="dk-form-select dk-select-worker"
-                      value={selectedPekerjaId}
-                      onChange={e => {
-                        setSelectedPekerjaId(e.target.value);
-                        setAddError('');
-                      }}
-                      size={6}
+                    <div
+                      className="dk-worker-selection-list"
                       style={{
-                        width: '100%',
-                        padding: '0.4rem',
-                        height: '160px',
+                        border: '1.5px solid #cbd5e1',
+                        borderRadius: '8px',
+                        maxHeight: '190px',
+                        overflowY: 'auto',
+                        background: '#fff',
                       }}
                     >
                       {filteredMasterPekerja.length === 0 ? (
-                        <option disabled value="">Tidak ada pekerja yang cocok</option>
+                        <div style={{ padding: '1rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.82rem' }}>
+                          Tidak ada pekerja yang cocok
+                        </div>
                       ) : (
                         filteredMasterPekerja.map(p => {
                           const inQueue = pekerjaList.some(q => q.pekerja_id === p.pekerja_id && q.status_antrean === 'menunggu');
+                          const isSelected = String(selectedPekerjaId) === String(p.pekerja_id);
+
                           return (
-                            <option
+                            <div
                               key={p.pekerja_id}
-                              value={p.pekerja_id}
-                              disabled={inQueue}
-                              style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid #f1f5f9' }}
+                              onClick={() => {
+                                if (inQueue) return;
+                                setSelectedPekerjaId(String(p.pekerja_id));
+                                setAddError('');
+                              }}
+                              style={{
+                                padding: '0.65rem 0.9rem',
+                                borderBottom: '1px solid #f1f5f9',
+                                cursor: inQueue ? 'not-allowed' : 'pointer',
+                                background: isSelected ? '#ffedd5' : inQueue ? '#f8fafc' : '#fff',
+                                color: inQueue ? '#94a3b8' : isSelected ? '#c2410c' : '#1e293b',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                transition: 'background 0.15s',
+                                fontWeight: isSelected ? 600 : 400,
+                              }}
+                              onMouseEnter={e => {
+                                if (!inQueue && !isSelected) e.currentTarget.style.background = '#f8fafc';
+                              }}
+                              onMouseLeave={e => {
+                                if (!inQueue && !isSelected) e.currentTarget.style.background = '#fff';
+                              }}
                             >
-                              {p.nama_pekerja} {p.umur ? `(${p.umur} th)` : ''} — {p.nama_asal || p.asal_nama || p.nama_vendor || p.tipe_karyawan || 'Pekerja'} {inQueue ? '• [Sudah di antrean]' : ''}
-                            </option>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                                <div>
+                                  <span style={{ fontWeight: 600, color: inQueue ? '#94a3b8' : isSelected ? '#ea580c' : '#0f172a' }}>
+                                    {p.nama_pekerja}
+                                  </span>{' '}
+                                  {p.umur ? <span style={{ color: inQueue ? '#94a3b8' : '#64748b', fontSize: '0.78rem' }}>({p.umur} th)</span> : null}
+                                </div>
+                                <div style={{ fontSize: '0.76rem', color: inQueue ? '#94a3b8' : '#64748b' }}>
+                                  {p.nama_asal || p.asal_nama || p.nama_vendor || p.tipe_karyawan || 'Pekerja'}
+                                  {p.area_kerja ? ` • Area: ${p.area_kerja}` : ''}
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                {inQueue ? (
+                                  <span style={{ color: '#ea580c', fontSize: '0.74rem', fontWeight: 600, background: '#fff7ed', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
+                                    Sudah di antrean
+                                  </span>
+                                ) : isSelected ? (
+                                  <span style={{ color: '#ea580c', fontWeight: 700, fontSize: '0.82rem', background: '#fed7aa', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
+                                    ✓ Terpilih
+                                  </span>
+                                ) : (
+                                  <span style={{ color: '#94a3b8', fontSize: '0.74rem' }}>
+                                    Klik untuk pilih
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           );
                         })
                       )}
-                    </select>
+                    </div>
                   )}
                 </div>
 

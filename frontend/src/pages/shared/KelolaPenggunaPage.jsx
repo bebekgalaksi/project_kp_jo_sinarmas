@@ -62,8 +62,15 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
 function UserModal({ mode, initialData, onSave, onClose }) {
   const [namaLengkap, setNamaLengkap] = useState(initialData?.nama_lengkap || '');
   const [email, setEmail] = useState(initialData?.email || '');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState(initialData?.role || 'ftw_petugas_medis');
+  const getInitialRole = () => {
+    if (initialData?.role) return initialData.role;
+    if (initialData?.roles && Array.isArray(initialData.roles) && initialData.roles.length > 0) {
+      if (initialData.roles.includes('superadmin')) return 'master';
+      return initialData.roles[0];
+    }
+    return 'ftw_petugas_medis';
+  };
+  const [role, setRole] = useState(getInitialRole());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
