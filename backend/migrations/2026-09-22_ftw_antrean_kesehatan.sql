@@ -1,17 +1,5 @@
 -- =============================================================================
 -- Migration: Antrean Pemeriksaan Kesehatan Pekerja (ftw_antrean_kesehatan)
--- Tanggal: 2026-09-22
--- Compatible: MSSQL 2019, 2022, 2025 & Azure SQL
---
--- Tujuan:
---   * Menyimpan antrean pekerja yang HARUS dilakukan Input Data Kesehatan.
---   * Pekerja masuk antrean hanya lewat Import Excel (ber-scope Karyawan/Vendor).
---   * Reset harian murni berbasis kolom tanggal_antrean (tanpa cron/hapus).
---     Tampilan "hari ini" = WHERE tanggal_antrean = CAST(today AS date).
---   * Status: menunggu / selesai / dibatalkan.
---
--- Jalankan pada database fittowork_db yang sudah berjalan (dump.sql lama).
---   sqlcmd -S <server> -U <user> -P <password> -C -d fittowork_db -i 2026-09-22_ftw_antrean_kesehatan.sql
 -- =============================================================================
 
 USE [fittowork_db];
@@ -55,9 +43,6 @@ GO
 
 -- ---------------------------------------------------------------------------
 -- Indexes
---   * UX_ftw_antrean_active : filtered unique -> 1 entri aktif per pekerja/hari.
---   * IX_ftw_antrean_tanggal_status : filter tanggal + status.
---   * IX_ftw_antrean_pekerja_id : lookup antrean per pekerja.
 -- ---------------------------------------------------------------------------
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'UX_ftw_antrean_active' AND object_id = OBJECT_ID('dbo.ftw_antrean_kesehatan'))
     CREATE UNIQUE NONCLUSTERED INDEX [UX_ftw_antrean_active] ON [dbo].[ftw_antrean_kesehatan] ([pekerja_id], [tanggal_antrean]) WHERE [status_antrean] = N'menunggu';
@@ -69,5 +54,51 @@ IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_ftw_antrean_pekerja_id
     CREATE NONCLUSTERED INDEX [IX_ftw_antrean_pekerja_id] ON [dbo].[ftw_antrean_kesehatan] ([pekerja_id]) INCLUDE ([status_antrean]);
 GO
 
-PRINT 'Selesai: ftw_antrean_kesehatan siap digunakan.';
+
+
+-- ---------------------------------------------------------------------------
+-- Restore 'master' user
+-- ---------------------------------------------------------------------------
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    -- Pastikan akun aktif (agar bisa login).
+    UPDATE [dbo].[users]
+    SET [is_active] = 1,
+        [updated_at] = SYSDATETIMEOFFSET()
+    WHERE [user_id] = 1 AND [is_active] = 0;
+
+    -- Pasang role superadmin bila belum ada.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM [dbo].[user_roles] ur
+        JOIN [dbo].[roles] r ON r.role_id = ur.role_id
+        WHERE ur.[user_id] = 1 AND r.role_name = N'superadmin'
+    )
+    BEGIN
+        INSERT INTO [dbo].[user_roles] ([user_id], [role_id], [assigned_at])
+        SELECT 1, r.role_id, SYSDATETIMEOFFSET()
+        FROM [dbo].[roles] r
+        WHERE r.role_name = N'superadmin';
+
+        IF @@ROWCOUNT = 0
+            THROW 51000, 'Gagal memasang role superadmin (baris role tidak ditemukan).', 1;
+    END
+
+    -- Hapus role NON-superadmin yang tidak sengaja terpasang pada master.
+    DELETE ur
+    FROM [dbo].[user_roles] ur
+    JOIN [dbo].[roles] r ON r.role_id = ur.role_id
+    WHERE ur.[user_id] = 1
+      AND r.role_name <> N'superadmin';
+
+    COMMIT TRANSACTION;
+    PRINT 'Role akun master berhasil dipulihkan menjadi superadmin.';
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+    THROW;
+END CATCH
 GO

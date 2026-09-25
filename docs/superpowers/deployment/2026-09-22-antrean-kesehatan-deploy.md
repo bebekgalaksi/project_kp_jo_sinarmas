@@ -411,6 +411,79 @@ copy /Y "$B\RekapController.php.pre_expname" "$R\backend\src\Modules\FitToWork\R
 # lalu pulihkan bundle frontend sebelumnya (index-CQCuBrkf.js + index.html)
 ```
 
+## Deploy dev8 — 2026-09-25 (unify design system + antrean manual)
+
+Deploy branch **dev5 → dev8** (commit `d854db0`). Server sebelumnya menjalankan
+dev5 (bundle `index-D56RsmNX.js` / `Bb2dEwiG.css`).
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Frontend | Design system terpadu: header layout, stat cards, action buttons, pagination di seluruh halaman |
+| Backend | `AntreanKesehatanController::createAntrean` (**baru**) — tambah pekerja manual ke antrean |
+| Backend | `AntreanKesehatanController::resetAntrean` (**baru**) — batalkan semua antrean `menunggu` per tanggal |
+| Backend | `public/index.php` — rute `POST /api/fittowork/antrean` & `DELETE /api/fittowork/antrean/reset` |
+| Backend | `Core/Middleware.php` — token juga diterima via query `?token=` (fallback header Bearer) |
+
+> **Tanpa migrasi DB.** Skema `ftw_antrean_kesehatan` (9 kolom) sudah ada sejak
+> deploy 2026-09-22; endpoint dev8 hanya memakai kolom yang sudah ada.
+
+### File yang di-deploy ulang
+
+| File | Ukuran (dev8) |
+|---|---|
+| `backend/public/index.php` | 9.649 byte |
+| `backend/src/Core/Middleware.php` | 4.883 byte |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 27.196 byte |
+| `frontend/dist/index.html` + `assets/index-BvGEaZpN.js` + `assets/index-CphYzDrB.css` | 418.493 / 89.439 byte |
+
+Bundle lama (`index-Bb2dEwiG.css`, `index-D56RsmNX.js`) dihapus. `.env` server
+**tidak** disentimpa.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20260925_predeploy\`:
+
+| Backup | Isi |
+|---|---|
+| `index.php` (9.374) | `backend\public\index.php` dev5 |
+| `Middleware.php` (4.712) | `backend\src\Core\Middleware.php` dev5 |
+| `AntreanKesehatanController.php` (24.057) | dev5 |
+| `index.html.frontend` + `assets\` (Bb2dEwiG.css, D56RsmNX.js) | frontend dev5 |
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260925_predeploy"
+copy /Y "$B\index.php"                            "$R\backend\public\index.php"
+copy /Y "$B\Middleware.php"                       "$R\backend\src\Core\Middleware.php"
+copy /Y "$B\AntreanKesehatanController.php"       "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\index.html.frontend"                  "$R\index.html"
+copy /Y "$B\assets\*"                             "$R\assets\"
+```
+
+### Hasil verifikasi (2026-09-25)
+
+| Uji | Hasil |
+|---|---|
+| `GET /` , `/login`, `/ftw/pekerja` (SPA deep link) | 200 |
+| Aset statis (logo, ikon menu, `icons.svg`) | 200 |
+| Aset tidak ada (`/assets/nope.js`) | 404 (bukan HTML) |
+| `GET /api/health` | 200 `{"status":"ok"}` |
+| Endpoint antrean tanpa token (GET/POST/`DELETE /reset`) | 401 — rute terdaftar & controller ter-autoload |
+| Login `PPKK` | OK, `access_token` 280 char |
+| Token via query `?token=` (perubahan Middleware dev8) | 200 |
+| Token query invalid | 401 |
+| `DELETE /api/fittowork/antrean/reset` (endpoint baru) | 200 — `affected=0` (tanggal 2026-09-25) |
+| `POST /api/fittowork/antrean` `pekerja_id=999999999` (endpoint baru) | 404 — tanpa baris tersisip |
+| `index.html` referensi bundle | `index-BvGEaZpN.js` + `index-CphYzDrB.css` |
+| Baris `ftw_antrean_kesehatan` sebelum/sesudah | 5 → 5 (data produksi tidak terpolusi) |
+| `logs/error_log` & Apache `error.log` | tidak ada warning/error |
+
+Catatan: tanpa restart Apache — opcache membaca perubahan PHP (terverifikasi
+oleh respons endpoint baru). Bila browser masih memuat bundle lama, hard refresh
+(Ctrl+F5).
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
