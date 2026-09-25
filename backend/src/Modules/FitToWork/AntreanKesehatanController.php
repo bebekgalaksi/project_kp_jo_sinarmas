@@ -118,8 +118,13 @@ class AntreanKesehatanController {
         }
 
         if ($search) {
-            $where[] = "p.nama_pekerja LIKE ?";
-            $params[] = "%{$search}%";
+            $where[] = "(p.nama_pekerja LIKE ? OR v.nama_vendor LIKE ? OR k.tipe_karyawan LIKE ? OR a.nama_asal LIKE ? OR p.area_kerja LIKE ?)";
+            $term = "%{$search}%";
+            $params[] = $term;
+            $params[] = $term;
+            $params[] = $term;
+            $params[] = $term;
+            $params[] = $term;
         }
 
         $whereSql = implode(" AND ", $where);
@@ -170,6 +175,9 @@ class AntreanKesehatanController {
                 SELECT COUNT(*)
                 FROM ftw_antrean_kesehatan ar
                 JOIN ftw_pekerja p ON p.pekerja_id = ar.pekerja_id
+                LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+                LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+                LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
                 WHERE {$whereSql}
             ");
             $countStmt->execute($params);

@@ -905,7 +905,18 @@ export default function DataKesehatanPage() {
                           )}
                         </td>
                         <td>{p.umur ?? '—'}</td>
-                        <td>{p.nama_asal || '—'}</td>
+                        <td>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                            <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                              {p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe || p.nama_asal || p.asal_nama || '—'}
+                            </span>
+                            {(p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe) && (p.nama_asal || p.asal_nama) && (
+                              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                {p.nama_asal || p.asal_nama}
+                              </span>
+                            )}
+                          </div>
+                        </td>
                         <td>{p.jenis_pekerjaan || p.nama_pekerjaan || '—'}</td>
                         <td>{p.area_kerja ?? '—'}</td>
                         <td>
@@ -1546,7 +1557,10 @@ export default function DataKesehatanPage() {
                                   {p.umur ? <span style={{ color: inQueue ? '#94a3b8' : '#64748b', fontSize: '0.78rem' }}>({p.umur} th)</span> : null}
                                 </div>
                                 <div style={{ fontSize: '0.76rem', color: inQueue ? '#94a3b8' : '#64748b' }}>
-                                  {p.nama_asal || p.asal_nama || p.nama_vendor || p.tipe_karyawan || 'Pekerja'}
+                                  <strong style={{ color: inQueue ? '#94a3b8' : '#334155' }}>
+                                    {p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe || p.nama_asal || p.asal_nama || 'Pekerja'}
+                                  </strong>
+                                  {(p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe) && (p.nama_asal || p.asal_nama) ? ` (${p.nama_asal || p.asal_nama})` : ''}
                                   {p.area_kerja ? ` • Area: ${p.area_kerja}` : ''}
                                 </div>
                               </div>
@@ -1577,8 +1591,7 @@ export default function DataKesehatanPage() {
                   <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '8px', padding: '0.8rem 1rem', fontSize: '0.82rem', color: '#9a3412', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#ea580c' }}>{selectedPekerjaObj.nama_pekerja}</div>
                     <div>Umur: <strong>{selectedPekerjaObj.umur ?? '—'} tahun</strong></div>
-                    <div>Asal: <strong>{selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama || '—'}</strong></div>
-                    <div>Tipe/Vendor: <strong>{selectedPekerjaObj.nama_vendor || selectedPekerjaObj.tipe_karyawan || '—'}</strong></div>
+                    <div>Asal / Bagian: <strong>{selectedPekerjaObj.nama_vendor || selectedPekerjaObj.vendor_nama || selectedPekerjaObj.tipe_karyawan || selectedPekerjaObj.karyawan_tipe || selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama || '—'}</strong> {(selectedPekerjaObj.nama_vendor || selectedPekerjaObj.vendor_nama || selectedPekerjaObj.tipe_karyawan || selectedPekerjaObj.karyawan_tipe) && (selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama) ? `(${selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama})` : ''}</div>
                     <div>Area Kerja: <strong>{selectedPekerjaObj.area_kerja || '—'}</strong></div>
                   </div>
                 )}
