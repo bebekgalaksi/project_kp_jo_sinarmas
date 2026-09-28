@@ -78,7 +78,7 @@ JWT_SECRET_KEY=<string_random_panjang>
 JWT_ALGORITHM=HS256
 JWT_ACCESS_EXPIRE_MINUTES=480
 
-CORS_ALLOWED_ORIGINS=https://domain-perusahaan.example
+CORS_ALLOWED_ORIGINS=http://domain-perusahaan.example
 
 # Served at http://host/ehfs/fittowork/  -> APP_BASE_PATH=/ehfs/fittowork
 # Served at http://host/            -> APP_BASE_PATH=   (kosongkan)
@@ -96,6 +96,7 @@ Tambahkan blok dari `deploy/apache-fittowork.conf` ke
 
 Yang penting di blok tersebut:
 - **`LoadFile` dependensi PHP** — mencegah `php_curl.dll` gagal load di Windows.
+- **HTTP Redirect (Tanpa SSL)** — root `/` dan `/fittowork` otomatis di-redirect ke `http://<host>/ehfs/fittowork/` (menggunakan HTTP biasa, tidak perlu sertifikat SSL).
 - **`Alias /ehfs/fittowork/api`** → `backend/public` dengan **`AllowOverride All`**.
 - **SPA fallback** — deep link frontend tetap memuat `index.html`, tapi asset
   yang tidak ada tetap **404** (bukan disajikan sebagai HTML).

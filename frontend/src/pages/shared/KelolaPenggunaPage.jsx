@@ -62,12 +62,13 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
 function UserModal({ mode, initialData, onSave, onClose }) {
   const [namaLengkap, setNamaLengkap] = useState(initialData?.nama_lengkap || '');
   const [email, setEmail] = useState(initialData?.email || '');
+  const [password, setPassword] = useState('');
   const getInitialRole = () => {
+    const rList = initialData?.roles || (initialData?.role ? [initialData.role] : []);
+    if (rList.some(r => r === 'superadmin' || r === 'master')) return 'master';
+    if (rList.some(r => r === 'ftw_ehfs' || r === 'ehfs')) return 'ftw_ehfs';
+    if (rList.some(r => r === 'ftw_petugas_medis' || r === 'medis')) return 'ftw_petugas_medis';
     if (initialData?.role) return initialData.role;
-    if (initialData?.roles && Array.isArray(initialData.roles) && initialData.roles.length > 0) {
-      if (initialData.roles.includes('superadmin')) return 'master';
-      return initialData.roles[0];
-    }
     return 'ftw_petugas_medis';
   };
   const [role, setRole] = useState(getInitialRole());
@@ -306,8 +307,9 @@ export default function KelolaPenggunaPage() {
           role: formData.role,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Gagal menambah user.');
+      let json = {};
+      try { json = await res.json(); } catch (_) {}
+      if (!res.ok) throw new Error(json.error?.message || json.detail || json.message || 'Gagal menambah user.');
     } else {
       const res = await fetch(`/api/admin/users/${formData.user_id}`, {
         method: 'PUT',
@@ -319,8 +321,9 @@ export default function KelolaPenggunaPage() {
           role: formData.role,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Gagal memperbarui user.');
+      let json = {};
+      try { json = await res.json(); } catch (_) {}
+      if (!res.ok) throw new Error(json.error?.message || json.detail || json.message || 'Gagal memperbarui user.');
     }
     setModal(null);
     await fetchUsers();
@@ -331,8 +334,9 @@ export default function KelolaPenggunaPage() {
     setDeleting(true);
     try {
       const res = await fetch(`/api/admin/users/${deleteTarget.user_id}`, { method: 'DELETE' });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.detail || 'Gagal menghapus user.');
+      let json = {};
+      try { json = await res.json(); } catch (_) {}
+      if (!res.ok) throw new Error(json.error?.message || json.detail || json.message || 'Gagal menghapus user.');
       setDeleteTarget(null);
       await fetchUsers();
     } catch (e) {
