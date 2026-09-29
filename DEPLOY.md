@@ -15,7 +15,7 @@ Panduan lengkap untuk mendeploy aplikasi **Fit to Work** ke server produksi
 |---|---|
 | Windows Server | — |
 | Apache | 2.4.x (Win64) |
-| PHP | **8.3, Thread-Safe (TS), x64** — wajib TS karena dipakai sebagai modul Apache |
+| PHP | **8.5, Thread-Safe (TS), x64** — wajib TS karena dipakai sebagai modul Apache |
 | SQL Server | 2019 / 2022 |
 | Node.js | 20+ — **hanya untuk build**, tidak perlu di server produksi |
 
