@@ -484,8 +484,82 @@ Catatan: tanpa restart Apache — opcache membaca perubahan PHP (terverifikasi
 oleh respons endpoint baru). Bila browser masih memuat bundle lama, hard refresh
 (Ctrl+F5).
 
+## Deploy dev8 lanjutan — 2026-09-25 (antrean asal + role master)
+
+Deploy 4 commit di atas `d854db0`: `04a488e`, `284678e`, `24aa994`, `42e1993`.
+Server sebelumnya menjalankan deploy dev8 pertama (bundle `index-BvGEaZpN.js`).
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `AntreanKesehatanController::listAntrean` — search mencakup `nama_vendor`, `tipe_karyawan`, `nama_asal`, `area_kerja`; JOIN `ftw_asal`/`ftw_karyawan`/`ftw_vendor` |
+| Frontend | Kolom "Asal" menampilkan nama vendor/departemen spesifik + sub-baris asal; modal tambah antrean pakai daftar pilih kustom + auto-select bila hasil filter 1 pekerja |
+| Frontend | `KelolaPenggunaPage` — pertahankan role user saat edit (dukung array `roles`, `superadmin`) |
+| DB | Migrasi baru `2026-09-23_restore_master_superadmin.sql`; migrasi `2026-09-22` ikut menambah blok pulih role master |
+
+> Tidak ada perubahan tabel. Semua kolom/tabel JOIN (`ftw_asal`, `ftw_karyawan`,
+> `ftw_vendor`) sudah ada di server.
+
+### File yang di-deploy ulang
+
+| File | Ukuran |
+|---|---|
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 27.648 byte |
+| `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql` | 4.313 byte |
+| `backend/migrations/2026-09-23_restore_master_superadmin.sql` | 5.429 byte |
+| `frontend/dist/index.html` + `assets/index-C0T-_8Rk.js` | 420.927 byte |
+| `assets/index-CphYzDrB.css` | 89.439 byte (tidak berubah, di-upload ulang) |
+
+Bundle lama (`index-BvGEaZpN.js`) dihapus. `.env` server tidak disentuh.
+
+### Migrasi DB dijalankan
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$SQL = "C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE"
+& $SQL -S localhost -U fittowork_user -P <password> -C -d fittowork_db -i "$R\backend\migrations\2026-09-23_restore_master_superadmin.sql" -b
+& $SQL -S localhost -U fittowork_user -P <password> -C -d fittowork_db -i "$R\backend\migrations\2026-09-22_ftw_antrean_kesehatan.sql" -b
+```
+
+Keduanya idempoten, exit code 0. Hasil: akun `master` (user_id=1) → aktif +
+role `superadmin`; total superadmin = 1; tabel `ftw_antrean_kesehatan` tetap 9 kolom.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20260925_2_predeploy\`: `AntreanKesehatanController.php`
+(27.196), `2026-09-22_ftw_antrean_kesehatan.sql` (3.799), `index.html.frontend`,
+`assets\index-BvGEaZpN.js`, `assets\index-CphYzDrB.css`.
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20260925_2_predeploy"
+copy /Y "$B\AntreanKesehatanController.php" "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\2026-09-22_ftw_antrean_kesehatan.sql" "$R\backend\migrations\"
+copy /Y "$B\index.html.frontend" "$R\index.html"
+copy /Y "$B\assets\index-BvGEaZpN.js" "$R\assets\"
+# migrasi role bersifat perbaikan data; tidak perlu di-rollback (master sudah superadmin)
+```
+
+### Hasil verifikasi (2026-09-25)
+
+| Uji | Hasil |
+|---|---|
+| `/`, `/login`, `/api/health` | 200 |
+| Login `PPKK` | OK |
+| Search `ISS` @2026-09-22 | `total=3` (match via JOIN vendor) |
+| Search `Process` / `ZZZNOMATCH` | 0 (benar) |
+| Payload list memuat field baru | `nama_vendor`, `tipe_karyawan`, `nama_asal`, `asal_nama`, `vendor_nama`, `karyawan_tipe` |
+| Login `master` password salah | 401 (bukan 500) |
+| Migrasi 2026-09-23 | exit 0, master → superadmin, 1 superadmin |
+| Migrasi 2026-09-22 (idempoten) | exit 0, tabel 9 kolom utuh |
+| `index.html` referensi bundle | `index-C0T-_8Rk.js`, HTTP 200 (420.927 byte) |
+| Apache error log | hanya notice startup rutin, tanpa PHP error |
+| Data produksi | tidak terpolusi (0 baris probe deploy) |
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
 - Rencana: `docs/superpowers/plans/2026-09-22-antrean-kesehatan.md`
 - Migrasi: `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql`
+- Migrasi role: `backend/migrations/2026-09-23_restore_master_superadmin.sql`
