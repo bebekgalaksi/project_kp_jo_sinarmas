@@ -326,17 +326,33 @@ class PekerjaController {
         $user = Middleware::authenticate($request);
         Middleware::requireFtwMedisOrSafety($user);
 
-        $headers = [
-            'Nama Pekerja', 'Umur', 'Asal', 'Tipe Karyawan', 'Nama Vendor',
-            'Jenis Pekerjaan', 'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety'
-        ];
+        // Tipe template: 'vendor' atau 'karyawan' (case-insensitive).
+        $tipe = strtolower(trim((string)$request->getQuery('tipe')));
+        if (!in_array($tipe, ['vendor', 'karyawan'], true)) {
+            Response::validation("Parameter tipe wajib 'vendor' atau 'karyawan'.");
+        }
+        $isVendor = $tipe === 'vendor';
 
-        // Sumber opsi dropdown dari database (0-based column index => list)
-        // 0=Nama Pekerja, 1=Umur, 2=Asal, 3=Tipe Karyawan, 4=Nama Vendor,
-        // 5=Jenis Pekerjaan, 6=Nama Pekerjaan, 7=Deskripsi, 8=Area, 9=Nama Safety
+        // Kolom Asal tidak lagi disertakan; asal diisi otomatis saat import.
+        if ($isVendor) {
+            $headers = [
+                'Nama Pekerja', 'Umur', 'Nama Vendor', 'Jenis Pekerjaan',
+                'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety'
+            ];
+        } else {
+            $headers = [
+                'Nama Pekerja', 'Umur', 'Tipe Karyawan', 'Jenis Pekerjaan',
+                'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety'
+            ];
+        }
+
+        // Sumber opsi dropdown dari database (0-based column index => list).
+        // Vendor:   0=Nama Pekerja, 1=Umur, 2=Nama Vendor, 3=Jenis Pekerjaan,
+        //           4=Nama Pekerjaan, 5=Deskripsi, 6=Area, 7=Nama Safety
+        // Karyawan: 0=Nama Pekerja, 1=Umur, 2=Tipe Karyawan, 3=Jenis Pekerjaan,
+        //           4=Nama Pekerjaan, 5=Deskripsi, 6=Area, 7=Nama Safety
         $pdo = Database::getConnection();
 
-        $asalOptions = array_column($pdo->query("SELECT nama_asal FROM ftw_asal ORDER BY nama_asal ASC")->fetchAll(), 'nama_asal');
         $karyawanOptions = array_column($pdo->query("SELECT tipe_karyawan FROM ftw_karyawan ORDER BY tipe_karyawan ASC")->fetchAll(), 'tipe_karyawan');
         $vendorOptions = array_column($pdo->query("SELECT nama_vendor FROM ftw_vendor ORDER BY nama_vendor ASC")->fetchAll(), 'nama_vendor');
         $pekerjaanOptions = array_column($pdo->query("SELECT jenis_pekerjaan FROM ftw_pekerjaan ORDER BY jenis_pekerjaan ASC")->fetchAll(), 'jenis_pekerjaan');
@@ -352,23 +368,75 @@ class PekerjaController {
         $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
 
         $columnOptions = [
-            2 => $asalOptions,        // Asal
-            3 => $karyawanOptions,    // Tipe Karyawan
-            4 => $vendorOptions,      // Nama Vendor
-            5 => $pekerjaanOptions,   // Jenis Pekerjaan
-            9 => $safetyOptions,      // Nama Safety
+            2 => $isVendor ? $vendorOptions : $karyawanOptions, // Nama Vendor / Tipe Karyawan
+            3 => $pekerjaanOptions,                             // Jenis Pekerjaan
+            7 => $safetyOptions,                                // Nama Safety
         ];
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions);
 
-        // Nama file: Template_Import_Pekerja_[YYYY-MM-DD].xlsx (tanggal unduh).
-        $filename = 'Template_Import_Pekerja_' . (new \DateTime('now', new \DateTimeZone(Constants::APP_TIMEZONE)))->format('Y-m-d') . '.xlsx';
+        // Nama file: Template_Import_Pekerja_[Vendor|Karyawan]_[YYYY-MM-DD].xlsx.
+        $filename = 'Template_Import_Pekerja_' . ($isVendor ? 'Vendor' : 'Karyawan') . '_'
+            . (new \DateTime('now', new \DateTimeZone(Constants::APP_TIMEZONE)))->format('Y-m-d') . '.xlsx';
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header("Content-Disposition: attachment; filename=\"{$filename}\"");
         header('Content-Length: ' . strlen($binary));
         echo $binary;
         exit;
+    }
+
+    /**
+     * Tentukan mode import dari kolom yang berhasil dipetakan.
+     *
+     * @param array $dbColumns Map kolom (0-based index => field DB).
+     * @return string 'legacy' | 'vendor' | 'karyawan' | 'mixed' | 'unknown'
+     */
+    private static function detectImportMode(array $dbColumns): string {
+        $fields = array_values($dbColumns);
+        $hasAsal = in_array('nama_asal', $fields, true);
+        $hasVendor = in_array('nama_vendor', $fields, true);
+        $hasKaryawan = in_array('tipe_karyawan', $fields, true);
+
+        // Template baru tidak boleh memuat kedua kolom penanda asal sekaligus.
+        if (!$hasAsal && $hasVendor && $hasKaryawan) {
+            return 'mixed';
+        }
+        // Kolom Asal -> template lama (perilaku tetap sama).
+        if ($hasAsal) {
+            return 'legacy';
+        }
+        if ($hasVendor) {
+            return 'vendor';
+        }
+        if ($hasKaryawan) {
+            return 'karyawan';
+        }
+        return 'unknown';
+    }
+
+    /**
+     * Resolve asal_id berdasarkan kata kunci nama asal:
+     * nama yang cocok /vendor|kontraktor/i dianggap vendor, sisanya karyawan.
+     *
+     * @return array{vendor: ?int, karyawan: ?int}
+     */
+    private static function resolveAsalIds(PDO $pdo): array {
+        $rows = $pdo->query("SELECT asal_id, nama_asal FROM ftw_asal")->fetchAll();
+        $result = ['vendor' => null, 'karyawan' => null];
+        foreach ($rows as $row) {
+            $nama = (string)($row['nama_asal'] ?? '');
+            if (preg_match('/vendor|kontraktor/i', $nama)) {
+                if ($result['vendor'] === null) {
+                    $result['vendor'] = (int)$row['asal_id'];
+                }
+            } else {
+                if ($result['karyawan'] === null) {
+                    $result['karyawan'] = (int)$row['asal_id'];
+                }
+            }
+        }
+        return $result;
     }
 
     /**
@@ -478,7 +546,27 @@ class PekerjaController {
             Response::validation("Kolom 'Nama Pekerja' wajib ada di file excel.");
         }
 
+        // Tentukan mode template (legacy/vendor/karyawan/mixed/unknown).
+        $importMode = self::detectImportMode($dbColumns);
+        if ($importMode === 'mixed') {
+            Response::validation("File memuat kolom 'Nama Vendor' dan 'Tipe Karyawan' sekaligus. Gunakan Template Vendor atau Template Karyawan.");
+        }
+        if ($importMode === 'unknown') {
+            Response::validation("Tidak dapat mengenali jenis template. Gunakan Template Vendor atau Template Karyawan.");
+        }
+
         $pdo = Database::getConnection();
+
+        // Untuk mode vendor/karyawan, asal_id diisi otomatis dari master ftw_asal.
+        $templateAsalId = null;
+        if ($importMode === 'vendor' || $importMode === 'karyawan') {
+            $asalIds = self::resolveAsalIds($pdo);
+            $templateAsalId = $importMode === 'vendor' ? $asalIds['vendor'] : $asalIds['karyawan'];
+            if (!$templateAsalId) {
+                $label = $importMode === 'vendor' ? 'Vendor/Kontraktor' : 'Karyawan SMART';
+                Response::error("Data asal '{$label}' tidak ditemukan pada master ftw_asal. Hubungi administrator.", 500);
+            }
+        }
 
         // Fetch lookup mappings
         $asalMap = $pdo->query("SELECT nama_asal, asal_id FROM ftw_asal")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -531,8 +619,19 @@ class PekerjaController {
                 }
 
                 // Map text lookups to IDs
+                // Mode vendor/karyawan: asal diisi otomatis, kolom penanda wajib diisi.
                 $asalId = null;
-                if (!empty($data['nama_asal'])) {
+                if ($importMode === 'vendor' || $importMode === 'karyawan') {
+                    $asalId = $templateAsalId;
+                    if ($importMode === 'vendor' && ($data['nama_vendor'] ?? '') === '') {
+                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Nama Vendor wajib diisi.";
+                        continue;
+                    }
+                    if ($importMode === 'karyawan' && ($data['tipe_karyawan'] ?? '') === '') {
+                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Tipe Karyawan wajib diisi.";
+                        continue;
+                    }
+                } elseif (!empty($data['nama_asal'])) {
                     $lower = mb_strtolower($data['nama_asal'], 'UTF-8');
                     $asalId = $lowerAsalMap[$lower] ?? null;
                     if (!$asalId) {

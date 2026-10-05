@@ -881,6 +881,10 @@
 .dp-import-template-wrap {
   text-align: center;
   margin-bottom: 1.2rem;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .dp-btn-download-template {

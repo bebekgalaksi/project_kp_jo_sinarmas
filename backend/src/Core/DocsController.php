@@ -228,6 +228,20 @@ HTML;
                         'responses' => ['201' => ['description' => 'Pekerja dibuat']]
                     ]
                 ],
+                '/api/fittowork/pekerja/template' => [
+                    'get' => [
+                        'tags' => ['Fit to Work - Pekerja'],
+                        'summary' => 'Download template import pekerja (Vendor / Karyawan)',
+                        'security' => [['BearerAuth' => []]],
+                        'parameters' => [
+                            ['name' => 'tipe', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'enum' => ['vendor', 'karyawan']]]
+                        ],
+                        'responses' => [
+                            '200' => ['description' => 'File .xlsx (Template_Import_Pekerja_[Vendor|Karyawan]_[tanggal].xlsx)'],
+                            '400' => ['description' => "Parameter tipe wajib 'vendor' atau 'karyawan'"]
+                        ]
+                    ]
+                ],
                 '/api/fittowork/kesehatan' => [
                     'get' => [
                         'tags' => ['Fit to Work - Kesehatan'],

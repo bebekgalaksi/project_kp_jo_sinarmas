@@ -155,9 +155,9 @@ export async function deletePekerja(id) {
 }
 
 // --- IMPORT / TEMPLATE PEKERJA -----------------------------
-export async function downloadTemplatePekerja() {
+export async function downloadTemplatePekerja(tipe) {
   const token = getToken();
-  const res = await fetch(withBase('/api/fittowork/pekerja/template'), {
+  const res = await fetch(withBase(`/api/fittowork/pekerja/template?tipe=${encodeURIComponent(tipe)}`), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
@@ -166,9 +166,9 @@ export async function downloadTemplatePekerja() {
   }
   const blob = await res.blob();
 
-  // Pakai nama file dari server ( Template_Import_Pekerja_[tanggal].xlsx )
+  // Pakai nama file dari server ( Template_Import_Pekerja_[Vendor|Karyawan]_[tanggal].xlsx )
   // bila tersedia; fallback ke nama default.
-  let filename = 'Template_Import_Pekerja.xlsx';
+  let filename = `Template_Import_Pekerja_${tipe === 'vendor' ? 'Vendor' : 'Karyawan'}.xlsx`;
   const cd = res.headers.get('Content-Disposition') || '';
   const star = cd.match(/filename\*=UTF-8''([^;]+)/i);
   const plain = cd.match(/filename="?([^";]+)"?/i);

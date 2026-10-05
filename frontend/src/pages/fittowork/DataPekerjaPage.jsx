@@ -1104,8 +1104,8 @@ export default function DataPekerjaPage() {
                       <line x1="12" y1="8" x2="12.01" y2="8" />
                     </svg>
                     <span>
-                      Upload file Excel (.xlsx/.xls/.csv) yang sudah diisi sesuai format template.
-                      Pastikan header kolom sesuai dengan template.
+                      Pilih template sesuai asal pekerja (Vendor atau Karyawan), isi, lalu upload di sini.
+                      Kolom Asal terisi otomatis sesuai template.
                     </span>
                   </div>
 
@@ -1113,7 +1113,7 @@ export default function DataPekerjaPage() {
                     <button
                       className="dp-btn-download-template"
                       onClick={() => {
-                        downloadTemplatePekerja().catch(err =>
+                        downloadTemplatePekerja('vendor').catch(err =>
                           showToast(err.message, 'error')
                         );
                       }}
@@ -1124,7 +1124,23 @@ export default function DataPekerjaPage() {
                         <polyline points="7 10 12 15 17 10" />
                         <line x1="12" y1="15" x2="12" y2="3" />
                       </svg>
-                      Download Template
+                      Template Vendor
+                    </button>
+                    <button
+                      className="dp-btn-download-template"
+                      onClick={() => {
+                        downloadTemplatePekerja('karyawan').catch(err =>
+                          showToast(err.message, 'error')
+                        );
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                        strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      Template Karyawan
                     </button>
                   </div>
 
