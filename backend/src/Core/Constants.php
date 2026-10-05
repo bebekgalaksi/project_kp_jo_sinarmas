@@ -71,6 +71,13 @@ final class Constants {
     public const MAX_EXPORT_ROWS = 20000;
 
     /**
+     * Batas maksimum kartu yang boleh diekspor sekaligus pada Export Kartu.
+     * Lebih kecil dari MAX_EXPORT_ROWS karena tiap kartu menempati beberapa
+     * baris sheet + styling, sehingga file jauh lebih besar per baris data.
+     */
+    public const MAX_EXPORT_CARDS = 2000;
+
+    /**
      * Semua role yang dianggap "fit to work" (untuk resolusi module & akses).
      */
     public static function ftwRoles(): array {

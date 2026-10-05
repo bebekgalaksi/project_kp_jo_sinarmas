@@ -459,10 +459,11 @@ export async function getRekapByPekerja(pekerjaId) {
   return res.json();
 }
 
-export async function exportRekap(params = {}) {
+// Shared download helper for rekap exports. Strips page/size (export always
+// fetches ALL filtered rows) and empty/'all' values, then triggers a browser
+// download using the server-provided filename when available.
+async function downloadRekapExport(path, params = {}, fallbackFilename, errorMessage) {
   const token = getToken();
-  // exportRekap selalu mengambil SEMUA baris sesuai filter, jadi page/size
-  // tidak boleh ikut dikirim.
   const qs = new URLSearchParams(
     Object.fromEntries(
       Object.entries(params).filter(
@@ -470,18 +471,17 @@ export async function exportRekap(params = {}) {
       )
     )
   ).toString();
-  const res = await fetch(withBase(`/api/fittowork/rekap/export${qs ? `?${qs}` : ''}`), {
+  const res = await fetch(withBase(`${path}${qs ? `?${qs}` : ''}`), {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new Error(data?.error?.message || 'Gagal mengunduh export Excel.');
+    throw new Error(data?.error?.message || errorMessage);
   }
   const blob = await res.blob();
 
-  // Pakai nama file dari server ( Rekap_Kondisi_Pekerja_[tanggal_jam].xlsx )
-  // bila tersedia; fallback ke nama default.
-  let filename = 'Rekap_Kondisi_Pekerja.xlsx';
+  // Pakai nama file dari server bila tersedia; fallback ke nama default.
+  let filename = fallbackFilename;
   const cd = res.headers.get('Content-Disposition') || '';
   const star = cd.match(/filename\*=UTF-8''([^;]+)/i);
   const plain = cd.match(/filename="?([^";]+)"?/i);
@@ -499,5 +499,23 @@ export async function exportRekap(params = {}) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+export async function exportRekap(params = {}) {
+  return downloadRekapExport(
+    '/api/fittowork/rekap/export',
+    params,
+    'Rekap_Kondisi_Pekerja.xlsx',
+    'Gagal mengunduh export Excel.'
+  );
+}
+
+export async function exportRekapKartu(params = {}) {
+  return downloadRekapExport(
+    '/api/fittowork/rekap/export-kartu',
+    params,
+    'Kartu_Kesehatan_Pekerja.xlsx',
+    'Gagal mengunduh export kartu.'
+  );
 }
 

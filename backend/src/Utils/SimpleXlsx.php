@@ -188,6 +188,338 @@ class SimpleXlsx {
     }
 
     /**
+     * Generate a "cards" workbook as a binary string.
+     *
+     * Each card is rendered as a bordered block of 4 columns; two cards are
+     * placed side by side per card-row (card A = cols A..D, gap col E,
+     * card B = cols F..I). A card-row consists of one header row (title +
+     * status badge) followed by one row per field. When a pair has a
+     * different number of fields, the shorter card is padded with empty
+     * bordered rows so both cards keep equal height.
+     *
+     * @param array  $cards     Each: ['title' => string, 'status' => string,
+     *                          'fields' => [[label, value], ...]].
+     * @param string $sheetName Worksheet name.
+     */
+    public static function createCardsXlsxBinary(array $cards, string $sheetName = 'Kartu Kesehatan'): string {
+        $tempFile = tempnam(sys_get_temp_dir(), 'ftw_cards_') . '.xlsx';
+
+        $zip = new ZipArchive();
+        if ($zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            return '';
+        }
+
+        // ── Static parts ────────────────────────────────────────────────────
+        $contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            . '<Default Extension="xml" ContentType="application/xml"/>'
+            . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            . '</Types>';
+        $zip->addFromString('[Content_Types].xml', $contentTypes);
+
+        $rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '</Relationships>';
+        $zip->addFromString('_rels/.rels', $rels);
+
+        $wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '</Relationships>';
+        $zip->addFromString('xl/_rels/workbook.xml.rels', $wbRels);
+
+        $escapedSheetName = htmlspecialchars($sheetName, ENT_XML1, 'UTF-8');
+        $workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets>'
+            . '<sheet name="' . $escapedSheetName . '" sheetId="1" r:id="rId1"/>'
+            . '</sheets>'
+            . '</workbook>';
+        $zip->addFromString('xl/workbook.xml', $workbook);
+
+        // ── Styles ──────────────────────────────────────────────────────────
+        // Fonts:  0 default | 1 white bold | 2 green bold | 3 red bold
+        //         4 yellow bold | 5 gray bold | 6 label bold(dark) | 7 value
+        // Fills:  0 none | 1 gray125 | 2 teal | 3 label gray | 4 green
+        //         5 red | 6 yellow | 7 empty-status gray
+        // Borders:0 none | 1 thin gray
+        $styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<fonts count="8">'
+            . '<font><sz val="10"/><name val="Segoe UI"/></font>'
+            . '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Segoe UI"/></font>'
+            . '<font><b/><sz val="9"/><color rgb="FF166534"/><name val="Segoe UI"/></font>'
+            . '<font><b/><sz val="9"/><color rgb="FF991B1B"/><name val="Segoe UI"/></font>'
+            . '<font><b/><sz val="9"/><color rgb="FF854D0E"/><name val="Segoe UI"/></font>'
+            . '<font><b/><sz val="9"/><color rgb="FF4B5563"/><name val="Segoe UI"/></font>'
+            . '<font><b/><sz val="10"/><color rgb="FF374151"/><name val="Segoe UI"/></font>'
+            . '<font><sz val="10"/><color rgb="FF111827"/><name val="Segoe UI"/></font>'
+            . '</fonts>'
+            . '<fills count="8">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF9FAFB"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF9C3"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/></border>'
+            . '<border>'
+            . '<left style="thin"><color rgb="FFD1D5DB"/></left>'
+            . '<right style="thin"><color rgb="FFD1D5DB"/></right>'
+            . '<top style="thin"><color rgb="FFD1D5DB"/></top>'
+            . '<bottom style="thin"><color rgb="FFD1D5DB"/></bottom>'
+            . '</border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            // cellXfs indices:
+            //  0 default
+            //  1 card title (teal + white bold, left/top, wrap)
+            //  2 status FIT | 3 UNFIT | 4 MONITOR | 5 empty (gray)
+            //  6 field label | 7 field value
+            . '<cellXfs count="8">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="4" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="5" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="6" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="7" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'
+            . '</cellXfs>'
+            . '</styleSheet>';
+        $zip->addFromString('xl/styles.xml', $styles);
+
+        // ── Helper: column letter ───────────────────────────────────────────
+        $colLetter = function (int $colIndex): string {
+            $letter = '';
+            while ($colIndex >= 0) {
+                $letter = chr($colIndex % 26 + 65) . $letter;
+                $colIndex = intval($colIndex / 26) - 1;
+            }
+            return $letter;
+        };
+
+        // Card geometry. Card slots hold the 0-based starting column.
+        $slotStart = [0, 5]; // 0-based: card1 A..D, card2 F..I
+
+        // Map status => cellXf index.
+        $statusStyles = [
+            'FIT' => 2,
+            'UNFIT' => 3,
+            'MONITOR' => 4,
+        ];
+        $emptyStatusStyle = 5;
+
+        // ── Pre-compute layout rows ─────────────────────────────────────────
+        // One card-row = header row + max(fieldCount) field rows.
+        $cardCount = count($cards);
+        $pairs = (int)ceil($cardCount / 2);
+        // Card field row height (tall enough for wrapped long values).
+        $fieldRowHeight = 30.0;
+        $headerRowHeight = 22.0;
+        // Perkiraan tinggi area cetak A4 (point, sebelum skala fitToWidth).
+        // A4 842pt - margin ≈ 770pt; lebar sheet diskalakan ±0.69 agar muat
+        // lebar halaman, jadi kapasitas ≈ 1110pt. Pakai 1050 (ada margin aman)
+        // → umumnya 2 baris kartu (4 kartu) per halaman.
+        $pageHeightPt = 1050.0;
+
+        $merges = [];
+        $rowBreaks = [];
+
+        $sheetTmp = tempnam(sys_get_temp_dir(), 'ftw_cardsheet_');
+        $fh = fopen($sheetTmp, 'wb');
+        if ($fh === false) {
+            $zip->close();
+            @unlink($tempFile);
+            return '';
+        }
+
+        fwrite($fh, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+            . '<sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews>'
+            . '<sheetFormatPr defaultRowHeight="20"/>'
+            // Columns: A label 18 | B,C,D values 16 | E gap 3 |
+            //          F label 18 | G,H,I values 16
+            . '<cols>'
+            . '<col min="1" max="1" width="18" customWidth="1"/>'
+            . '<col min="2" max="4" width="16" customWidth="1"/>'
+            . '<col min="5" max="5" width="3" customWidth="1"/>'
+            . '<col min="6" max="6" width="18" customWidth="1"/>'
+            . '<col min="7" max="9" width="16" customWidth="1"/>'
+            . '</cols>'
+            . '<sheetData>');
+
+        $currentRow = 1;
+        $pageUsed = 0.0;
+
+        for ($p = 0; $p < $pairs; $p++) {
+            $cardA = $cards[$p * 2] ?? null;
+            $cardB = $cards[$p * 2 + 1] ?? null;
+
+            $fieldsA = $cardA['fields'] ?? [];
+            $fieldsB = $cardB['fields'] ?? [];
+            $fieldCount = max(count($fieldsA), count($fieldsB));
+            $cardRowSpan = 1 + $fieldCount;
+
+            // Tinggi tiap baris field. Excel tidak auto-fit tinggi baris untuk
+            // sel merge, jadi dihitung dari teks terpanjang di baris tsb
+            // (kedua kartu). Area nilai 3 kolom x 16 ≈ 46 karakter per baris.
+            $fieldHeights = [];
+            for ($fi = 0; $fi < $fieldCount; $fi++) {
+                $lines = 1;
+                foreach ([$fieldsA, $fieldsB] as $fields) {
+                    $text = (string)($fields[$fi][1] ?? '');
+                    $n = 0;
+                    foreach (preg_split('/\r\n|\r|\n/', $text) as $segment) {
+                        $n += max(1, (int)ceil(mb_strlen($segment, 'UTF-8') / 46));
+                    }
+                    $lines = max($lines, $n);
+                }
+                $fieldHeights[$fi] = max($fieldRowHeight, $lines * 13 + 6);
+            }
+            $cardHeight = $headerRowHeight + array_sum($fieldHeights);
+
+            // Manual page break (dalam point): jangan potong kartu antar halaman.
+            if ($pageUsed > 0 && ($pageUsed + $cardHeight) > $pageHeightPt) {
+                $rowBreaks[] = $currentRow - 1;
+                $pageUsed = 0;
+            }
+
+            // ── Header row ──
+            $headerRow = $currentRow;
+            $rowXml = '<row r="' . $headerRow . '" ht="' . $headerRowHeight . '" customHeight="1">';
+
+            foreach ([$cardA, $cardB] as $slot => $card) {
+                if ($card === null) {
+                    continue; // empty slot: no borders/cells at all
+                }
+                $startCol = $slotStart[$slot]; // 0-based
+                $titleStart = $colLetter($startCol);
+                $titleEnd = $colLetter($startCol + 2);
+                $badgeCol = $colLetter($startCol + 3);
+
+                // Title (merged across first 3 cols).
+                $title = (string)($card['title'] ?? '');
+                $titleEsc = htmlspecialchars($title, ENT_XML1, 'UTF-8');
+                $rowXml .= '<c r="' . $titleStart . $headerRow . '" t="inlineStr" s="1"><is><t>' . $titleEsc . '</t></is></c>';
+                // Fill the two hidden (merged) cells so borders render.
+                $rowXml .= '<c r="' . $colLetter($startCol + 1) . $headerRow . '" s="1"/>';
+                $rowXml .= '<c r="' . $colLetter($startCol + 2) . $headerRow . '" s="1"/>';
+
+                // Status badge.
+                $status = strtoupper(trim((string)($card['status'] ?? '')));
+                if ($status === '') {
+                    $statusText = 'BELUM DIPERIKSA';
+                    $statusStyle = $emptyStatusStyle;
+                } else {
+                    $statusText = $status;
+                    $statusStyle = $statusStyles[$status] ?? $emptyStatusStyle;
+                }
+                $statusEsc = htmlspecialchars($statusText, ENT_XML1, 'UTF-8');
+                $rowXml .= '<c r="' . $badgeCol . $headerRow . '" t="inlineStr" s="' . $statusStyle . '"><is><t>' . $statusEsc . '</t></is></c>';
+
+                $merges[] = $titleStart . $headerRow . ':' . $titleEnd . $headerRow;
+            }
+            $rowXml .= '</row>';
+            fwrite($fh, $rowXml);
+
+            // ── Field rows ──
+            for ($fi = 0; $fi < $fieldCount; $fi++) {
+                $r = $headerRow + 1 + $fi;
+                $rowXml = '<row r="' . $r . '" ht="' . $fieldHeights[$fi] . '" customHeight="1">';
+
+                foreach ([$fieldsA, $fieldsB] as $slot => $fields) {
+                    if (($slot === 0 && $cardA === null) || ($slot === 1 && $cardB === null)) {
+                        continue;
+                    }
+                    $startCol = $slotStart[$slot];
+                    $labelLetter = $colLetter($startCol);
+                    $valStartLetter = $colLetter($startCol + 1);
+                    $valEndLetter = $colLetter($startCol + 3);
+
+                    if (isset($fields[$fi])) {
+                        $label = htmlspecialchars((string)($fields[$fi][0] ?? ''), ENT_XML1, 'UTF-8');
+                        $value = htmlspecialchars((string)($fields[$fi][1] ?? ''), ENT_XML1, 'UTF-8');
+                    } else {
+                        // Pad shorter card with an empty bordered row.
+                        $label = '';
+                        $value = '';
+                    }
+
+                    $rowXml .= '<c r="' . $labelLetter . $r . '" t="inlineStr" s="6"><is><t>' . $label . '</t></is></c>';
+                    $rowXml .= '<c r="' . $valStartLetter . $r . '" t="inlineStr" s="7"><is><t>' . $value . '</t></is></c>';
+                    // Hidden merged cells for consistent borders.
+                    $rowXml .= '<c r="' . $colLetter($startCol + 2) . $r . '" s="7"/>';
+                    $rowXml .= '<c r="' . $colLetter($startCol + 3) . $r . '" s="7"/>';
+
+                    $merges[] = $valStartLetter . $r . ':' . $valEndLetter . $r;
+                }
+                $rowXml .= '</row>';
+                fwrite($fh, $rowXml);
+            }
+
+            $currentRow += $cardRowSpan;
+            $pageUsed += $cardHeight;
+
+            // Spacer row between card-rows.
+            if ($p < $pairs - 1) {
+                fwrite($fh, '<row r="' . $currentRow . '" ht="8" customHeight="1"/>');
+                $currentRow++;
+                $pageUsed += 8;
+            }
+        }
+
+        fwrite($fh, '</sheetData>');
+
+        // ── mergeCells ──
+        if ($merges) {
+            fwrite($fh, '<mergeCells count="' . count($merges) . '">');
+            foreach ($merges as $m) {
+                fwrite($fh, '<mergeCell ref="' . $m . '"/>');
+            }
+            fwrite($fh, '</mergeCells>');
+        }
+
+        // ── pageMargins / pageSetup / rowBreaks (order matters) ──
+        fwrite($fh, '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>');
+        fwrite($fh, '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>');
+        if ($rowBreaks) {
+            fwrite($fh, '<rowBreaks count="' . count($rowBreaks) . '" manualBreakCount="' . count($rowBreaks) . '">');
+            foreach ($rowBreaks as $brk) {
+                fwrite($fh, '<brk id="' . $brk . '" man="1"/>');
+            }
+            fwrite($fh, '</rowBreaks>');
+        }
+
+        fwrite($fh, '</worksheet>');
+        fclose($fh);
+
+        if (!$zip->addFile($sheetTmp, 'xl/worksheets/sheet1.xml')) {
+            @unlink($sheetTmp);
+            $zip->close();
+            @unlink($tempFile);
+            return '';
+        }
+
+        $zip->close();
+        @unlink($sheetTmp);
+
+        $content = file_get_contents($tempFile);
+        @unlink($tempFile);
+        return $content ?: '';
+    }
+
+    /**
      * Generate template XLSX directly as binary string.
      */
     public static function createTemplateBinary(array $headers, array $sampleRows): string {

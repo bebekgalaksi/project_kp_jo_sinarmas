@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { listRekap, getAllLookups, exportRekap } from './api';
+import { listRekap, getAllLookups, exportRekap, exportRekapKartu } from './api';
 import './RekapPage.css';
 
 export default function RekapPage() {
@@ -258,6 +258,7 @@ export default function RekapPage() {
   };
 
   const [exportLoading, setExportLoading] = useState(false);
+  const [exportKartuLoading, setExportKartuLoading] = useState(false);
   const [exportError, setExportError] = useState(null);
 
   // Ubah label tanggal sidebar (mis. "22 September 2026") menjadi YYYY-MM-DD
@@ -278,26 +279,44 @@ export default function RekapPage() {
     return `${year}-${pad(month + 1)}-${pad(day)}`;
   };
 
+  // Bangun parameter export dari filter terapan (dipakai kedua tombol export).
+  // Export selalu seluruh data sesuai filter; page/size tidak dikirim.
+  // Bila pengguna memilih tanggal tertentu di sidebar, tanggal itu ikut
+  // menjadi filter export (tanggal_dari = tanggal_sampai = hari tsb).
+  const buildExportParams = () => {
+    const isoDate = sidebarDateToISO(selectedDate);
+    return {
+      status_kondisi: appliedStatus,
+      asal_nama: appliedAsal,
+      vendor_nama: appliedVendor,
+      karyawan_tipe: appliedKaryawan,
+      tanggal_dari: isoDate || undefined,
+      tanggal_sampai: isoDate || undefined,
+      search: debouncedSearch || undefined,
+    };
+  };
+
   const handleExport = async () => {
     setExportLoading(true);
     setExportError(null);
     try {
-      // Export selalu seluruh data sesuai filter; page/size tidak dikirim.
-      // Bila pengguna memilih tanggal tertentu di sidebar, tanggal itu ikut
-      // menjadi filter export (tanggal_dari = tanggal_sampai = hari tsb).
-      const isoDate = sidebarDateToISO(selectedDate);
-      await exportRekap({
-        status_kondisi: appliedStatus,
-        asal_nama: appliedAsal,
-        vendor_nama: appliedVendor,
-        karyawan_tipe: appliedKaryawan,
-        tanggal_dari: isoDate || undefined,
-        tanggal_sampai: isoDate || undefined,
-      });
+      await exportRekap(buildExportParams());
     } catch (e) {
       setExportError(e.message || 'Gagal export.');
     } finally {
       setExportLoading(false);
+    }
+  };
+
+  const handleExportKartu = async () => {
+    setExportKartuLoading(true);
+    setExportError(null);
+    try {
+      await exportRekapKartu(buildExportParams());
+    } catch (e) {
+      setExportError(e.message || 'Gagal export.');
+    } finally {
+      setExportKartuLoading(false);
     }
   };
 
@@ -502,6 +521,23 @@ export default function RekapPage() {
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
               {exportLoading ? 'Mengekspor...' : 'Export Excel'}
+            </button>
+            <button
+              id="export-kartu-btn"
+              className="dp-import-btn"
+              onClick={handleExportKartu}
+              disabled={exportKartuLoading}
+              title="Export data kesehatan pekerja dalam bentuk kartu (Excel)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <circle cx="9" cy="10" r="2" />
+                <path d="M5 17c0-1.7 1.8-3 4-3s4 1.3 4 3" />
+                <line x1="15" y1="9" x2="19" y2="9" />
+                <line x1="15" y1="13" x2="19" y2="13" />
+              </svg>
+              {exportKartuLoading ? 'Mengekspor...' : 'Export Kartu'}
             </button>
           </div>
         </div>

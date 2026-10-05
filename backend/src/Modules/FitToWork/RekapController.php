@@ -222,10 +222,17 @@ class RekapController {
         ]);
     }
 
-    public static function exportRekap(Request $request): void {
-        $user = Middleware::authenticate($request);
-        Middleware::requireFtwMedisOrEhfs($user);
-
+    /**
+     * Bangun SQL + params untuk export rekap (dipakai exportRekap & exportRekapKartu).
+     *
+     * Filter mengikuti listRekap, dengan satu catatan penting: status khusus
+     * client-only 'BELUM_DIPERIKSA' berarti status_kondisi kosong/NULL
+     * (lihat listRekap() -> filteredData di RekapPage.jsx), jadi diterjemahkan
+     * menjadi (IS NULL OR LTRIM(RTRIM(...)) = '') bukan perbandingan literal.
+     *
+     * @return array{0:string,1:array} [$sql, $params]
+     */
+    private static function buildExportQuery(Request $request): array {
         $statusKondisi = $request->getQuery('status_kondisi');
         $asalNama = $request->getQuery('asal_nama');
         $vendorNama = $request->getQuery('vendor_nama');
@@ -253,12 +260,18 @@ class RekapController {
 
         $params = [];
         if ($statusKondisi) {
-            // SARGable: UPPER(h.status_kondisi) = UPPER(?) mematikan penggunaan
-            // index IX_ftw_kesehatan_status_kondisi. Kolom menyimpan nilai
-            // HURUF BESAR (FIT/UNFIT/MONITOR), jadi cukup normalkan input.
             $normalized = strtoupper(trim($statusKondisi));
-            $sql .= " AND h.status_kondisi = ?";
-            $params[] = $normalized;
+            if ($normalized === 'BELUM_DIPERIKSA') {
+                // Status client-only: pekerja yang belum punya hasil pemeriksaan.
+                // Konsisten dengan listRekap/filteredData (status_kondisi kosong).
+                $sql .= " AND (h.status_kondisi IS NULL OR LTRIM(RTRIM(h.status_kondisi)) = '')";
+            } else {
+                // SARGable: UPPER(h.status_kondisi) = UPPER(?) mematikan penggunaan
+                // index IX_ftw_kesehatan_status_kondisi. Kolom menyimpan nilai
+                // HURUF BESAR (FIT/UNFIT/MONITOR), jadi cukup normalkan input.
+                $sql .= " AND h.status_kondisi = ?";
+                $params[] = $normalized;
+            }
         }
         if ($asalNama) {
             $sql .= " AND a.nama_asal = ?";
@@ -290,6 +303,37 @@ class RekapController {
         }
 
         $sql .= " ORDER BY COALESCE(h.submitted_at, p.submitted_at) DESC, p.pekerja_id DESC";
+
+        return [$sql, $params];
+    }
+
+    /**
+     * Format nilai-nilai mentah hasil query export menjadi string siap tampil.
+     * Dipakai bersama oleh exportRekap dan exportRekapKartu agar konsisten.
+     *
+     * @return array{romberg:string,status_dilengkapi:string,tanggal:string}
+     */
+    private static function formatExportValues(array $r): array {
+        $tanggal = $r['kesehatan_submitted_at']
+            ? date('d/m/Y H:i', strtotime($r['kesehatan_submitted_at']))
+            : 'Belum Diperiksa';
+        $romberg = $r['romberg_test'] !== null && $r['romberg_test'] !== ''
+            ? (is_numeric($r['romberg_test']) ? ($r['romberg_test'] ? 'Positif' : 'Negatif') : $r['romberg_test'])
+            : '';
+        $statusDilengkapi = $r['status_dilengkapi'] ? 'Ya' : 'Tidak';
+
+        return [
+            'romberg' => $romberg,
+            'status_dilengkapi' => $statusDilengkapi,
+            'tanggal' => $tanggal,
+        ];
+    }
+
+    public static function exportRekap(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrEhfs($user);
+
+        [$sql, $params] = self::buildExportQuery($request);
 
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare($sql);
@@ -324,16 +368,10 @@ class RekapController {
         $dataRows = [];
         $no = 1;
         foreach ($rows as $r) {
-            $tanggal = $r['kesehatan_submitted_at']
-                ? date('d/m/Y H:i', strtotime($r['kesehatan_submitted_at']))
-                : 'Belum Diperiksa';
+            $fmt = self::formatExportValues($r);
             $suhu = isset($r['suhu']) && $r['suhu'] !== null ? (float)$r['suhu'] : '';
             $nadi = isset($r['nadi']) && $r['nadi'] !== null ? (int)$r['nadi'] : '';
             $spo2 = isset($r['spo2']) && $r['spo2'] !== null ? (int)$r['spo2'] : '';
-            $romberg = $r['romberg_test'] !== null && $r['romberg_test'] !== ''
-                ? (is_numeric($r['romberg_test']) ? ($r['romberg_test'] ? 'Positif' : 'Negatif') : $r['romberg_test'])
-                : '';
-            $statusDilengkapi = $r['status_dilengkapi'] ? 'Ya' : 'Tidak';
 
             $dataRows[] = [
                 $no++,
@@ -348,12 +386,12 @@ class RekapController {
                 $suhu,
                 $nadi,
                 $spo2,
-                $romberg,
+                $fmt['romberg'],
                 $r['penyakit_sekarang'] ?? '',
                 $r['riwayat_penyakit'] ?? '',
                 $r['petugas_medis'] ?? '',
-                $statusDilengkapi,
-                $tanggal,
+                $fmt['status_dilengkapi'],
+                $fmt['tanggal'],
             ];
         }
 
@@ -389,6 +427,77 @@ class RekapController {
         // Nama file: Rekap_Kondisi_Pekerja_[YYYY-MM-DD_HHMM].xlsx (tanggal & jam export).
         $exportStamp = (new \DateTime('now', new \DateTimeZone(Constants::APP_TIMEZONE)))->format('Y-m-d_Hi');
         $filename = 'Rekap_Kondisi_Pekerja_' . $exportStamp . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header("Content-Disposition: attachment; filename=\"{$filename}\"");
+        header('Content-Length: ' . strlen($binary));
+        echo $binary;
+        exit;
+    }
+
+    /**
+     * Export rekap sebagai kumpulan KARTU (satu kartu per baris rekap).
+     * Filter persis sama dengan exportRekap (lihat buildExportQuery).
+     */
+    public static function exportRekapKartu(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrEhfs($user);
+
+        [$sql, $params] = self::buildExportQuery($request);
+
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+
+        if (count($rows) > Constants::MAX_EXPORT_CARDS) {
+            Response::error('Data terlalu banyak untuk export kartu (maks 2.000). Persempit filter terlebih dahulu.', 413, 'ERR_EXPORT_TOO_LARGE');
+        }
+
+        $cards = [];
+        $no = 1;
+        foreach ($rows as $r) {
+            $fmt = self::formatExportValues($r);
+            $status = trim((string)($r['status_kondisi'] ?? ''));
+
+            $dash = static fn($v): string => ($v === null || trim((string)$v) === '') ? '-' : trim((string)$v);
+
+            $suhu = isset($r['suhu']) && $r['suhu'] !== null ? (string)(float)$r['suhu'] : '';
+            $nadi = isset($r['nadi']) && $r['nadi'] !== null ? (string)(int)$r['nadi'] : '';
+            $spo2 = isset($r['spo2']) && $r['spo2'] !== null ? (string)(int)$r['spo2'] : '';
+
+            $cards[] = [
+                'title' => $no++ . '. ' . ($r['nama_pekerja'] ?? ''),
+                'status' => strtoupper($status),
+                'fields' => [
+                    ['Asal', $dash($r['asal_nama'] ?? null)],
+                    ['Vendor', $dash($r['vendor_nama'] ?? null)],
+                    ['Tipe Karyawan', $dash($r['karyawan_tipe'] ?? null)],
+                    ['Area Kerja', $dash($r['area_kerja'] ?? null)],
+                    ['Nama Pekerjaan', $dash($r['nama_pekerjaan'] ?? null)],
+                    ['Tekanan Darah', $dash($r['tekanan_darah'] ?? null)],
+                    ['Suhu (℃)', $dash($suhu)],
+                    ['Nadi (x/menit)', $dash($nadi)],
+                    ['SpO2 (%)', $dash($spo2)],
+                    ['Romberg Test', $dash($fmt['romberg'])],
+                    ['Penyakit Sekarang', $dash($r['penyakit_sekarang'] ?? null)],
+                    ['Riwayat Penyakit', $dash($r['riwayat_penyakit'] ?? null)],
+                    ['Petugas Medis', $dash($r['petugas_medis'] ?? null)],
+                    ['Status Dilengkapi', $dash($fmt['status_dilengkapi'])],
+                    ['Tanggal Diperiksa', $dash($fmt['tanggal'])],
+                ],
+            ];
+        }
+
+        $binary = SimpleXlsx::createCardsXlsxBinary($cards, 'Kartu Kesehatan');
+
+        if ($binary === '') {
+            Response::error('Gagal membuat file export.', 500, 'ERR_EXPORT');
+        }
+
+        // Nama file: Kartu_Kesehatan_Pekerja_[YYYY-MM-DD_HHMM].xlsx (tanggal & jam export).
+        $exportStamp = (new \DateTime('now', new \DateTimeZone(Constants::APP_TIMEZONE)))->format('Y-m-d_Hi');
+        $filename = 'Kartu_Kesehatan_Pekerja_' . $exportStamp . '.xlsx';
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header("Content-Disposition: attachment; filename=\"{$filename}\"");

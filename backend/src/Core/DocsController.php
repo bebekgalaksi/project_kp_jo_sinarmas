@@ -300,6 +300,46 @@ HTML;
                         'security' => [['BearerAuth' => []]],
                         'responses' => ['200' => ['description' => 'Data rekap']]
                     ]
+                ],
+                '/api/fittowork/rekap/export' => [
+                    'get' => [
+                        'tags' => ['Fit to Work - Rekap'],
+                        'summary' => 'Export rekap kondisi pekerja ke Excel (berdasarkan filter aktif)',
+                        'security' => [['BearerAuth' => []]],
+                        'parameters' => [
+                            ['name' => 'status_kondisi', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'enum' => ['FIT', 'UNFIT', 'MONITOR', 'BELUM_DIPERIKSA']]],
+                            ['name' => 'asal_nama', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']],
+                            ['name' => 'vendor_nama', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']],
+                            ['name' => 'karyawan_tipe', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']],
+                            ['name' => 'tanggal_dari', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'format' => 'date']],
+                            ['name' => 'tanggal_sampai', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'format' => 'date']],
+                            ['name' => 'search', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']]
+                        ],
+                        'responses' => [
+                            '200' => ['description' => 'File .xlsx (Rekap_Kondisi_Pekerja_[tanggal_jam].xlsx)'],
+                            '413' => ['description' => 'Data terlalu besar untuk diekspor sekaligus']
+                        ]
+                    ]
+                ],
+                '/api/fittowork/rekap/export-kartu' => [
+                    'get' => [
+                        'tags' => ['Fit to Work - Rekap'],
+                        'summary' => 'Export rekap sebagai kumpulan kartu kesehatan pekerja ke Excel (maks 2.000 kartu)',
+                        'security' => [['BearerAuth' => []]],
+                        'parameters' => [
+                            ['name' => 'status_kondisi', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'enum' => ['FIT', 'UNFIT', 'MONITOR', 'BELUM_DIPERIKSA']]],
+                            ['name' => 'asal_nama', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']],
+                            ['name' => 'vendor_nama', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']],
+                            ['name' => 'karyawan_tipe', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']],
+                            ['name' => 'tanggal_dari', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'format' => 'date']],
+                            ['name' => 'tanggal_sampai', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'format' => 'date']],
+                            ['name' => 'search', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']]
+                        ],
+                        'responses' => [
+                            '200' => ['description' => 'File .xlsx (Kartu_Kesehatan_Pekerja_[tanggal_jam].xlsx)'],
+                            '413' => ['description' => 'Data terlalu banyak untuk export kartu (maks 2.000)']
+                        ]
+                    ]
                 ]
             ]
         ];

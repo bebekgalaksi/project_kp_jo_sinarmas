@@ -185,6 +185,9 @@ try {
     if ($method === 'GET' && $uri === '/api/fittowork/rekap/export') {
         RekapController::exportRekap($request);
     }
+    if ($method === 'GET' && $uri === '/api/fittowork/rekap/export-kartu') {
+        RekapController::exportRekapKartu($request);
+    }
     if ($method === 'GET' && $uri === '/api/fittowork/rekap/summary') {
         RekapController::rekapSummary($request);
     }
