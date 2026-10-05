@@ -220,6 +220,8 @@ export default function DataKesehatanPage() {
           setHistoryPekerja(null);
         } else if (importOpen) {
           closeImport();
+        } else if (addAntreanModal) {
+          setAddAntreanModal(false);
         } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
           // Navigate back to Fit to Work dashboard
           navigate('/ftw');
@@ -228,7 +230,7 @@ export default function DataKesehatanPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [targetPekerja, historyPekerja, importOpen, navigate]);
+  }, [targetPekerja, historyPekerja, importOpen, addAntreanModal, navigate]);
 
   // Autofocus first editable field when modal opens
   useEffect(() => {
@@ -1025,7 +1027,7 @@ export default function DataKesehatanPage() {
 
       {/* ── Modal Input / Edit Kesehatan ── */}
       {targetPekerja && (
-        <div className="dk-overlay" onClick={(e) => { if (e.target === e.currentTarget) setTargetPekerja(null); }}>
+        <div className="dk-overlay">
           <div className="dk-modal">
             <div className="dk-modal-header">
               <div>
@@ -1162,7 +1164,7 @@ export default function DataKesehatanPage() {
 
       {/* ── Modal Riwayat Pemeriksaan ── */}
       {historyPekerja && (
-        <div className="dk-overlay" onClick={(e) => { if (e.target === e.currentTarget) setHistoryPekerja(null); }}>
+        <div className="dk-overlay">
           <div className="dk-modal dk-history-modal">
             <div className="dk-modal-header">
               <div>
@@ -1293,7 +1295,7 @@ export default function DataKesehatanPage() {
 
       {/* ── Modal Import Antrean ── */}
       {importOpen && (
-        <div className="dk-overlay" onClick={(e) => { if (e.target === e.currentTarget) closeImport(); }}>
+        <div className="dk-overlay">
           <div className="dk-modal dk-import-modal">
             <div className="dk-modal-header">
               <div>
@@ -1454,7 +1456,7 @@ export default function DataKesehatanPage() {
 
       {/* ── Modal Tambah Antrian ── */}
       {addAntreanModal && (
-        <div className="dk-overlay" onClick={() => setAddAntreanModal(false)}>
+        <div className="dk-overlay">
           <div className="dk-modal" style={{ maxWidth: '560px' }} onClick={e => e.stopPropagation()}>
             <div className="dk-modal-header">
               <div>

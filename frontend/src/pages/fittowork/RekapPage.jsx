@@ -657,7 +657,7 @@ export default function RekapPage() {
 
       {/* Modal Detail Pekerja */}
       {selectedPekerja && (
-        <div className="rekap-modal-overlay" onClick={() => setSelectedPekerja(null)}>
+        <div className="rekap-modal-overlay">
           <div className="rekap-modal" onClick={e => e.stopPropagation()}>
             <div className="rekap-modal-header">
               <h2>Detail Pekerja & Kesehatan</h2>

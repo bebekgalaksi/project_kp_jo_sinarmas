@@ -21,7 +21,7 @@ function ConfirmDeleteModal({ user, onConfirm, onClose, deleting }) {
   }, [onClose]);
 
   return (
-    <div className="kp-modal-overlay" onClick={onClose}>
+    <div className="kp-modal-overlay">
       <div className="kp-modal kp-modal-sm" onClick={(e) => e.stopPropagation()}>
         <div className="kp-modal-header">
           <h3 className="kp-modal-title kp-modal-title-danger">Hapus User</h3>
@@ -112,7 +112,7 @@ function UserModal({ mode, initialData, onSave, onClose }) {
   ];
 
   return (
-    <div className="kp-modal-overlay" onClick={onClose}>
+    <div className="kp-modal-overlay">
       <div className="kp-modal" onClick={(e) => e.stopPropagation()}>
         <div className="kp-modal-header">
           <h3 className="kp-modal-title">

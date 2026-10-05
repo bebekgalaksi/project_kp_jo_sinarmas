@@ -750,7 +750,7 @@ export default function DataPekerjaPage() {
 
       {/* ══ Modal Tambah / Edit ══ */}
       {modal && (
-        <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) closeModal(); }}>
+        <div className="dp-overlay">
           <div className="dp-modal">
             <div className="dp-modal-header">
               <h2 className="dp-modal-title">
@@ -940,7 +940,7 @@ export default function DataPekerjaPage() {
 
       {/* ══ Confirm Delete ══ */}
       {delTarget && (
-        <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) setDelTarget(null); }}>
+        <div className="dp-overlay">
           <div className="dp-confirm-modal">
             <div className="dp-confirm-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -965,7 +965,7 @@ export default function DataPekerjaPage() {
 
       {/* ══ View Detail Modal ══ */}
       {viewTarget && (
-        <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) setViewTarget(null); }}>
+        <div className="dp-overlay">
           <div className="dp-modal">
             <div className="dp-modal-header">
               <h2 className="dp-modal-title">Detail Pekerja</h2>
@@ -1040,7 +1040,7 @@ export default function DataPekerjaPage() {
 
       {/* ══ Import Excel Modal ══ */}
       {importModal && (
-        <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) closeImportModal(); }}>
+        <div className="dp-overlay">
           <div className="dp-modal dp-import-modal">
             <div className="dp-modal-header">
               <h2 className="dp-modal-title">Import Excel Pekerja</h2>
@@ -1166,7 +1166,7 @@ export default function DataPekerjaPage() {
 
       {/* ══ Kelola Data (Vendor & Tipe Karyawan) Modal ══ */}
       {manageOpen && (
-        <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) closeManageModal(); }}>
+        <div className="dp-overlay">
           <div className="dp-modal dp-manage-modal">
             <div className="dp-modal-header">
               <h2 className="dp-modal-title">Kelola Data</h2>
@@ -1348,7 +1348,7 @@ export default function DataPekerjaPage() {
 
           {/* Konfirmasi hapus */}
           {mdDelTarget && (
-            <div className="dp-overlay" onClick={e => { if (e.target === e.currentTarget) setMdDelTarget(null); }}>
+            <div className="dp-overlay">
               <div className="dp-confirm-modal">
                 <div className="dp-confirm-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
