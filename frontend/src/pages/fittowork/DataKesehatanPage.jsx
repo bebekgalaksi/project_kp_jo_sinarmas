@@ -885,7 +885,7 @@ export default function DataKesehatanPage() {
                     <th>NAMA PEKERJA</th>
                     <th>UMUR</th>
                     <th>ASAL</th>
-                    <th>JENIS PEKERJAAN</th>
+                    <th>NAMA PEKERJAAN</th>
                     <th>AREA KERJA</th>
                     <th>STATUS PEMERIKSAAN</th>
                     <th>AKSI</th>
@@ -919,7 +919,7 @@ export default function DataKesehatanPage() {
                             )}
                           </div>
                         </td>
-                        <td>{p.jenis_pekerjaan || p.nama_pekerjaan || '—'}</td>
+                        <td>{p.nama_pekerjaan || '—'}</td>
                         <td>{p.area_kerja ?? '—'}</td>
                         <td>
                           <div className="dk-status-cell">

@@ -96,7 +96,7 @@ echo "[4.4] DELETE /api/admin/users/{$testUserId} -> {$res['status']}\n";
 assert($res['status'] === 200);
 
 // 5. Fit to Work Lookups
-foreach (['asal', 'karyawan', 'vendor', 'pekerjaan'] as $lookup) {
+foreach (['asal', 'karyawan', 'vendor', 'pekerjaan', 'safety', 'medis', 'area', 'all'] as $lookup) {
     $res = request('GET', "/api/fittowork/lookup/{$lookup}", $masterHeaders);
     $c = count($res['data'] ?? []);
     echo "[5] GET /api/fittowork/lookup/{$lookup} -> {$res['status']} (Count: {$c})\n";
@@ -115,10 +115,14 @@ $res = request('POST', '/api/fittowork/pekerja', $medisHeaders, [
     'karyawan_id' => 1,
     'nama_pekerjaan' => 'Pekerjaan Ketinggian Test',
     'deskripsi_pekerjaan' => 'Memperbaiki lampu tangki',
-    'area_kerja' => 'Area Marsho'
+    'area_kerja' => 'Boiler',
+    'nama_safety' => 'master',
+    'nama_safety_vendor' => 'Safety Vendor PT Maju'
 ]);
 echo "[6.1] POST /api/fittowork/pekerja -> {$res['status']}\n";
 assert($res['status'] === 201);
+assert($res['data']['nama_safety'] === 'master');
+assert($res['data']['nama_safety_vendor'] === 'Safety Vendor PT Maju');
 $pekerjaId = $res['data']['pekerja_id'];
 
 $res = request('GET', '/api/fittowork/pekerja', $medisHeaders);
@@ -129,6 +133,8 @@ assert($res['status'] === 200);
 $res = request('GET', "/api/fittowork/pekerja/{$pekerjaId}", $medisHeaders);
 echo "[6.3] GET /api/fittowork/pekerja/{$pekerjaId} -> {$res['status']}\n";
 assert($res['status'] === 200);
+assert($res['data']['nama_safety'] === 'master');
+assert($res['data']['nama_safety_vendor'] === 'Safety Vendor PT Maju');
 
 $res = request('PUT', "/api/fittowork/pekerja/{$pekerjaId}", $medisHeaders, [
     'nama_pekerja' => 'Budi Pekerja PHP Test Updated',

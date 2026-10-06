@@ -123,7 +123,22 @@ class LookupController {
     }
 
     /**
-     * Mengambil seluruh data lookup master data (asal, karyawan, vendor, pekerjaan, safety, medis)
+     * Daftar opsi Area Kerja (standard + unik dari tabel ftw_pekerja).
+     */
+    public static function getAreaKerja(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwAccess($user);
+
+        $pdo = Database::getConnection();
+        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
+        $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
+        $areaKerja = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaRows))));
+        sort($areaKerja);
+        Response::json($areaKerja);
+    }
+
+    /**
+     * Mengambil seluruh data lookup master data (asal, karyawan, vendor, pekerjaan, safety, medis, area_kerja)
      * dalam 1 kali request untuk menghilangkan bottleneck multiple HTTP roundtrips.
      */
     public static function getAllLookups(Request $request): void {
@@ -170,6 +185,11 @@ class LookupController {
             ORDER BY u.nama_lengkap ASC
         ")->fetchAll());
 
+        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
+        $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
+        $areaKerja = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaRows))));
+        sort($areaKerja);
+
         header('Cache-Control: private, max-age=60');
         Response::json([
             'asal' => $asal,
@@ -178,6 +198,7 @@ class LookupController {
             'pekerjaan' => $pekerjaan,
             'safety' => $safety,
             'medis' => $medis,
+            'area_kerja' => $areaKerja,
         ]);
     }
 }

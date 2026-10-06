@@ -112,6 +112,9 @@ try {
     if ($method === 'GET' && $uri === '/api/fittowork/lookup/medis') {
         LookupController::getPetugasMedisUsers($request);
     }
+    if ($method === 'GET' && $uri === '/api/fittowork/lookup/area') {
+        LookupController::getAreaKerja($request);
+    }
 
     // 5. Fit to Work - Pekerja
     if ($method === 'GET' && $uri === '/api/fittowork/pekerja') {

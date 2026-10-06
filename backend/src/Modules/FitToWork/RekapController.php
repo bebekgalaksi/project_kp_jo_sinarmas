@@ -26,7 +26,7 @@ class RekapController {
 
         $sql = "
             SELECT 
-                p.pekerja_id, p.nama_pekerja, p.area_kerja, p.nama_pekerjaan, p.submitted_at,
+                p.pekerja_id, p.nama_pekerja, p.area_kerja, p.nama_pekerjaan, p.nama_safety, p.nama_safety_vendor, p.submitted_at,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
@@ -132,6 +132,8 @@ class RekapController {
                 'nama_pekerja' => $r['nama_pekerja'],
                 'area_kerja' => $r['area_kerja'] ?? null,
                 'nama_pekerjaan' => $r['nama_pekerjaan'] ?? null,
+                'nama_safety' => $r['nama_safety'] ?? null,
+                'nama_safety_vendor' => $r['nama_safety_vendor'] ?? null,
                 'submitted_at' => $r['kesehatan_submitted_at'] ?? $r['submitted_at'],
                 'pekerja_submitted_at' => $r['submitted_at'] ?? null,
                 'kesehatan_submitted_at' => $r['kesehatan_submitted_at'] ?? null,
@@ -243,7 +245,7 @@ class RekapController {
 
         $sql = "
             SELECT
-                p.nama_pekerja, p.area_kerja, p.nama_pekerjaan,
+                p.nama_pekerja, p.area_kerja, p.nama_pekerjaan, p.nama_safety, p.nama_safety_vendor,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,

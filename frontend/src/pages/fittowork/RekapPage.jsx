@@ -713,6 +713,8 @@ export default function RekapPage() {
                 <p><strong>Asal:</strong> {selectedPekerja.asal_nama || '-'}</p>
                 <p><strong>Vendor:</strong> {selectedPekerja.vendor_nama || '-'}</p>
                 <p><strong>Karyawan:</strong> {selectedPekerja.karyawan_tipe || '-'}</p>
+                <p><strong>Safety (EHFS):</strong> {selectedPekerja.nama_safety || '-'}</p>
+                <p><strong>Safety Vendor:</strong> {selectedPekerja.nama_safety_vendor || '-'}</p>
               </div>
 
               <div className="rekap-detail-group">

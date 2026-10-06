@@ -95,6 +95,7 @@ export async function getVendor()    { return (await apiFetch('/api/fittowork/lo
 export async function getPekerjaan() { return (await apiFetch('/api/fittowork/lookup/pekerjaan')).json(); }
 export async function getSafetyUsers() { return (await apiFetch('/api/fittowork/lookup/safety')).json(); }
 export async function getPetugasMedisUsers() { return (await apiFetch('/api/fittowork/lookup/medis')).json(); }
+export async function getAreaKerja() { return (await apiFetch('/api/fittowork/lookup/area')).json(); }
 
 // --- LIST RESPONSE NORMALIZER --------------------------------
 // Backend mengembalikan { data, total, page, size } saat parameter

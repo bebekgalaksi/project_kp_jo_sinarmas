@@ -32,6 +32,7 @@ class PekerjaController {
             'deskripsi_pekerjaan' => $row['deskripsi_pekerjaan'] ?? null,
             'area_kerja' => $row['area_kerja'] ?? null,
             'nama_safety' => $row['nama_safety'] ?? null,
+            'nama_safety_vendor' => $row['nama_safety_vendor'] ?? null,
             'submitted_at' => $row['submitted_at'] ?? null,
             'status_upload' => $row['status_upload'] ?? null,
             'total_kesehatan' => isset($row['total_kesehatan']) ? (int)$row['total_kesehatan'] : 0,
@@ -256,10 +257,10 @@ class PekerjaController {
             INSERT INTO ftw_pekerja (
                 nama_pekerja, umur, tanggal_lahir, asal_id, karyawan_id, vendor_id,
                 nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
-                nama_safety, submitted_at, status_upload
+                nama_safety, nama_safety_vendor, submitted_at, status_upload
             )
             OUTPUT INSERTED.*
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
         ");
         $stmt->execute([
             $namaPekerja,
@@ -273,6 +274,7 @@ class PekerjaController {
             $body['deskripsi_pekerjaan'] ?? null,
             $body['area_kerja'] ?? null,
             $body['nama_safety'] ?? $user['nama_lengkap'],
+            $body['nama_safety_vendor'] ?? null,
             $body['status_upload'] ?? Constants::UPLOAD_MANUAL
         ]);
         $row = $stmt->fetch();
@@ -303,7 +305,7 @@ class PekerjaController {
         $fields = [
             'nama_pekerja', 'umur', 'tanggal_lahir', 'asal_id', 'karyawan_id', 'vendor_id',
             'nama_pekerjaan', 'pekerjaan_id', 'deskripsi_pekerjaan', 'area_kerja',
-            'nama_safety', 'status_upload'
+            'nama_safety', 'nama_safety_vendor', 'status_upload'
         ];
 
         $updates = [];
@@ -371,21 +373,6 @@ class PekerjaController {
         }
         $isVendor = $tipe === 'vendor';
 
-        // Template baru:
-        // Vendor:   Nama Pekerja, Umur, Tanggal Lahir, Nama Vendor, Nama Safety Vendor
-        // Karyawan: Nama Pekerja, Umur, Tanggal Lahir, Tipe Karyawan, Nama Safety Karyawan
-        if ($isVendor) {
-            $headers = [
-                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Nama Vendor', 'Nama Safety Vendor'
-            ];
-        } else {
-            $headers = [
-                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Tipe Karyawan', 'Nama Safety Karyawan'
-            ];
-        }
-
-        // Sumber opsi dropdown dari database (0-based column index => list).
-        // 0=Nama Pekerja, 1=Umur, 2=Tanggal Lahir, 3=Nama Vendor / Tipe Karyawan, 4=Nama Safety
         $pdo = Database::getConnection();
 
         $karyawanOptions = array_column($pdo->query("SELECT tipe_karyawan FROM ftw_karyawan ORDER BY tipe_karyawan ASC")->fetchAll(), 'tipe_karyawan');
@@ -401,10 +388,30 @@ class PekerjaController {
         ";
         $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
 
-        $columnOptions = [
-            3 => $isVendor ? $vendorOptions : $karyawanOptions, // Nama Vendor / Tipe Karyawan
-            4 => $safetyOptions,                                // Nama Safety
-        ];
+        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
+        $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
+        $areaOptions = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaRows))));
+        sort($areaOptions);
+
+        if ($isVendor) {
+            $headers = [
+                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Nama Vendor', 'Nama Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)', 'Nama Safety Vendor'
+            ];
+            $columnOptions = [
+                3 => $vendorOptions,  // Nama Vendor
+                5 => $areaOptions,    // Area Kerja (dropdown)
+                6 => $safetyOptions,  // Nama Safety EHFS (dropdown)
+            ];
+        } else {
+            $headers = [
+                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Tipe Karyawan', 'Nama Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)'
+            ];
+            $columnOptions = [
+                3 => $karyawanOptions, // Tipe Karyawan
+                5 => $areaOptions,     // Area Kerja (dropdown)
+                6 => $safetyOptions,   // Nama Safety EHFS (dropdown)
+            ];
+        }
 
         $binary = SimpleXlsx::createImportTemplateBinary(
             $headers,
@@ -531,23 +538,29 @@ class PekerjaController {
             'tipe karyawan' => 'tipe_karyawan',
             'nama vendor' => 'nama_vendor',
             'vendor' => 'nama_vendor',
-            'nama safety vendor' => 'nama_safety',
-            'nama safety karyawan' => 'nama_safety',
+            'nama safety vendor' => 'nama_safety_vendor',
+            'safety vendor' => 'nama_safety_vendor',
             'nama safety' => 'nama_safety',
-            'safety vendor' => 'nama_safety',
+            'nama safety ehfs' => 'nama_safety',
+            'nama safety (ehfs)' => 'nama_safety',
+            'safety ehfs' => 'nama_safety',
+            'nama safety karyawan' => 'nama_safety',
             'safety' => 'nama_safety',
-            // Toleransi template sebelumnya
-            'jenis pekerjaan' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
+            'pekerjaan' => 'nama_pekerjaan',
             'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
             'area kerja' => 'area_kerja',
+            'area' => 'area_kerja',
         ];
 
         // Fallback fuzzy match (normalized), most specific first
         $colFuzzy = [
             'tanggal lahir' => 'tanggal_lahir',
             'tgl lahir' => 'tanggal_lahir',
+            'nama safety vendor' => 'nama_safety_vendor',
+            'safety vendor' => 'nama_safety_vendor',
             'nama safety' => 'nama_safety',
+            'safety ehfs' => 'nama_safety',
             'nama pekerjaan' => 'nama_pekerjaan',
             'nama pekerja' => 'nama_pekerja',
             'nama vendor' => 'nama_vendor',
@@ -555,9 +568,9 @@ class PekerjaController {
             'tipe karyawan' => 'tipe_karyawan',
             'safety' => 'nama_safety',
             'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
-            'jenis pekerjaan' => 'jenis_pekerjaan',
             'pekerjaan' => 'nama_pekerjaan',
             'area kerja' => 'area_kerja',
+            'area' => 'area_kerja',
             'asal' => 'nama_asal',
             'umur' => 'umur',
             'usia' => 'umur',
@@ -649,9 +662,9 @@ class PekerjaController {
             INSERT INTO ftw_pekerja (
                 nama_pekerja, umur, tanggal_lahir, asal_id, karyawan_id, vendor_id,
                 nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
-                nama_safety, submitted_at, status_upload
+                nama_safety, nama_safety_vendor, submitted_at, status_upload
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
         ";
         $insertStmt = $pdo->prepare($insertSql);
 
@@ -755,6 +768,7 @@ class PekerjaController {
                         ($data['deskripsi_pekerjaan'] ?? null) ?: null,
                         ($data['area_kerja'] ?? null) ?: null,
                         ($data['nama_safety'] ?? null) ?: null,
+                        ($data['nama_safety_vendor'] ?? null) ?: null,
                         Constants::UPLOAD_PENDING,
                     ]);
                     $imported++;

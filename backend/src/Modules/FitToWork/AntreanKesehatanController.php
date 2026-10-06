@@ -43,6 +43,8 @@ class AntreanKesehatanController {
             'karyawan_tipe' => $row['karyawan_tipe'] ?? null,
             'nama_vendor' => $row['vendor_nama'] ?? null,
             'vendor_nama' => $row['vendor_nama'] ?? null,
+            'nama_safety' => $row['nama_safety'] ?? null,
+            'nama_safety_vendor' => $row['nama_safety_vendor'] ?? null,
             // Status pemeriksaan terakhir (dari ftw_kesehatan)
             'total_kesehatan' => isset($row['total_kesehatan']) ? (int)$row['total_kesehatan'] : 0,
             'latest_status_kondisi' => $row['latest_status_kondisi'] ?? null,
@@ -140,6 +142,7 @@ class AntreanKesehatanController {
         $selectSql = "
             SELECT ar.*,
                    p.nama_pekerja, p.umur, p.area_kerja, p.nama_pekerjaan,
+                   p.nama_safety, p.nama_safety_vendor,
                    a.nama_asal AS asal_nama,
                    k.tipe_karyawan AS karyawan_tipe,
                    v.nama_vendor AS vendor_nama,
@@ -366,16 +369,10 @@ class AntreanKesehatanController {
         // 3 = Deskripsi Pekerjaan (manual)
         // 4 = Area Kerja (daftar area kerja unik, bisa ketik manual)
         // 5 = Nama Safety (daftar safety officer EHFS, bisa ketik manual)
-        $pekerjaanList = array_column($pdo->query("SELECT jenis_pekerjaan FROM ftw_pekerjaan ORDER BY jenis_pekerjaan ASC")->fetchAll(), 'jenis_pekerjaan');
-        $existingPekerjaan = array_column($pdo->query("SELECT DISTINCT nama_pekerjaan FROM ftw_pekerja WHERE nama_pekerjaan IS NOT NULL AND LTRIM(RTRIM(nama_pekerjaan)) <> ''")->fetchAll(), 'nama_pekerjaan');
-        $pekerjaanOptions = array_values(array_unique(array_filter(array_merge($pekerjaanList, $existingPekerjaan))));
-        sort($pekerjaanOptions);
-
+        $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
         $areaList = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> '' ORDER BY area_kerja ASC")->fetchAll(), 'area_kerja');
-        $areaOptions = array_values(array_unique(array_filter($areaList)));
-        if (empty($areaOptions)) {
-            $areaOptions = ['Boiler', 'Workshop', 'Turbin', 'Gudang', 'Kantor'];
-        }
+        $areaOptions = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaList))));
+        sort($areaOptions);
 
         $safetySql = "
             SELECT u.nama_lengkap
@@ -393,13 +390,13 @@ class AntreanKesehatanController {
             'Nama Pekerjaan',
             'Deskripsi Pekerjaan',
             'Area Kerja',
-            'Nama Safety'
+            'Nama Safety (EHFS)',
+            'Nama Safety Vendor'
         ];
         $columnOptions = [
             0 => $namaOptions,      // Nama
-            2 => $pekerjaanOptions, // Nama Pekerjaan
-            4 => $areaOptions,      // Area Kerja
-            5 => $safetyOptions,    // Nama Safety
+            4 => $areaOptions,      // Area Kerja (dropdown)
+            5 => $safetyOptions,    // Nama Safety EHFS (dropdown)
         ];
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions, 'Template Antrean');
@@ -479,12 +476,21 @@ class AntreanKesehatanController {
             'deskripsi' => 'deskripsi_pekerjaan',
             'area kerja' => 'area_kerja',
             'area' => 'area_kerja',
+            'nama safety vendor' => 'nama_safety_vendor',
+            'safety vendor' => 'nama_safety_vendor',
             'nama safety' => 'nama_safety',
+            'nama safety ehfs' => 'nama_safety',
+            'nama safety (ehfs)' => 'nama_safety',
+            'safety ehfs' => 'nama_safety',
             'safety' => 'nama_safety',
         ];
 
         $colFuzzy = [
             'tanggal' => 'tanggal_rencana',
+            'nama safety vendor' => 'nama_safety_vendor',
+            'safety vendor' => 'nama_safety_vendor',
+            'nama safety' => 'nama_safety',
+            'safety ehfs' => 'nama_safety',
             'nama pekerjaan' => 'nama_pekerjaan',
             'pekerjaan' => 'nama_pekerjaan',
             'deskripsi' => 'deskripsi_pekerjaan',
@@ -534,9 +540,9 @@ class AntreanKesehatanController {
             INSERT INTO ftw_pekerja (
                 nama_pekerja, asal_id, karyawan_id, vendor_id,
                 nama_pekerjaan, deskripsi_pekerjaan, area_kerja,
-                nama_safety, submitted_at, status_upload
+                nama_safety, nama_safety_vendor, submitted_at, status_upload
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
         ");
 
         // Query pencocokan pekerja per baris: nama + scope
@@ -603,6 +609,7 @@ class AntreanKesehatanController {
                             $data['deskripsi_pekerjaan'] ?: null,
                             $data['area_kerja'] ?: null,
                             $data['nama_safety'] ?: null,
+                            $data['nama_safety_vendor'] ?: null,
                             Constants::UPLOAD_PENDING,
                         ]);
                         $newPekerjaId = (int)$pdo->lastInsertId();
@@ -631,6 +638,10 @@ class AntreanKesehatanController {
                         if (!empty($data['nama_safety'])) {
                             $updateFields[] = "nama_safety = ?";
                             $updateParams[] = $data['nama_safety'];
+                        }
+                        if (!empty($data['nama_safety_vendor'])) {
+                            $updateFields[] = "nama_safety_vendor = ?";
+                            $updateParams[] = $data['nama_safety_vendor'];
                         }
                         if (!empty($updateFields)) {
                             $updateParams[] = (int)$mId;
