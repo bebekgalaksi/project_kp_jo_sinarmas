@@ -654,6 +654,89 @@ ALTER TABLE dbo.ftw_pekerja DROP COLUMN tanggal_lahir;
 Tanpa restart Apache — opcache membaca perubahan PHP. Bila browser masih memuat
 bundle lama, hard refresh (Ctrl+F5).
 
+## Deploy dev8 — 2026-10-06 #2 (split kolom safety + area kerja dropdown)
+
+Deploy commit `7fe304f` (satu commit di atas `dadb6b0` yang baru di-deploy).
+Server sebelumnya menjalankan bundle `index-BtliUIpR.js`.
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| DB | Kolom baru `ftw_pekerja.nama_safety_vendor` (`nvarchar(150) NULL`) — **wajib migrasi** |
+| Backend | `LookupController::getAreaKerja()` (**baru**) + rute `GET /api/fittowork/lookup/area`; `getAllLookups` menambah `area_kerja` |
+| Backend | `PekerjaController` — `nama_safety_vendor` ikut list/create/update/import; template import jadi 8 kolom (vendor) / 7 kolom (karyawan) dengan `Nama Safety (EHFS)` + `Nama Safety Vendor`; `jenis pekerjaan` dihapus dari mapping; template lama tetap toleran |
+| Backend | `AntreanKesehatanController` — template antrean 7 kolom (`Nama Safety (EHFS)` + `Nama Safety Vendor`); dropdown `Nama Pekerjaan` dihapus; `nama_safety`/`nama_safety_vendor` ikut payload list + auto-create/update pekerja |
+| Backend | `RekapController` — `nama_safety` + `nama_safety_vendor` ikut payload list & export |
+| Frontend | `DataPekerjaPage` — kolom `SAFETY (EHFS)` + `SAFETY VENDOR`; form: Nama Pekerjaan (teks), Area Kerja (dropdown), Nama Safety EHFS (dropdown), Nama Safety Vendor (teks); `jenis pekerjaan`/`deskripsi` dihapus dari form |
+| Frontend | `DataKesehatanPage` — kolom `JENIS PEKERJAAN` → `NAMA PEKERJAAN`; `RekapPage` detail menampilkan Safety EHFS + Safety Vendor; `api.js` + `getAreaKerja()` |
+
+> `DataKesehatanPage` memakai `listPekerja` (bukan `/kesehatan`), sehingga field
+> `nama_pekerjaan` tersedia di payload — tidak ada gap data.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `backend/public/index.php` | 9.911 | `C20827594E7CD2100431B7F859FF7292` |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 34.294 | `BB8452FCDD2DD792265729CFB9AD91F3` |
+| `backend/src/Modules/FitToWork/LookupController.php` | 8.364 | `5E44135A04325B546808D014B1F14D0A` |
+| `backend/src/Modules/FitToWork/PekerjaController.php` | 33.829 | `494C43637F0D3FBAD40D35F50C2A3F41` |
+| `backend/src/Modules/FitToWork/RekapController.php` | 21.353 | `C27AE609259343FD664CA7270925A538` |
+| `backend/migrations/2026-10-06_split_safety_columns.sql` | 669 | `62AC4EE3FEA4FA7506877993F3B498B1` |
+| `index.html` + `assets/index-m4QHHsDp.js` + `assets/index-jtkS5BQ0.css` | 557 / 425.266 / 89.498 | `3512B972…` / `C8E3212F…` / `ECC11121…` |
+
+Bundle lama `assets/index-BtliUIpR.js` dihapus. `.env` server tidak disentuh.
+
+### Migrasi DB
+
+`backend/migrations/2026-10-06_split_safety_columns.sql` (idempoten), dijalankan
+via `sqlcmd` sebagai `fittowork_user`. Hasil: `Added nama_safety_vendor column to
+ftw_pekerja`, exit 0; re-run → `Column nama_safety_vendor already exists`, exit 0.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261006_2_predeploy\`: `index.php` (9.785),
+`AntreanKesehatanController.php` (33.746), `LookupController.php` (7.040),
+`PekerjaController.php` (32.859), `RekapController.php` (21.145),
+`index.html.frontend`, `assets\index-BtliUIpR.js` (424.934),
+`assets\index-jtkS5BQ0.css` (89.498).
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261006_2_predeploy"
+copy /Y "$B\index.php"                         "$R\backend\public\index.php"
+copy /Y "$B\AntreanKesehatanController.php"    "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\LookupController.php"              "$R\backend\src\Modules\FitToWork\LookupController.php"
+copy /Y "$B\PekerjaController.php"             "$R\backend\src\Modules\FitToWork\PekerjaController.php"
+copy /Y "$B\RekapController.php"               "$R\backend\src\Modules\FitToWork\RekapController.php"
+copy /Y "$B\index.html.frontend"               "$R\index.html"
+copy /Y "$B\assets\index-BtliUIpR.js"          "$R\assets\"
+# Hapus bundle baru index-m4QHHsDp.js
+```
+
+Kolom `nama_safety_vendor` bersifat *additive* (`NULL`) sehingga **tidak** perlu
+di-rollback. Bila perlu dibersihkan: `ALTER TABLE dbo.ftw_pekerja DROP COLUMN nama_safety_vendor;`
+
+### Hasil verifikasi (2026-10-06)
+
+| Uji | Hasil |
+|---|---|
+| `GET /`, `/login`, `/ftw/pekerja`, `/api/health`, `/api/docs` | 200 |
+| Aset baru 200; aset tidak ada → 404 (bukan HTML) | ✓ |
+| `index.html` referensi bundle | `index-m4QHHsDp.js` + `index-jtkS5BQ0.css` ✓ |
+| `GET /lookup/area` (rute baru) | 200, 16 opsi |
+| `GET /lookup/all` memuat `area_kerja` | ✓ (16 opsi) |
+| Payload pekerja | memuat `nama_safety_vendor` ✓ |
+| Template Pekerja Vendor | 8 header termasuk `Nama Safety (EHFS) \| Nama Safety Vendor`, sheet `Template Vendor`, 3 dropdown |
+| Template Pekerja Karyawan | 7 header, sheet `Template Karyawan`, 3 dropdown |
+| Template Antrean | 7 header (`Nama Safety (EHFS) \| Nama Safety Vendor`), sheet `Template Antrean`, 3 dropdown |
+| `POST /pekerja` + `PUT` `nama_safety_vendor` | tersimpan & ter-update ✓ (probe dihapus) |
+| `GET /rekap` | payload + baris memuat `nama_safety` & `nama_safety_vendor` ✓ |
+| `POST /pekerja/import` CSV 8 kolom | `imported:1`, pekerjaan/area/safety/safety_vendor terisi ✓ (probe dihapus) |
+| Data produksi | 0 baris probe; `ftw_pekerja` naik karena **penggunaan nyata** (bukan probe) |
+| Apache `error_log` | hanya notice startup rutin, tanpa PHP error |
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
@@ -661,3 +744,4 @@ bundle lama, hard refresh (Ctrl+F5).
 - Migrasi: `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql`
 - Migrasi role: `backend/migrations/2026-09-23_restore_master_superadmin.sql`
 - Migrasi tanggal lahir: `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql`
+- Migrasi split safety: `backend/migrations/2026-10-06_split_safety_columns.sql`
