@@ -557,9 +557,107 @@ copy /Y "$B\assets\index-BvGEaZpN.js" "$R\assets\"
 | Apache error log | hanya notice startup rutin, tanpa PHP error |
 | Data produksi | tidak terpolusi (0 baris probe deploy) |
 
+## Deploy dev8 — 2026-10-06 (tanggal lahir + auto umur + input manual Excel)
+
+Deploy commit `dadb6b0` (satu commit di atas `cb74616` yang sedang berjalan di
+server). Server sebelumnya menjalankan bundle `index-BmwWDzCk.js` (deploy
+2026-10-05, tanpa catatan backup).
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| DB | Kolom baru `ftw_pekerja.tanggal_lahir` (`date NULL`) — **wajib migrasi** |
+| Backend | `PekerjaController::normalizeDate()` — normalisasi tanggal (serial Excel, `Y-m-d`, `d/m/Y`, dll.) + auto-hitung umur saat `umur` kosong |
+| Backend | `PekerjaController` — `tanggal_lahir` ikut di list/create/update/import; template import jadi 5 kolom (`Nama Pekerja, Umur, Tanggal Lahir, Nama Vendor\|Tipe Karyawan, Nama Safety`); vendor/karyawan/jenis pekerjaan tak dikenal di-*auto-create*; `resolveAsalIds` jadi `public` |
+| Backend | `AntreanKesehatanController` — template antrean 6 kolom (`Nama, Tanggal, Nama Pekerjaan, Deskripsi Pekerjaan, Area Kerja, Nama Safety`); pekerja tak ada di scope di-*auto-create*; update pekerjaan/area/safety pekerja yang sudah ada; normalisasi tanggal diperluas |
+| Backend | `SimpleXlsx` — `createImportTemplate(Binary)` terima `$sheetTitle`; lebar kolom otomatis dari panjang header; dropdown `showErrorMessage="0"` agar boleh ketik manual |
+| Frontend | Form & detail pekerja menampilkan `Tanggal Lahir`; auto-hitung `umur` dari input tanggal; Nama Safety jadi `datalist` (pilih/ketik manual); teks bantuan template diperbarui |
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 33.746 | `6A6B1FAB5650F345919724B3A6BBFB86` |
+| `backend/src/Modules/FitToWork/PekerjaController.php` | 32.859 | `9506F946EE0856E2746D1CC970264AE1` |
+| `backend/src/Utils/SimpleXlsx.php` | 47.011 | `1C418F379EE9A7755A4E878DBE2691EC` |
+| `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql` | 906 | `E01862AEDE74E2B9E5BD001B2BBB929F` |
+| `index.html` + `assets/index-BtliUIpR.js` + `assets/index-jtkS5BQ0.css` | 557 / 424.934 / 89.498 | `2EB7EE0C…` / `3E10D0F1…` / `ECC11121…` |
+
+Bundle lama `assets/index-BmwWDzCk.js` dihapus. `.env` server **tidak** disentuh
+(`env_lastwrite` tetap 2026-09-21).
+
+### Migrasi DB
+
+`backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql` (idempoten —
+`IF COL_LENGTH(...) IS NULL ALTER TABLE`), dijalankan via `sqlcmd` sebagai
+`fittowork_user`:
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+& 'C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE' `
+  -S localhost -U fittowork_user -P <password> -C -d fittowork_db `
+  -i "$R\backend\migrations\2026-10-06_ftw_pekerja_tanggal_lahir.sql" -b
+```
+
+Hasil: `OK: kolom ftw_pekerja.tanggal_lahir ditambahkan.` exit 0; verifikasi
+`COL_LENGTH` → `PRESENT`.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261006_predeploy\`:
+
+| Backup | Isi |
+|---|---|
+| `AntreanKesehatanController.php` (27.648) | versi `cb74616` |
+| `PekerjaController.php` (29.693) | versi `cb74616` |
+| `SimpleXlsx.php` (46.599) | versi `cb74616` |
+| `index.html.frontend` (557) + `assets\index-BmwWDzCk.js` (424.157) + `assets\index-jtkS5BQ0.css` (89.498) | frontend sebelumnya |
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261006_predeploy"
+copy /Y "$B\AntreanKesehatanController.php" "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\PekerjaController.php"          "$R\backend\src\Modules\FitToWork\PekerjaController.php"
+copy /Y "$B\SimpleXlsx.php"                 "$R\backend\src\Utils\SimpleXlsx.php"
+copy /Y "$B\index.html.frontend"            "$R\index.html"
+copy /Y "$B\assets\index-BmwWDzCk.js"       "$R\assets\"
+# Hapus bundle baru index-BtliUIpR.js
+```
+
+Kolom `tanggal_lahir` bersifat *additive* (`NULL`) sehingga **tidak** perlu
+di-rollback; kode lama mengabaikannya. Bila tetap ingin dibersihkan:
+
+```sql
+ALTER TABLE dbo.ftw_pekerja DROP COLUMN tanggal_lahir;
+```
+
+### Hasil verifikasi (2026-10-06)
+
+| Uji | Hasil |
+|---|---|
+| `GET /`, `/login`, `/ftw/pekerja` | 200 |
+| Aset statis (logo, `icons.svg`) | 200 |
+| Aset tidak ada (`/assets/nope.js`) | 404 (bukan HTML) |
+| `GET /api/health`, `/api/docs` | 200 |
+| `index.html` referensi bundle | `index-BtliUIpR.js` + `index-jtkS5BQ0.css` ✓ |
+| Login `PPKK` | OK, `access_token` 280 char |
+| Payload list pekerja | memuat field `tanggal_lahir` ✓ |
+| Template Pekerja Vendor/Karyawan | sheet `Template Vendor` / `Template Karyawan`, header `Nama Pekerja \| Umur \| Tanggal Lahir \| Nama Vendor\|Tipe Karyawan \| Nama Safety …`, 2 dataValidation |
+| Template Antrean Vendor/Karyawan | sheet `Template Antrean`, 6 header, 4 dataValidation |
+| `POST /pekerja` dengan `tanggal_lahir=2000-05-15` (umur kosong) | `umur=26` otomatis ✓ (probe dihapus) |
+| `PUT /pekerja` `tanggal_lahir=1990-12-01` | `umur=35` otomatis ✓ (probe dihapus) |
+| `POST /pekerja/import` CSV header baru | `imported:1`, `tanggal_lahir=1995-03-20`, `umur=31`, vendor `ISS Indonesia` ✓ (probe dihapus) |
+| Data produksi sebelum/sesudah | `ftw_pekerja` 10 → 10, `ftw_antrean_kesehatan` 8 → 8; 0 baris probe |
+| Apache `error_log` | hanya notice startup rutin, tanpa PHP error |
+
+Tanpa restart Apache — opcache membaca perubahan PHP. Bila browser masih memuat
+bundle lama, hard refresh (Ctrl+F5).
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
 - Rencana: `docs/superpowers/plans/2026-09-22-antrean-kesehatan.md`
 - Migrasi: `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql`
 - Migrasi role: `backend/migrations/2026-09-23_restore_master_superadmin.sql`
+- Migrasi tanggal lahir: `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql`
