@@ -1370,8 +1370,7 @@ export default function DataKesehatanPage() {
                       <line x1="12" y1="8" x2="12.01" y2="8" />
                     </svg>
                     <span>
-                      Pilih Tipe Karyawan atau Vendor untuk mengunduh template antrean.
-                      Kolom <strong>Jenis Pekerjaan</strong> (Lembur, Ketinggian, Ruang Terbatas) dan <strong>Nama Safety (EHFS)</strong> tersedia via dropdown. Kolom <strong>Nama Pekerjaan</strong> dan <strong>Area Kerja</strong> diisi manual (teks bebas). Kolom Tanggal jika dikosongkan otomatis terisi hari ini.
+                      Template Antrean memuat 7 kolom: <strong>Nama</strong> (Dropdown pekerja), <strong>Tanggal Kerja</strong> (kosongin auto hari ini), <strong>Jenis Pekerjaan</strong> (Dropdown: Ketinggian, Ruang Terbatas, Lembur), <strong>Nama Pekerjaan</strong> (Free input), <strong>Deskripsi Pekerjaan</strong> (Free input), <strong>Area Kerja</strong> (Free input), dan <strong>Nama Safety (EHFS)</strong> (Dropdown akun safety, default EHFS).
                     </span>
                   </div>
 

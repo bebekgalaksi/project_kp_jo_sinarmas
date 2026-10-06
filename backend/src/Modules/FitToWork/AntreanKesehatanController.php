@@ -371,7 +371,7 @@ class AntreanKesehatanController {
         // 5 = Area Kerja (manual / free text)
         // 6 = Nama Safety (EHFS) (daftar safety officer EHFS)
         // 7 = Nama Safety Vendor (manual / free text)
-        $jenisPekerjaanOptions = ['Lembur', 'Ketinggian', 'Ruang Terbatas'];
+        $jenisPekerjaanOptions = ['Ketinggian', 'Ruang Terbatas', 'Lembur'];
 
         $safetySql = "
             SELECT u.nama_lengkap
@@ -381,22 +381,23 @@ class AntreanKesehatanController {
             WHERE u.is_active = 1 AND r.role_name = 'ftw_ehfs'
             ORDER BY u.nama_lengkap ASC
         ";
-        $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
+        $safetyDbRows = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
+        // Opsi dropdown: 'EHFS' pertama sebagai default, diikuti nama-nama akun safety di DB
+        $safetyOptions = array_values(array_unique(array_merge(['EHFS'], $safetyDbRows)));
 
         $headers = [
-            'Nama Pekerja',
-            'Tanggal (kosongi auto hari ini)',
+            'Nama',
+            'Tanggal Kerja (kosongin auto hari ini)',
             'Jenis Pekerjaan',
             'Nama Pekerjaan',
             'Deskripsi Pekerjaan',
             'Area Kerja',
             'Nama Safety (EHFS)',
-            'Nama Safety Vendor'
         ];
         $columnOptions = [
             0 => $namaOptions,            // Nama Pekerja (dropdown)
-            2 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown 3 pilihan: Lembur, Ketinggian, Ruang Terbatas)
-            6 => $safetyOptions,          // Nama Safety EHFS (dropdown)
+            2 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown: Ketinggian, Ruang Terbatas, Lembur)
+            6 => $safetyOptions,          // Nama Safety (EHFS) (dropdown 'EHFS' + akun safety di DB)
         ];
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions, 'Template Antrean');
@@ -467,11 +468,19 @@ class AntreanKesehatanController {
             'nama pekerja' => 'nama_pekerja',
             'pekerja' => 'nama_pekerja',
             'tanggal' => 'tanggal_rencana',
+            'tanggal kerja' => 'tanggal_rencana',
+            'tanggal kerja (kosongin auto hari ini)' => 'tanggal_rencana',
+            'tanggal kerja (kosongi auto hari ini)' => 'tanggal_rencana',
+            'tanggal kerja kosongin auto hari ini' => 'tanggal_rencana',
+            'tanggal kerja kosongi auto hari ini' => 'tanggal_rencana',
             'tanggal rencana' => 'tanggal_rencana',
             'tanggal antrean' => 'tanggal_rencana',
             'tanggal (kosongi auto hari ini)' => 'tanggal_rencana',
+            'tanggal (kosongin auto hari ini)' => 'tanggal_rencana',
             'tanggal kosongi auto hari ini' => 'tanggal_rencana',
+            'tanggal kosongin auto hari ini' => 'tanggal_rencana',
             'tgl' => 'tanggal_rencana',
+            'tgl kerja' => 'tanggal_rencana',
             'jenis pekerjaan' => 'jenis_pekerjaan',
             'jenis' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
@@ -480,17 +489,19 @@ class AntreanKesehatanController {
             'deskripsi' => 'deskripsi_pekerjaan',
             'area kerja' => 'area_kerja',
             'area' => 'area_kerja',
+            'nama safety (ehfs)' => 'nama_safety',
+            'nama safety ehfs' => 'nama_safety',
+            'safety ehfs' => 'nama_safety',
+            'nama safety' => 'nama_safety',
+            'safety' => 'nama_safety',
             'nama safety vendor' => 'nama_safety_vendor',
             'safety vendor' => 'nama_safety_vendor',
-            'nama safety' => 'nama_safety',
-            'nama safety ehfs' => 'nama_safety',
-            'nama safety (ehfs)' => 'nama_safety',
-            'safety ehfs' => 'nama_safety',
-            'safety' => 'nama_safety',
         ];
 
         $colFuzzy = [
+            'tanggal kerja' => 'tanggal_rencana',
             'tanggal' => 'tanggal_rencana',
+            'tgl' => 'tanggal_rencana',
             'nama safety vendor' => 'nama_safety_vendor',
             'safety vendor' => 'nama_safety_vendor',
             'nama safety' => 'nama_safety',
@@ -498,7 +509,6 @@ class AntreanKesehatanController {
             'jenis pekerjaan' => 'jenis_pekerjaan',
             'jenis' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
-            'pekerjaan' => 'nama_pekerjaan',
             'deskripsi' => 'deskripsi_pekerjaan',
             'area' => 'area_kerja',
             'safety' => 'nama_safety',
@@ -621,6 +631,12 @@ class AntreanKesehatanController {
                     }
                 }
 
+                // Nama Safety EHFS: otomatis 'EHFS' jika kosong, atau sesuai dropdown/input akun safety
+                $namaSafety = trim((string)($data['nama_safety'] ?? ''));
+                if ($namaSafety === '') {
+                    $namaSafety = 'EHFS';
+                }
+
                 $matchStmt->execute([$nama, $scopeId]);
                 $matches = $matchStmt->fetchAll(PDO::FETCH_COLUMN);
 
@@ -637,7 +653,7 @@ class AntreanKesehatanController {
                             $pekerjaanId,
                             $data['deskripsi_pekerjaan'] ?: null,
                             $data['area_kerja'] ?: null,
-                            $data['nama_safety'] ?: null,
+                            $namaSafety,
                             $data['nama_safety_vendor'] ?: null,
                             Constants::UPLOAD_PENDING,
                         ]);
@@ -668,9 +684,9 @@ class AntreanKesehatanController {
                             $updateFields[] = "area_kerja = ?";
                             $updateParams[] = $data['area_kerja'];
                         }
-                        if (!empty($data['nama_safety'])) {
+                        if ($namaSafety !== '') {
                             $updateFields[] = "nama_safety = ?";
-                            $updateParams[] = $data['nama_safety'];
+                            $updateParams[] = $namaSafety;
                         }
                         if (!empty($data['nama_safety_vendor'])) {
                             $updateFields[] = "nama_safety_vendor = ?";

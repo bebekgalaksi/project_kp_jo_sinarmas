@@ -407,35 +407,27 @@ class PekerjaController {
         $karyawanOptions = array_column($pdo->query("SELECT tipe_karyawan FROM ftw_karyawan ORDER BY tipe_karyawan ASC")->fetchAll(), 'tipe_karyawan');
         $vendorOptions = array_column($pdo->query("SELECT nama_vendor FROM ftw_vendor ORDER BY nama_vendor ASC")->fetchAll(), 'nama_vendor');
 
-        $safetySql = "
-            SELECT u.nama_lengkap
-            FROM users u
-            JOIN user_roles ur ON ur.user_id = u.user_id
-            JOIN roles r ON r.role_id = ur.role_id
-            WHERE u.is_active = 1 AND r.role_name = 'ftw_ehfs'
-            ORDER BY u.nama_lengkap ASC
-        ";
-        $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
-
-        $jenisPekerjaanOptions = ['Lembur', 'Ketinggian', 'Ruang Terbatas'];
-
         if ($isVendor) {
             $headers = [
-                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Nama Vendor', 'Jenis Pekerjaan', 'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)', 'Nama Safety Vendor'
+                'Nama',
+                'Tanggal Lahir (Cth Tanggal/Bulan/Tahun)',
+                'Umur',
+                'Nama Vendor',
+                'Nama Safety Vendor',
             ];
             $columnOptions = [
                 3 => $vendorOptions,          // Nama Vendor (dropdown)
-                4 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown 3 opsi: Lembur, Ketinggian, Ruang Terbatas)
-                8 => $safetyOptions,          // Nama Safety EHFS (dropdown)
             ];
         } else {
             $headers = [
-                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Tipe Karyawan', 'Jenis Pekerjaan', 'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)'
+                'Nama',
+                'Tanggal Lahir (Cth Tanggal/Bulan/Tahun)',
+                'Umur',
+                'Tipe Karyawan',
+                'Nama Safety Vendor',
             ];
             $columnOptions = [
                 3 => $karyawanOptions,        // Tipe Karyawan (dropdown)
-                4 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown 3 opsi: Lembur, Ketinggian, Ruang Terbatas)
-                8 => $safetyOptions,          // Nama Safety EHFS (dropdown)
             ];
         }
 
@@ -555,6 +547,8 @@ class PekerjaController {
             'umur' => 'umur',
             'usia' => 'umur',
             'tanggal lahir' => 'tanggal_lahir',
+            'tanggal lahir (cth tanggal/bulan/tahun)' => 'tanggal_lahir',
+            'tanggal lahir (cth tanggal/bulan/ tahun)' => 'tanggal_lahir',
             'tgl lahir' => 'tanggal_lahir',
             'tanggal_lahir' => 'tanggal_lahir',
             'tgl_lahir' => 'tanggal_lahir',

@@ -323,10 +323,6 @@ export default function DataPekerjaPage() {
         asal_id: form.asal_id !== '' ? Number(form.asal_id) : null,
         karyawan_id: form.karyawan_id !== '' ? Number(form.karyawan_id) : null,
         vendor_id: form.vendor_id !== '' ? Number(form.vendor_id) : null,
-        pekerjaan_id: form.pekerjaan_id !== '' ? Number(form.pekerjaan_id) : null,
-        nama_pekerjaan: form.nama_pekerjaan || null,
-        area_kerja: form.area_kerja || null,
-        nama_safety: form.nama_safety || null,
         nama_safety_vendor: form.nama_safety_vendor || null,
         status_upload: editId ? (form.status_upload || null) : 'pending',
       };
@@ -664,17 +660,13 @@ export default function DataPekerjaPage() {
                   <tr>
                     <th>NO</th>
                     <th>NAMA PEKERJA</th>
+                    <th>TANGGAL LAHIR</th>
                     <th>UMUR</th>
                     <th>ASAL</th>
-                    <th>TIPE KARYAWAN</th>
-                    <th>VENDOR</th>
-                    <th>JENIS PEKERJAAN</th>
-                    <th>NAMA PEKERJAAN</th>
-                    <th>AREA KERJA</th>
-                    <th>SAFETY (EHFS)</th>
+                    <th>VENDOR / TIPE</th>
                     <th>SAFETY VENDOR</th>
                     <th>STATUS</th>
-                    <th>TANGGAL</th>
+                    <th>TANGGAL DAFTAR</th>
                     <th>AKSI</th>
                   </tr>
                 </thead>
@@ -694,18 +686,16 @@ export default function DataPekerjaPage() {
                     >
                       <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
-                      <td>{p.umur ?? '—'}</td>
-                      <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal || '—'}</td>
-                      <td>{p.tipe_karyawan || p.karyawan_tipe || karyawanList.find(k => String(k.karyawan_id) === String(p.karyawan_id))?.tipe_karyawan || '—'}</td>
-                      <td>{p.nama_vendor || p.vendor_nama || vendorList.find(v => String(v.vendor_id) === String(p.vendor_id))?.nama_vendor || '—'}</td>
                       <td>
-                        <span style={{ fontWeight: 600, color: '#334155' }}>
-                          {p.jenis_pekerjaan || (pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan) || '—'}
-                        </span>
+                        {p.tanggal_lahir
+                          ? new Date(p.tanggal_lahir).toLocaleDateString('id-ID', {
+                            day: '2-digit', month: '2-digit', year: 'numeric',
+                          })
+                          : '—'}
                       </td>
-                      <td>{p.nama_pekerjaan || '—'}</td>
-                      <td>{p.area_kerja || '—'}</td>
-                      <td>{p.nama_safety || '—'}</td>
+                      <td>{p.umur != null ? `${p.umur} thn` : '—'}</td>
+                      <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal || '—'}</td>
+                      <td>{p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe || '—'}</td>
                       <td>{p.nama_safety_vendor || '—'}</td>
                       <td><StatusBadge value={p.status_upload} /></td>
                       <td style={{ fontSize: '0.78rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
@@ -889,79 +879,13 @@ export default function DataPekerjaPage() {
                     />
                   </div>
 
-                  {/* Jenis Pekerjaan (Dropdown: Lembur, Ketinggian, Ruang Terbatas) */}
-                  <div className="dp-form-group">
-                    <label className="dp-form-label">JENIS PEKERJAAN <span style={{ color: '#f97316' }}>*</span></label>
-                    <select
-                      name="pekerjaan_id"
-                      className="dp-form-select"
-                      value={form.pekerjaan_id}
-                      onChange={handleChange}
-                      required
-                    >
-                      <option value="">— Pilih Jenis Pekerjaan —</option>
-                      {(pekerjaanList.length > 0 ? pekerjaanList : [
-                        { pekerjaan_id: 3, jenis_pekerjaan: 'Lembur' },
-                        { pekerjaan_id: 1, jenis_pekerjaan: 'Ketinggian' },
-                        { pekerjaan_id: 2, jenis_pekerjaan: 'Ruang Terbatas' }
-                      ]).map(p => (
-                        <option key={p.pekerjaan_id} value={p.pekerjaan_id}>{p.jenis_pekerjaan}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Nama Pekerjaan (Input Teks Bebas Tanpa Dropdown) */}
-                  <div className="dp-form-group">
-                    <label className="dp-form-label">NAMA PEKERJAAN <span style={{ color: '#f97316' }}>*</span></label>
-                    <input
-                      name="nama_pekerjaan"
-                      className="dp-form-input"
-                      placeholder="Contoh: Perbaikan Valve, Cleaning Tangki, dsb."
-                      value={form.nama_pekerjaan}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  {/* Area Kerja (Input Teks Bebas Tanpa Dropdown) */}
-                  <div className="dp-form-group">
-                    <label className="dp-form-label">AREA KERJA <span style={{ color: '#f97316' }}>*</span></label>
-                    <input
-                      name="area_kerja"
-                      className="dp-form-input"
-                      placeholder="Contoh: Boiler, Turbin, Workshop, dsb."
-                      value={form.area_kerja}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  {/* Nama Safety EHFS (Dropdown Akun Safety) */}
-                  <div className="dp-form-group">
-                    <label className="dp-form-label">NAMA SAFETY (EHFS) <span style={{ color: '#f97316' }}>*</span></label>
-                    <select
-                      name="nama_safety"
-                      className="dp-form-select"
-                      value={form.nama_safety}
-                      onChange={handleChange}
-                    >
-                      <option value="">— Pilih Petugas Safety (Akun) —</option>
-                      {form.nama_safety && !safetyUsersList.some(u => u.nama_lengkap === form.nama_safety) && (
-                        <option value={form.nama_safety}>{form.nama_safety}</option>
-                      )}
-                      {safetyUsersList.map(u => (
-                        <option key={u.user_id} value={u.nama_lengkap}>{u.nama_lengkap}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Nama Safety Vendor (Input Teks Sendiri) */}
-                  <div className="dp-form-group">
+                  {/* Nama Safety Vendor (Free Input) */}
+                  <div className="dp-form-group full-col">
                     <label className="dp-form-label">NAMA SAFETY VENDOR</label>
                     <input
                       name="nama_safety_vendor"
                       className="dp-form-input"
-                      placeholder="Nama safety dari pihak vendor (opsional)"
+                      placeholder="Nama safety dari pihak vendor"
                       value={form.nama_safety_vendor}
                       onChange={handleChange}
                     />
@@ -978,18 +902,6 @@ export default function DataPekerjaPage() {
                       </select>
                     </div>
                   )}
-
-                  {/* Deskripsi Pekerjaan */}
-                  <div className="dp-form-group full-col">
-                    <label className="dp-form-label">DESKRIPSI PEKERJAAN</label>
-                    <textarea
-                      name="deskripsi_pekerjaan"
-                      className="dp-form-textarea"
-                      placeholder="Uraian singkat mengenai pekerjaan…"
-                      value={form.deskripsi_pekerjaan}
-                      onChange={handleChange}
-                    />
-                  </div>
 
                 </div>
               </div>
@@ -1179,8 +1091,7 @@ export default function DataPekerjaPage() {
                       <line x1="12" y1="8" x2="12.01" y2="8" />
                     </svg>
                     <span>
-                      Pilih template sesuai asal pekerja (Vendor atau Karyawan), isi, lalu upload di sini.
-                      Kolom dropdown di Excel dapat dipilih dari daftar atau diketik manual.
+                      Template Pekerja hanya memuat 5 kolom: <strong>Nama</strong> (Free input), <strong>Tanggal Lahir</strong> (Cth DD/MM/YYYY), <strong>Umur</strong> (Free input), <strong>Nama Vendor / Tipe Karyawan</strong> (Dropdown), dan <strong>Nama Safety Vendor</strong> (Free input).
                     </span>
                   </div>
 
