@@ -113,6 +113,7 @@ $res = request('POST', '/api/fittowork/pekerja', $medisHeaders, [
     'umur' => 30,
     'asal_id' => 1,
     'karyawan_id' => 1,
+    'pekerjaan_id' => 1,
     'nama_pekerjaan' => 'Pekerjaan Ketinggian Test',
     'deskripsi_pekerjaan' => 'Memperbaiki lampu tangki',
     'area_kerja' => 'Boiler',
@@ -123,6 +124,7 @@ echo "[6.1] POST /api/fittowork/pekerja -> {$res['status']}\n";
 assert($res['status'] === 201);
 assert($res['data']['nama_safety'] === 'master');
 assert($res['data']['nama_safety_vendor'] === 'Safety Vendor PT Maju');
+assert($res['data']['jenis_pekerjaan'] === 'Ketinggian');
 $pekerjaId = $res['data']['pekerja_id'];
 
 $res = request('GET', '/api/fittowork/pekerja', $medisHeaders);
@@ -135,6 +137,7 @@ echo "[6.3] GET /api/fittowork/pekerja/{$pekerjaId} -> {$res['status']}\n";
 assert($res['status'] === 200);
 assert($res['data']['nama_safety'] === 'master');
 assert($res['data']['nama_safety_vendor'] === 'Safety Vendor PT Maju');
+assert($res['data']['jenis_pekerjaan'] === 'Ketinggian');
 
 $res = request('PUT', "/api/fittowork/pekerja/{$pekerjaId}", $medisHeaders, [
     'nama_pekerja' => 'Budi Pekerja PHP Test Updated',

@@ -27,6 +27,7 @@ class RekapController {
         $sql = "
             SELECT 
                 p.pekerja_id, p.nama_pekerja, p.area_kerja, p.nama_pekerjaan, p.nama_safety, p.nama_safety_vendor, p.submitted_at,
+                pk.jenis_pekerjaan AS jenis_pekerjaan,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
@@ -35,6 +36,7 @@ class RekapController {
                 h.submitted_at AS kesehatan_submitted_at
             FROM ftw_pekerja p
             LEFT JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
+            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
@@ -130,6 +132,7 @@ class RekapController {
                 'pekerja_id' => (int)$r['pekerja_id'],
                 'kesehatan_id' => isset($r['kesehatan_id']) && $r['kesehatan_id'] !== null ? (int)$r['kesehatan_id'] : null,
                 'nama_pekerja' => $r['nama_pekerja'],
+                'jenis_pekerjaan' => $r['jenis_pekerjaan'] ?? null,
                 'area_kerja' => $r['area_kerja'] ?? null,
                 'nama_pekerjaan' => $r['nama_pekerjaan'] ?? null,
                 'nama_safety' => $r['nama_safety'] ?? null,
@@ -246,6 +249,7 @@ class RekapController {
         $sql = "
             SELECT
                 p.nama_pekerja, p.area_kerja, p.nama_pekerjaan, p.nama_safety, p.nama_safety_vendor,
+                pk.jenis_pekerjaan AS jenis_pekerjaan,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
@@ -254,6 +258,7 @@ class RekapController {
                 h.submitted_at AS kesehatan_submitted_at
             FROM ftw_pekerja p
             LEFT JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
+            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
@@ -349,11 +354,14 @@ class RekapController {
         $headers = [
             'No',
             'Nama Pekerja',
-            'Area Kerja',
+            'Jenis Pekerjaan',
             'Nama Pekerjaan',
+            'Area Kerja',
             'Asal',
             'Vendor',
             'Tipe Karyawan',
+            'Safety (EHFS)',
+            'Safety Vendor',
             'Status Kondisi',
             'Tekanan Darah',
             'Suhu (℃)',
@@ -378,11 +386,14 @@ class RekapController {
             $dataRows[] = [
                 $no++,
                 $r['nama_pekerja'],
-                $r['area_kerja'] ?? '',
+                $r['jenis_pekerjaan'] ?? '',
                 $r['nama_pekerjaan'] ?? '',
+                $r['area_kerja'] ?? '',
                 $r['asal_nama'] ?? '',
                 $r['vendor_nama'] ?? '',
                 $r['karyawan_tipe'] ?? '',
+                $r['nama_safety'] ?? '',
+                $r['nama_safety_vendor'] ?? '',
                 $r['status_kondisi'] ?? '',
                 $r['tekanan_darah'] ?? '',
                 $suhu,
@@ -401,22 +412,25 @@ class RekapController {
         $exportColWidths = [
             1 => 6,    // No
             2 => 24,   // Nama Pekerja
-            3 => 18,   // Area Kerja
+            3 => 18,   // Jenis Pekerjaan
             4 => 24,   // Nama Pekerjaan
-            5 => 18,   // Asal
-            6 => 24,   // Vendor
-            7 => 18,   // Tipe Karyawan
-            8 => 14,   // Status Kondisi
-            9 => 14,   // Tekanan Darah
-            10 => 12,  // Suhu
-            11 => 16,  // Nadi
-            12 => 12,  // SpO2
-            13 => 14,  // Romberg Test
-            14 => 30,  // Penyakit Sekarang
-            15 => 30,  // Riwayat Penyakit
-            16 => 20,  // Petugas Medis
-            17 => 16,  // Status Dilengkapi
-            18 => 18,  // Tanggal Diperiksa
+            5 => 18,   // Area Kerja
+            6 => 18,   // Asal
+            7 => 24,   // Vendor
+            8 => 18,   // Tipe Karyawan
+            9 => 20,   // Safety EHFS
+            10 => 20,  // Safety Vendor
+            11 => 14,  // Status Kondisi
+            12 => 14,  // Tekanan Darah
+            13 => 12,  // Suhu
+            14 => 16,  // Nadi
+            15 => 12,  // SpO2
+            16 => 14,  // Romberg Test
+            17 => 30,  // Penyakit Sekarang
+            18 => 30,  // Riwayat Penyakit
+            19 => 20,  // Petugas Medis
+            20 => 16,  // Status Dilengkapi
+            21 => 18,  // Tanggal Diperiksa
         ];
         SimpleXlsx::createXlsx($tempFile, $headers, $dataRows, 'Rekap Kondisi Pekerja', $exportColWidths);
         $binary = file_get_contents($tempFile);

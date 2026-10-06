@@ -278,8 +278,25 @@ class PekerjaController {
             $body['status_upload'] ?? Constants::UPLOAD_MANUAL
         ]);
         $row = $stmt->fetch();
+        $insertedId = (int)$row['pekerja_id'];
 
-        Response::json(self::formatPekerja($row), 201);
+        $fetchStmt = $pdo->prepare("
+            SELECT p.*,
+                   a.nama_asal AS asal_nama,
+                   k.tipe_karyawan AS karyawan_tipe,
+                   v.nama_vendor AS vendor_nama,
+                   pk.jenis_pekerjaan AS jenis_pekerjaan
+            FROM ftw_pekerja p
+            LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+            LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+            LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
+            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            WHERE p.pekerja_id = ?
+        ");
+        $fetchStmt->execute([$insertedId]);
+        $fullRow = $fetchStmt->fetch() ?: $row;
+
+        Response::json(self::formatPekerja($fullRow), 201);
     }
 
     public static function updatePekerja(Request $request, int $pekerjaId): void {
@@ -323,9 +340,21 @@ class PekerjaController {
             $pdo->prepare("UPDATE ftw_pekerja SET {$updateSql} WHERE pekerja_id = ?")->execute($params);
         }
 
-        $stmt = $pdo->prepare("SELECT * FROM ftw_pekerja WHERE pekerja_id = ?");
-        $stmt->execute([$pekerjaId]);
-        $row = $stmt->fetch();
+        $fetchStmt = $pdo->prepare("
+            SELECT p.*,
+                   a.nama_asal AS asal_nama,
+                   k.tipe_karyawan AS karyawan_tipe,
+                   v.nama_vendor AS vendor_nama,
+                   pk.jenis_pekerjaan AS jenis_pekerjaan
+            FROM ftw_pekerja p
+            LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+            LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+            LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
+            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            WHERE p.pekerja_id = ?
+        ");
+        $fetchStmt->execute([$pekerjaId]);
+        $row = $fetchStmt->fetch() ?: $existing;
 
         Response::json(self::formatPekerja($row));
     }
@@ -388,28 +417,25 @@ class PekerjaController {
         ";
         $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
 
-        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
-        $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
-        $areaOptions = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaRows))));
-        sort($areaOptions);
+        $jenisPekerjaanOptions = ['Lembur', 'Ketinggian', 'Ruang Terbatas'];
 
         if ($isVendor) {
             $headers = [
-                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Nama Vendor', 'Nama Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)', 'Nama Safety Vendor'
+                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Nama Vendor', 'Jenis Pekerjaan', 'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)', 'Nama Safety Vendor'
             ];
             $columnOptions = [
-                3 => $vendorOptions,  // Nama Vendor
-                5 => $areaOptions,    // Area Kerja (dropdown)
-                6 => $safetyOptions,  // Nama Safety EHFS (dropdown)
+                3 => $vendorOptions,          // Nama Vendor (dropdown)
+                4 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown 3 opsi: Lembur, Ketinggian, Ruang Terbatas)
+                8 => $safetyOptions,          // Nama Safety EHFS (dropdown)
             ];
         } else {
             $headers = [
-                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Tipe Karyawan', 'Nama Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)'
+                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Tipe Karyawan', 'Jenis Pekerjaan', 'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety (EHFS)'
             ];
             $columnOptions = [
-                3 => $karyawanOptions, // Tipe Karyawan
-                5 => $areaOptions,     // Area Kerja (dropdown)
-                6 => $safetyOptions,   // Nama Safety EHFS (dropdown)
+                3 => $karyawanOptions,        // Tipe Karyawan (dropdown)
+                4 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown 3 opsi: Lembur, Ketinggian, Ruang Terbatas)
+                8 => $safetyOptions,          // Nama Safety EHFS (dropdown)
             ];
         }
 
@@ -546,6 +572,8 @@ class PekerjaController {
             'safety ehfs' => 'nama_safety',
             'nama safety karyawan' => 'nama_safety',
             'safety' => 'nama_safety',
+            'jenis pekerjaan' => 'jenis_pekerjaan',
+            'jenis' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
             'pekerjaan' => 'nama_pekerjaan',
             'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
@@ -561,6 +589,8 @@ class PekerjaController {
             'safety vendor' => 'nama_safety_vendor',
             'nama safety' => 'nama_safety',
             'safety ehfs' => 'nama_safety',
+            'jenis pekerjaan' => 'jenis_pekerjaan',
+            'jenis' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
             'nama pekerja' => 'nama_pekerja',
             'nama vendor' => 'nama_vendor',

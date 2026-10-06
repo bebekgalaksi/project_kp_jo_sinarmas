@@ -365,14 +365,13 @@ class AntreanKesehatanController {
         // Sumber opsi dropdown:
         // 0 = Nama (daftar pekerja scope terpilih, bisa ketik manual)
         // 1 = Tanggal (kosongi auto hari ini)
-        // 2 = Nama Pekerjaan (master jenis_pekerjaan + riwayat pekerjaan, bisa ketik manual)
-        // 3 = Deskripsi Pekerjaan (manual)
-        // 4 = Area Kerja (daftar area kerja unik, bisa ketik manual)
-        // 5 = Nama Safety (daftar safety officer EHFS, bisa ketik manual)
-        $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
-        $areaList = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> '' ORDER BY area_kerja ASC")->fetchAll(), 'area_kerja');
-        $areaOptions = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaList))));
-        sort($areaOptions);
+        // 2 = Jenis Pekerjaan (Lembur, Ketinggian, Ruang Terbatas - dropdown 3 pilihan)
+        // 3 = Nama Pekerjaan (manual / free text)
+        // 4 = Deskripsi Pekerjaan (manual)
+        // 5 = Area Kerja (manual / free text)
+        // 6 = Nama Safety (EHFS) (daftar safety officer EHFS)
+        // 7 = Nama Safety Vendor (manual / free text)
+        $jenisPekerjaanOptions = ['Lembur', 'Ketinggian', 'Ruang Terbatas'];
 
         $safetySql = "
             SELECT u.nama_lengkap
@@ -385,8 +384,9 @@ class AntreanKesehatanController {
         $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
 
         $headers = [
-            'Nama',
+            'Nama Pekerja',
             'Tanggal (kosongi auto hari ini)',
+            'Jenis Pekerjaan',
             'Nama Pekerjaan',
             'Deskripsi Pekerjaan',
             'Area Kerja',
@@ -394,9 +394,9 @@ class AntreanKesehatanController {
             'Nama Safety Vendor'
         ];
         $columnOptions = [
-            0 => $namaOptions,      // Nama
-            4 => $areaOptions,      // Area Kerja (dropdown)
-            5 => $safetyOptions,    // Nama Safety EHFS (dropdown)
+            0 => $namaOptions,            // Nama Pekerja (dropdown)
+            2 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown 3 pilihan: Lembur, Ketinggian, Ruang Terbatas)
+            6 => $safetyOptions,          // Nama Safety EHFS (dropdown)
         ];
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions, 'Template Antrean');
@@ -465,11 +465,15 @@ class AntreanKesehatanController {
         $colExact = [
             'nama' => 'nama_pekerja',
             'nama pekerja' => 'nama_pekerja',
+            'pekerja' => 'nama_pekerja',
             'tanggal' => 'tanggal_rencana',
             'tanggal rencana' => 'tanggal_rencana',
+            'tanggal antrean' => 'tanggal_rencana',
             'tanggal (kosongi auto hari ini)' => 'tanggal_rencana',
             'tanggal kosongi auto hari ini' => 'tanggal_rencana',
             'tgl' => 'tanggal_rencana',
+            'jenis pekerjaan' => 'jenis_pekerjaan',
+            'jenis' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
             'pekerjaan' => 'nama_pekerjaan',
             'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
@@ -491,6 +495,8 @@ class AntreanKesehatanController {
             'safety vendor' => 'nama_safety_vendor',
             'nama safety' => 'nama_safety',
             'safety ehfs' => 'nama_safety',
+            'jenis pekerjaan' => 'jenis_pekerjaan',
+            'jenis' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
             'pekerjaan' => 'nama_pekerjaan',
             'deskripsi' => 'deskripsi_pekerjaan',
@@ -536,13 +542,20 @@ class AntreanKesehatanController {
         $asalIds = PekerjaController::resolveAsalIds($pdo);
         $scopeAsalId = ($scopeType === 'vendor') ? $asalIds['vendor'] : $asalIds['karyawan'];
 
+        // Map jenis_pekerjaan string -> pekerjaan_id
+        $pekerjaanRows = $pdo->query("SELECT pekerjaan_id, jenis_pekerjaan FROM ftw_pekerjaan")->fetchAll();
+        $lowerPekerjaanMap = [];
+        foreach ($pekerjaanRows as $pr) {
+            $lowerPekerjaanMap[mb_strtolower(trim($pr['jenis_pekerjaan']), 'UTF-8')] = (int)$pr['pekerjaan_id'];
+        }
+
         $insPekerjaStmt = $pdo->prepare("
             INSERT INTO ftw_pekerja (
                 nama_pekerja, asal_id, karyawan_id, vendor_id,
-                nama_pekerjaan, deskripsi_pekerjaan, area_kerja,
+                nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
                 nama_safety, nama_safety_vendor, submitted_at, status_upload
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
         ");
 
         // Query pencocokan pekerja per baris: nama + scope
@@ -593,6 +606,21 @@ class AntreanKesehatanController {
                 }
                 $tanggalAntrean = $parsedTanggal ?? $today;
 
+                // Resolve pekerjaan_id jika kolom jenis_pekerjaan terisi
+                $pekerjaanId = null;
+                if (!empty($data['jenis_pekerjaan'])) {
+                    $lowerJP = mb_strtolower(trim($data['jenis_pekerjaan']), 'UTF-8');
+                    $pekerjaanId = $lowerPekerjaanMap[$lowerJP] ?? null;
+                    if (!$pekerjaanId) {
+                        foreach ($lowerPekerjaanMap as $k => $id) {
+                            if (str_contains($lowerJP, $k) || str_contains($k, $lowerJP)) {
+                                $pekerjaanId = $id;
+                                break;
+                            }
+                        }
+                    }
+                }
+
                 $matchStmt->execute([$nama, $scopeId]);
                 $matches = $matchStmt->fetchAll(PDO::FETCH_COLUMN);
 
@@ -606,6 +634,7 @@ class AntreanKesehatanController {
                             $scopeType === 'karyawan' ? $scopeId : null,
                             $scopeType === 'vendor' ? $scopeId : null,
                             $data['nama_pekerjaan'] ?: null,
+                            $pekerjaanId,
                             $data['deskripsi_pekerjaan'] ?: null,
                             $data['area_kerja'] ?: null,
                             $data['nama_safety'] ?: null,
@@ -623,6 +652,10 @@ class AntreanKesehatanController {
                     foreach ($matches as $mId) {
                         $updateFields = [];
                         $updateParams = [];
+                        if ($pekerjaanId !== null) {
+                            $updateFields[] = "pekerjaan_id = ?";
+                            $updateParams[] = $pekerjaanId;
+                        }
                         if (!empty($data['nama_pekerjaan'])) {
                             $updateFields[] = "nama_pekerjaan = ?";
                             $updateParams[] = $data['nama_pekerjaan'];

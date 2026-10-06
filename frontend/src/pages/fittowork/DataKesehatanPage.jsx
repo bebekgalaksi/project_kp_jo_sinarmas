@@ -885,6 +885,7 @@ export default function DataKesehatanPage() {
                     <th>NAMA PEKERJA</th>
                     <th>UMUR</th>
                     <th>ASAL</th>
+                    <th>JENIS PEKERJAAN</th>
                     <th>NAMA PEKERJAAN</th>
                     <th>AREA KERJA</th>
                     <th>STATUS PEMERIKSAAN</th>
@@ -918,6 +919,11 @@ export default function DataKesehatanPage() {
                               </span>
                             )}
                           </div>
+                        </td>
+                        <td>
+                          <span style={{ fontWeight: 600, color: '#334155' }}>
+                            {p.jenis_pekerjaan || '—'}
+                          </span>
                         </td>
                         <td>{p.nama_pekerjaan || '—'}</td>
                         <td>{p.area_kerja ?? '—'}</td>
@@ -1365,7 +1371,7 @@ export default function DataKesehatanPage() {
                     </svg>
                     <span>
                       Pilih Tipe Karyawan atau Vendor untuk mengunduh template antrean.
-                      Di dalam Excel, kolom dapat dipilih via <strong>dropdown</strong> atau diketik <strong>manual</strong>. Kolom Tanggal jika dikosongkan otomatis terisi hari ini.
+                      Kolom <strong>Jenis Pekerjaan</strong> (Lembur, Ketinggian, Ruang Terbatas) dan <strong>Nama Safety (EHFS)</strong> tersedia via dropdown. Kolom <strong>Nama Pekerjaan</strong> dan <strong>Area Kerja</strong> diisi manual (teks bebas). Kolom Tanggal jika dikosongkan otomatis terisi hari ini.
                     </span>
                   </div>
 

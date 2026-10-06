@@ -35,6 +35,7 @@ const EMPTY_FORM = {
   asal_id: '',
   karyawan_id: '',
   vendor_id: '',
+  pekerjaan_id: '',
   nama_pekerjaan: '',
   area_kerja: '',
   nama_safety: '',
@@ -56,6 +57,7 @@ export default function DataPekerjaPage() {
   const [asalList, setAsalList] = useState([]);
   const [karyawanList, setKaryawanList] = useState([]);
   const [vendorList, setVendorList] = useState([]);
+  const [pekerjaanList, setPekerjaanList] = useState([]);
   const [safetyUsersList, setSafetyUsersList] = useState([]);
   const [areaKerjaList, setAreaKerjaList] = useState([
     'Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor',
@@ -106,6 +108,11 @@ export default function DataPekerjaPage() {
           setAsalList(lookups.asal || []);
           setKaryawanList(lookups.karyawan || []);
           setVendorList(lookups.vendor || []);
+          setPekerjaanList(lookups.pekerjaan && lookups.pekerjaan.length > 0 ? lookups.pekerjaan : [
+            { pekerjaan_id: 3, jenis_pekerjaan: 'Lembur' },
+            { pekerjaan_id: 1, jenis_pekerjaan: 'Ketinggian' },
+            { pekerjaan_id: 2, jenis_pekerjaan: 'Ruang Terbatas' }
+          ]);
           setSafetyUsersList(lookups.safety || []);
           if (lookups.area_kerja && lookups.area_kerja.length > 0) {
             setAreaKerjaList(lookups.area_kerja);
@@ -252,6 +259,7 @@ export default function DataPekerjaPage() {
       asal_id: p.asal_id != null ? String(p.asal_id) : '',
       karyawan_id: p.karyawan_id != null ? String(p.karyawan_id) : '',
       vendor_id: p.vendor_id != null ? String(p.vendor_id) : '',
+      pekerjaan_id: p.pekerjaan_id != null ? String(p.pekerjaan_id) : '',
       nama_pekerjaan: p.nama_pekerjaan || '',
       area_kerja: p.area_kerja || '',
       nama_safety: p.nama_safety || '',
@@ -315,6 +323,7 @@ export default function DataPekerjaPage() {
         asal_id: form.asal_id !== '' ? Number(form.asal_id) : null,
         karyawan_id: form.karyawan_id !== '' ? Number(form.karyawan_id) : null,
         vendor_id: form.vendor_id !== '' ? Number(form.vendor_id) : null,
+        pekerjaan_id: form.pekerjaan_id !== '' ? Number(form.pekerjaan_id) : null,
         nama_pekerjaan: form.nama_pekerjaan || null,
         area_kerja: form.area_kerja || null,
         nama_safety: form.nama_safety || null,
@@ -659,6 +668,7 @@ export default function DataPekerjaPage() {
                     <th>ASAL</th>
                     <th>TIPE KARYAWAN</th>
                     <th>VENDOR</th>
+                    <th>JENIS PEKERJAAN</th>
                     <th>NAMA PEKERJAAN</th>
                     <th>AREA KERJA</th>
                     <th>SAFETY (EHFS)</th>
@@ -688,6 +698,11 @@ export default function DataPekerjaPage() {
                       <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal || '—'}</td>
                       <td>{p.tipe_karyawan || p.karyawan_tipe || karyawanList.find(k => String(k.karyawan_id) === String(p.karyawan_id))?.tipe_karyawan || '—'}</td>
                       <td>{p.nama_vendor || p.vendor_nama || vendorList.find(v => String(v.vendor_id) === String(p.vendor_id))?.nama_vendor || '—'}</td>
+                      <td>
+                        <span style={{ fontWeight: 600, color: '#334155' }}>
+                          {p.jenis_pekerjaan || (pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan) || '—'}
+                        </span>
+                      </td>
                       <td>{p.nama_pekerjaan || '—'}</td>
                       <td>{p.area_kerja || '—'}</td>
                       <td>{p.nama_safety || '—'}</td>
@@ -874,7 +889,28 @@ export default function DataPekerjaPage() {
                     />
                   </div>
 
-                  {/* Nama Pekerjaan (Input Teks) */}
+                  {/* Jenis Pekerjaan (Dropdown: Lembur, Ketinggian, Ruang Terbatas) */}
+                  <div className="dp-form-group">
+                    <label className="dp-form-label">JENIS PEKERJAAN <span style={{ color: '#f97316' }}>*</span></label>
+                    <select
+                      name="pekerjaan_id"
+                      className="dp-form-select"
+                      value={form.pekerjaan_id}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="">— Pilih Jenis Pekerjaan —</option>
+                      {(pekerjaanList.length > 0 ? pekerjaanList : [
+                        { pekerjaan_id: 3, jenis_pekerjaan: 'Lembur' },
+                        { pekerjaan_id: 1, jenis_pekerjaan: 'Ketinggian' },
+                        { pekerjaan_id: 2, jenis_pekerjaan: 'Ruang Terbatas' }
+                      ]).map(p => (
+                        <option key={p.pekerjaan_id} value={p.pekerjaan_id}>{p.jenis_pekerjaan}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Nama Pekerjaan (Input Teks Bebas Tanpa Dropdown) */}
                   <div className="dp-form-group">
                     <label className="dp-form-label">NAMA PEKERJAAN <span style={{ color: '#f97316' }}>*</span></label>
                     <input
@@ -887,24 +923,17 @@ export default function DataPekerjaPage() {
                     />
                   </div>
 
-                  {/* Area Kerja (Dropdown) */}
+                  {/* Area Kerja (Input Teks Bebas Tanpa Dropdown) */}
                   <div className="dp-form-group">
                     <label className="dp-form-label">AREA KERJA <span style={{ color: '#f97316' }}>*</span></label>
-                    <select
+                    <input
                       name="area_kerja"
-                      className="dp-form-select"
+                      className="dp-form-input"
+                      placeholder="Contoh: Boiler, Turbin, Workshop, dsb."
                       value={form.area_kerja}
                       onChange={handleChange}
                       required
-                    >
-                      <option value="">— Pilih Area Kerja —</option>
-                      {form.area_kerja && !areaKerjaList.includes(form.area_kerja) && (
-                        <option value={form.area_kerja}>{form.area_kerja}</option>
-                      )}
-                      {areaKerjaList.map((area, idx) => (
-                        <option key={idx} value={area}>{area}</option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   {/* Nama Safety EHFS (Dropdown Akun Safety) */}
@@ -1047,6 +1076,10 @@ export default function DataPekerjaPage() {
                   </div>
                 )}
 
+                <div className="dp-view-item">
+                  <label>Jenis Pekerjaan</label>
+                  <span>{viewTarget.jenis_pekerjaan || (pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(viewTarget.pekerjaan_id))?.jenis_pekerjaan) || '—'}</span>
+                </div>
                 <div className="dp-view-item">
                   <label>Nama Pekerjaan</label>
                   <span>{viewTarget.nama_pekerjaan || '—'}</span>

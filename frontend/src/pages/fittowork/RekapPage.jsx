@@ -708,8 +708,9 @@ export default function RekapPage() {
               <div className="rekap-detail-group">
                 <h3>Data Pekerja</h3>
                 <p><strong>Nama:</strong> {selectedPekerja.nama_pekerja || '-'}</p>
-                <p><strong>Area Kerja:</strong> {selectedPekerja.area_kerja || '-'}</p>
+                <p><strong>Jenis Pekerjaan:</strong> {selectedPekerja.jenis_pekerjaan || '-'}</p>
                 <p><strong>Nama Pekerjaan:</strong> {selectedPekerja.nama_pekerjaan || '-'}</p>
+                <p><strong>Area Kerja:</strong> {selectedPekerja.area_kerja || '-'}</p>
                 <p><strong>Asal:</strong> {selectedPekerja.asal_nama || '-'}</p>
                 <p><strong>Vendor:</strong> {selectedPekerja.vendor_nama || '-'}</p>
                 <p><strong>Karyawan:</strong> {selectedPekerja.karyawan_tipe || '-'}</p>
