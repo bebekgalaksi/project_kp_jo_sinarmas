@@ -16,6 +16,7 @@ class PekerjaController {
             'pekerja_id' => (int)$row['pekerja_id'],
             'nama_pekerja' => $row['nama_pekerja'],
             'umur' => isset($row['umur']) && $row['umur'] !== null ? (int)$row['umur'] : null,
+            'tanggal_lahir' => $row['tanggal_lahir'] ?? null,
             'asal_id' => isset($row['asal_id']) && $row['asal_id'] !== null ? (int)$row['asal_id'] : null,
             'asal_nama' => $row['asal_nama'] ?? null,
             'nama_asal' => $row['asal_nama'] ?? null,
@@ -37,6 +38,29 @@ class PekerjaController {
             'latest_status_kondisi' => $row['latest_status_kondisi'] ?? null,
             'latest_kesehatan_at' => $row['latest_kesehatan_at'] ?? null
         ];
+    }
+
+    private static function normalizeDate(?string $value): ?string {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+        $value = trim($value);
+        if (is_numeric($value) && (float)$value > 1000 && (float)$value < 100000) {
+            $unix = ((float)$value - 25569) * 86400;
+            return gmdate('Y-m-d', (int)$unix);
+        }
+        $formats = ['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d', 'd.m.Y'];
+        foreach ($formats as $fmt) {
+            $dt = \DateTime::createFromFormat($fmt, $value);
+            if ($dt && $dt->format($fmt) === $value) {
+                return $dt->format('Y-m-d');
+            }
+        }
+        $ts = strtotime($value);
+        if ($ts !== false && $ts > 0) {
+            return date('Y-m-d', $ts);
+        }
+        return null;
     }
 
     public static function listPekerja(Request $request): void {
@@ -221,19 +245,26 @@ class PekerjaController {
             Response::validation("Nama pekerja wajib diisi.");
         }
 
+        $tanggalLahir = self::normalizeDate($body['tanggal_lahir'] ?? null);
+        $umur = isset($body['umur']) && $body['umur'] !== '' ? (int)$body['umur'] : null;
+        if ($umur === null && $tanggalLahir !== null) {
+            $umur = (new \DateTime())->diff(new \DateTime($tanggalLahir))->y;
+        }
+
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("
             INSERT INTO ftw_pekerja (
-                nama_pekerja, umur, asal_id, karyawan_id, vendor_id,
+                nama_pekerja, umur, tanggal_lahir, asal_id, karyawan_id, vendor_id,
                 nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
                 nama_safety, submitted_at, status_upload
             )
             OUTPUT INSERTED.*
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
         ");
         $stmt->execute([
             $namaPekerja,
-            isset($body['umur']) && $body['umur'] !== '' ? (int)$body['umur'] : null,
+            $umur,
+            $tanggalLahir,
             isset($body['asal_id']) && $body['asal_id'] !== '' ? (int)$body['asal_id'] : null,
             isset($body['karyawan_id']) && $body['karyawan_id'] !== '' ? (int)$body['karyawan_id'] : null,
             isset($body['vendor_id']) && $body['vendor_id'] !== '' ? (int)$body['vendor_id'] : null,
@@ -262,8 +293,15 @@ class PekerjaController {
         }
 
         $body = $request->getBody();
+        if (array_key_exists('tanggal_lahir', $body)) {
+            $body['tanggal_lahir'] = self::normalizeDate($body['tanggal_lahir']);
+            if (!array_key_exists('umur', $body) && $body['tanggal_lahir']) {
+                $body['umur'] = (new \DateTime())->diff(new \DateTime($body['tanggal_lahir']))->y;
+            }
+        }
+
         $fields = [
-            'nama_pekerja', 'umur', 'asal_id', 'karyawan_id', 'vendor_id',
+            'nama_pekerja', 'umur', 'tanggal_lahir', 'asal_id', 'karyawan_id', 'vendor_id',
             'nama_pekerjaan', 'pekerjaan_id', 'deskripsi_pekerjaan', 'area_kerja',
             'nama_safety', 'status_upload'
         ];
@@ -333,29 +371,25 @@ class PekerjaController {
         }
         $isVendor = $tipe === 'vendor';
 
-        // Kolom Asal tidak lagi disertakan; asal diisi otomatis saat import.
+        // Template baru:
+        // Vendor:   Nama Pekerja, Umur, Tanggal Lahir, Nama Vendor, Nama Safety Vendor
+        // Karyawan: Nama Pekerja, Umur, Tanggal Lahir, Tipe Karyawan, Nama Safety Karyawan
         if ($isVendor) {
             $headers = [
-                'Nama Pekerja', 'Umur', 'Nama Vendor', 'Jenis Pekerjaan',
-                'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety'
+                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Nama Vendor', 'Nama Safety Vendor'
             ];
         } else {
             $headers = [
-                'Nama Pekerja', 'Umur', 'Tipe Karyawan', 'Jenis Pekerjaan',
-                'Nama Pekerjaan', 'Deskripsi Pekerjaan', 'Area Kerja', 'Nama Safety'
+                'Nama Pekerja', 'Umur', 'Tanggal Lahir', 'Tipe Karyawan', 'Nama Safety Karyawan'
             ];
         }
 
         // Sumber opsi dropdown dari database (0-based column index => list).
-        // Vendor:   0=Nama Pekerja, 1=Umur, 2=Nama Vendor, 3=Jenis Pekerjaan,
-        //           4=Nama Pekerjaan, 5=Deskripsi, 6=Area, 7=Nama Safety
-        // Karyawan: 0=Nama Pekerja, 1=Umur, 2=Tipe Karyawan, 3=Jenis Pekerjaan,
-        //           4=Nama Pekerjaan, 5=Deskripsi, 6=Area, 7=Nama Safety
+        // 0=Nama Pekerja, 1=Umur, 2=Tanggal Lahir, 3=Nama Vendor / Tipe Karyawan, 4=Nama Safety
         $pdo = Database::getConnection();
 
         $karyawanOptions = array_column($pdo->query("SELECT tipe_karyawan FROM ftw_karyawan ORDER BY tipe_karyawan ASC")->fetchAll(), 'tipe_karyawan');
         $vendorOptions = array_column($pdo->query("SELECT nama_vendor FROM ftw_vendor ORDER BY nama_vendor ASC")->fetchAll(), 'nama_vendor');
-        $pekerjaanOptions = array_column($pdo->query("SELECT jenis_pekerjaan FROM ftw_pekerjaan ORDER BY jenis_pekerjaan ASC")->fetchAll(), 'jenis_pekerjaan');
 
         $safetySql = "
             SELECT u.nama_lengkap
@@ -368,12 +402,15 @@ class PekerjaController {
         $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
 
         $columnOptions = [
-            2 => $isVendor ? $vendorOptions : $karyawanOptions, // Nama Vendor / Tipe Karyawan
-            3 => $pekerjaanOptions,                             // Jenis Pekerjaan
-            7 => $safetyOptions,                                // Nama Safety
+            3 => $isVendor ? $vendorOptions : $karyawanOptions, // Nama Vendor / Tipe Karyawan
+            4 => $safetyOptions,                                // Nama Safety
         ];
 
-        $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions);
+        $binary = SimpleXlsx::createImportTemplateBinary(
+            $headers,
+            $columnOptions,
+            'Template ' . ($isVendor ? 'Vendor' : 'Karyawan')
+        );
 
         // Nama file: Template_Import_Pekerja_[Vendor|Karyawan]_[YYYY-MM-DD].xlsx.
         $filename = 'Template_Import_Pekerja_' . ($isVendor ? 'Vendor' : 'Karyawan') . '_'
@@ -421,7 +458,7 @@ class PekerjaController {
      *
      * @return array{vendor: ?int, karyawan: ?int}
      */
-    private static function resolveAsalIds(PDO $pdo): array {
+    public static function resolveAsalIds(PDO $pdo): array {
         $rows = $pdo->query("SELECT asal_id, nama_asal FROM ftw_asal")->fetchAll();
         $result = ['vendor' => null, 'karyawan' => null];
         foreach ($rows as $row) {
@@ -481,32 +518,49 @@ class PekerjaController {
         // Canonical mapping: exact match (normalized) first
         $colExact = [
             'nama pekerja' => 'nama_pekerja',
+            'nama' => 'nama_pekerja',
             'umur' => 'umur',
+            'usia' => 'umur',
+            'tanggal lahir' => 'tanggal_lahir',
+            'tgl lahir' => 'tanggal_lahir',
+            'tanggal_lahir' => 'tanggal_lahir',
+            'tgl_lahir' => 'tanggal_lahir',
+            'birth date' => 'tanggal_lahir',
+            'birth' => 'tanggal_lahir',
             'asal' => 'nama_asal',
             'tipe karyawan' => 'tipe_karyawan',
             'nama vendor' => 'nama_vendor',
+            'vendor' => 'nama_vendor',
+            'nama safety vendor' => 'nama_safety',
+            'nama safety karyawan' => 'nama_safety',
+            'nama safety' => 'nama_safety',
+            'safety vendor' => 'nama_safety',
+            'safety' => 'nama_safety',
+            // Toleransi template sebelumnya
             'jenis pekerjaan' => 'jenis_pekerjaan',
             'nama pekerjaan' => 'nama_pekerjaan',
             'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
             'area kerja' => 'area_kerja',
-            'nama safety' => 'nama_safety',
         ];
 
         // Fallback fuzzy match (normalized), most specific first
         $colFuzzy = [
+            'tanggal lahir' => 'tanggal_lahir',
+            'tgl lahir' => 'tanggal_lahir',
+            'nama safety' => 'nama_safety',
             'nama pekerjaan' => 'nama_pekerjaan',
             'nama pekerja' => 'nama_pekerja',
             'nama vendor' => 'nama_vendor',
             'vendor' => 'nama_vendor',
             'tipe karyawan' => 'tipe_karyawan',
+            'safety' => 'nama_safety',
             'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
             'jenis pekerjaan' => 'jenis_pekerjaan',
             'pekerjaan' => 'nama_pekerjaan',
             'area kerja' => 'area_kerja',
-            'nama safety' => 'nama_safety',
-            'safety' => 'nama_safety',
             'asal' => 'nama_asal',
             'umur' => 'umur',
+            'usia' => 'umur',
         ];
 
         $dbColumns = [];
@@ -593,11 +647,11 @@ class PekerjaController {
 
         $insertSql = "
             INSERT INTO ftw_pekerja (
-                nama_pekerja, umur, asal_id, karyawan_id, vendor_id,
+                nama_pekerja, umur, tanggal_lahir, asal_id, karyawan_id, vendor_id,
                 nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
                 nama_safety, submitted_at, status_upload
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
         ";
         $insertStmt = $pdo->prepare($insertSql);
 
@@ -640,23 +694,31 @@ class PekerjaController {
                     }
                 }
 
+                // Dukungan pengisian dropdown & manual untuk Tipe Karyawan
                 $karyawanId = null;
                 if (!empty($data['tipe_karyawan'])) {
                     $lower = mb_strtolower($data['tipe_karyawan'], 'UTF-8');
                     $karyawanId = $lowerKaryawanMap[$lower] ?? null;
                     if (!$karyawanId) {
-                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Tipe Karyawan '{$data['tipe_karyawan']}' tidak dikenal.";
-                        continue;
+                        $rawKaryawan = trim($data['tipe_karyawan']);
+                        $insKaryawan = $pdo->prepare("INSERT INTO ftw_karyawan (tipe_karyawan) VALUES (?)");
+                        $insKaryawan->execute([$rawKaryawan]);
+                        $karyawanId = (int)$pdo->lastInsertId();
+                        $lowerKaryawanMap[$lower] = $karyawanId;
                     }
                 }
 
+                // Dukungan pengisian dropdown & manual untuk Nama Vendor
                 $vendorId = null;
                 if (!empty($data['nama_vendor'])) {
                     $lower = mb_strtolower($data['nama_vendor'], 'UTF-8');
                     $vendorId = $lowerVendorMap[$lower] ?? null;
                     if (!$vendorId) {
-                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Vendor '{$data['nama_vendor']}' tidak dikenal.";
-                        continue;
+                        $rawVendor = trim($data['nama_vendor']);
+                        $insVendor = $pdo->prepare("INSERT INTO ftw_vendor (nama_vendor) VALUES (?)");
+                        $insVendor->execute([$rawVendor]);
+                        $vendorId = (int)$pdo->lastInsertId();
+                        $lowerVendorMap[$lower] = $vendorId;
                     }
                 }
 
@@ -665,23 +727,34 @@ class PekerjaController {
                     $lower = mb_strtolower($data['jenis_pekerjaan'], 'UTF-8');
                     $pekerjaanId = $lowerPekerjaanMap[$lower] ?? null;
                     if (!$pekerjaanId) {
-                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Jenis Pekerjaan '{$data['jenis_pekerjaan']}' tidak dikenal.";
-                        continue;
+                        $rawPekerjaan = trim($data['jenis_pekerjaan']);
+                        $insPekerjaan = $pdo->prepare("INSERT INTO ftw_pekerjaan (jenis_pekerjaan) VALUES (?)");
+                        $insPekerjaan->execute([$rawPekerjaan]);
+                        $pekerjaanId = (int)$pdo->lastInsertId();
+                        $lowerPekerjaanMap[$lower] = $pekerjaanId;
                     }
+                }
+
+                // Tanggal Lahir & Umur: auto hitung umur jika tanggal lahir diisi dan umur kosong
+                $tanggalLahir = self::normalizeDate($data['tanggal_lahir'] ?? null);
+                $umur = (isset($data['umur']) && $data['umur'] !== '') ? (int)$data['umur'] : null;
+                if ($umur === null && $tanggalLahir !== null) {
+                    $umur = (new \DateTime())->diff(new \DateTime($tanggalLahir))->y;
                 }
 
                 try {
                     $insertStmt->execute([
                         $nama,
-                        $data['umur'] !== '' ? (int)$data['umur'] : null,
+                        $umur,
+                        $tanggalLahir,
                         $asalId,
                         $karyawanId,
                         $vendorId,
-                        $data['nama_pekerjaan'] ?: null,
+                        ($data['nama_pekerjaan'] ?? null) ?: null,
                         $pekerjaanId,
-                        $data['deskripsi_pekerjaan'] ?: null,
-                        $data['area_kerja'] ?: null,
-                        $data['nama_safety'] ?: null,
+                        ($data['deskripsi_pekerjaan'] ?? null) ?: null,
+                        ($data['area_kerja'] ?? null) ?: null,
+                        ($data['nama_safety'] ?? null) ?: null,
                         Constants::UPLOAD_PENDING,
                     ]);
                     $imported++;

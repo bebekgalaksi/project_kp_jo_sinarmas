@@ -126,6 +126,7 @@ BEGIN
         [deskripsi_pekerjaan] nvarchar(500) NULL,
         [area_kerja] nvarchar(150) NULL,
         [nama_safety] nvarchar(150) NULL,
+        [tanggal_lahir] date NULL,
         [submitted_at] datetimeoffset NULL DEFAULT (sysdatetimeoffset()),
         [status_upload] nvarchar(50) NULL,
         CONSTRAINT [PK_ftw_pekerja] PRIMARY KEY CLUSTERED ([pekerja_id])

@@ -31,6 +31,7 @@ function StatusBadge({ value }) {
 const EMPTY_FORM = {
   nama_pekerja: '',
   umur: '',
+  tanggal_lahir: '',
   asal_id: '',
   karyawan_id: '',
   vendor_id: '',
@@ -243,6 +244,7 @@ export default function DataPekerjaPage() {
     setForm({
       nama_pekerja: p.nama_pekerja || '',
       umur: p.umur != null ? String(p.umur) : '',
+      tanggal_lahir: p.tanggal_lahir ? p.tanggal_lahir.split('T')[0] : '',
       asal_id: p.asal_id != null ? String(p.asal_id) : '',
       karyawan_id: p.karyawan_id != null ? String(p.karyawan_id) : '',
       vendor_id: p.vendor_id != null ? String(p.vendor_id) : '',
@@ -264,6 +266,18 @@ export default function DataPekerjaPage() {
     const { name, value } = e.target;
     setForm(prev => {
       const next = { ...prev, [name]: value };
+      if (name === 'tanggal_lahir' && value) {
+        const birth = new Date(value);
+        const today = new Date();
+        let age = today.getFullYear() - birth.getFullYear();
+        const m = today.getMonth() - birth.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+          age--;
+        }
+        if (age >= 0 && age < 120) {
+          next.umur = String(age);
+        }
+      }
       // Saat asal berubah, reset field yang tidak relevan
       if (name === 'asal_id') {
         const namaAsal = asalList.find(a => String(a.asal_id) === value)?.nama_asal || '';
@@ -292,6 +306,7 @@ export default function DataPekerjaPage() {
       const payload = {
         nama_pekerja: form.nama_pekerja.trim(),
         umur: form.umur !== '' ? Number(form.umur) : null,
+        tanggal_lahir: form.tanggal_lahir || null,
         asal_id: form.asal_id !== '' ? Number(form.asal_id) : null,
         karyawan_id: form.karyawan_id !== '' ? Number(form.karyawan_id) : null,
         vendor_id: form.vendor_id !== '' ? Number(form.vendor_id) : null,
@@ -845,6 +860,18 @@ export default function DataPekerjaPage() {
                     />
                   </div>
 
+                  {/* Tanggal Lahir */}
+                  <div className="dp-form-group">
+                    <label className="dp-form-label">TANGGAL LAHIR</label>
+                    <input
+                      name="tanggal_lahir"
+                      type="date"
+                      className="dp-form-input"
+                      value={form.tanggal_lahir}
+                      onChange={handleChange}
+                    />
+                  </div>
+
                   {/* Jenis Pekerjaan */}
                   <div className="dp-form-group">
                     <label className="dp-form-label">JENIS PEKERJAAN <span style={{ color: '#f97316' }}>*</span></label>
@@ -880,24 +907,22 @@ export default function DataPekerjaPage() {
                     />
                   </div>
 
-                  {/* Nama Safety */}
+                  {/* Nama Safety (dropdown + manual input) */}
                   <div className="dp-form-group">
                     <label className="dp-form-label">NAMA SAFETY <span style={{ color: '#f97316' }}>*</span></label>
-                    <select
+                    <input
+                      list="dp-safety-list"
                       name="nama_safety"
-                      className="dp-form-select"
+                      className="dp-form-input"
+                      placeholder="Pilih atau ketik petugas Safety..."
                       value={form.nama_safety}
                       onChange={handleChange}
-                    >
-                      <option value="">— Pilih Petugas Safety (EHFS) —</option>
-                      {/* Saat edit, pastikan nilai lama yang bukan dari daftar EHFS tetap tampil */}
-                      {form.nama_safety && !safetyUsersList.some(u => u.nama_lengkap === form.nama_safety) && (
-                        <option value={form.nama_safety}>{form.nama_safety}</option>
-                      )}
+                    />
+                    <datalist id="dp-safety-list">
                       {safetyUsersList.map(u => (
-                        <option key={u.user_id} value={u.nama_lengkap}>{u.nama_lengkap}</option>
+                        <option key={u.user_id} value={u.nama_lengkap} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
 
                   {/* Status Upload - Hanya tampil jika sedang Edit */}
@@ -984,7 +1009,11 @@ export default function DataPekerjaPage() {
                 </div>
                 <div className="dp-view-item">
                   <label>Umur</label>
-                  <span>{viewTarget.umur || '—'}</span>
+                  <span>{viewTarget.umur != null ? `${viewTarget.umur} thn` : '—'}</span>
+                </div>
+                <div className="dp-view-item">
+                  <label>Tanggal Lahir</label>
+                  <span>{viewTarget.tanggal_lahir ? viewTarget.tanggal_lahir.split('T')[0] : '—'}</span>
                 </div>
                 <div className="dp-view-item">
                   <label>Asal</label>
@@ -1105,7 +1134,7 @@ export default function DataPekerjaPage() {
                     </svg>
                     <span>
                       Pilih template sesuai asal pekerja (Vendor atau Karyawan), isi, lalu upload di sini.
-                      Kolom Asal terisi otomatis sesuai template.
+                      Kolom dropdown di Excel dapat dipilih dari daftar atau diketik manual.
                     </span>
                   </div>
 

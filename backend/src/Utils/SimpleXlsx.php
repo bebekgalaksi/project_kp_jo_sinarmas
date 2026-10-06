@@ -542,12 +542,14 @@ class SimpleXlsx {
      * @param array  $headers       Header labels for the main sheet.
      * @param array  $columnOptions Map of 0-based column index => array of option strings.
      * @param int    $dataRows      How many blank data rows (with dropdowns) below the header.
+     * @param string $sheetTitle    Worksheet tab title.
      */
     public static function createImportTemplate(
         string $filePath,
         array $headers,
         array $columnOptions,
-        int $dataRows = 500
+        int $dataRows = 500,
+        string $sheetTitle = 'Template'
     ): bool {
         $zip = new ZipArchive();
         if ($zip->open($filePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -648,10 +650,11 @@ class SimpleXlsx {
         $zip->addFromString('xl/_rels/workbook.xml.rels', $wbRels);
 
         // 4. xl/workbook.xml — sheet2 ("Daftar") hidden + defined names
+        $escapedSheetTitle = htmlspecialchars($sheetTitle, ENT_XML1, 'UTF-8');
         $workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
             . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
             . '<sheets>'
-            . '<sheet name="Template Pekerja" sheetId="1" r:id="rId1"/>'
+            . '<sheet name="' . $escapedSheetTitle . '" sheetId="1" r:id="rId1"/>'
             . '<sheet name="Daftar" sheetId="2" state="hidden" r:id="rId2"/>'
             . '</sheets>';
         if ($definedNamesXml !== '') {
@@ -695,13 +698,11 @@ class SimpleXlsx {
 
         // 7. Sheet1 = main template sheet with dropdowns
         $maxCol = count($headers);
-        $colWidths = [
-            1 => 24, 2 => 10, 3 => 20, 4 => 26, 5 => 28, 6 => 20,
-            7 => 24, 8 => 32, 9 => 22, 10 => 20,
-        ];
         $colsXml = '';
-        for ($c = 1; $c <= $maxCol; $c++) {
-            $w = $colWidths[$c] ?? 20;
+        foreach ($headers as $colIdx => $h) {
+            $c = $colIdx + 1;
+            $len = mb_strlen((string)$h, 'UTF-8');
+            $w = max(20, min(42, $len + 5));
             $colsXml .= '<col min="' . $c . '" max="' . $c . '" width="' . $w . '" customWidth="1"/>';
         }
 
@@ -733,7 +734,9 @@ class SimpleXlsx {
         }
         $mainSheet .= '</sheetData>';
 
-        // Data validations referencing defined names of the "Daftar" sheet
+        // Data validations referencing defined names of the "Daftar" sheet.
+        // showErrorMessage="0" & errorStyle="information" mengizinkan pengguna memilih
+        // dari dropdown ATAU mengetik manual tanpa diblokir oleh dialog error Excel.
         $validationsXml = '';
         $validCount = 0;
         foreach ($columnOptions as $colIdx => $opts) {
@@ -746,7 +749,7 @@ class SimpleXlsx {
             $firstRow = 2;
             $lastRow = $dataRows + 1;
             $sqref = $letter . $firstRow . ':' . $letter . $lastRow;
-            $validationsXml .= '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="' . $sqref . '">'
+            $validationsXml .= '<dataValidation type="list" allowBlank="1" showInputMessage="0" showErrorMessage="0" sqref="' . $sqref . '">'
                 . '<formula1>=' . $name . '</formula1>'
                 . '</dataValidation>';
             $validCount++;
@@ -765,12 +768,13 @@ class SimpleXlsx {
     /**
      * Generate import template binary with dropdowns.
      *
-     * @param array $headers       Header labels.
-     * @param array $columnOptions Map of 0-based column index => option strings.
+     * @param array  $headers       Header labels.
+     * @param array  $columnOptions Map of 0-based column index => option strings.
+     * @param string $sheetTitle    Worksheet tab title.
      */
-    public static function createImportTemplateBinary(array $headers, array $columnOptions): string {
+    public static function createImportTemplateBinary(array $headers, array $columnOptions, string $sheetTitle = 'Template'): string {
         $tempFile = tempnam(sys_get_temp_dir(), 'ftw_tpl_') . '.xlsx';
-        self::createImportTemplate($tempFile, $headers, $columnOptions);
+        self::createImportTemplate($tempFile, $headers, $columnOptions, 500, $sheetTitle);
         $content = file_get_contents($tempFile);
         @unlink($tempFile);
         return $content ?: '';

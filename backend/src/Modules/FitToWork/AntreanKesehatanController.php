@@ -63,12 +63,20 @@ class AntreanKesehatanController {
             return null;
         }
         $value = trim($value);
-        $formats = ['Y-m-d', 'd/m/Y', 'd-m-Y'];
+        if (is_numeric($value) && (float)$value > 1000 && (float)$value < 100000) {
+            $unix = ((float)$value - 25569) * 86400;
+            return gmdate('Y-m-d', (int)$unix);
+        }
+        $formats = ['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d', 'd.m.Y'];
         foreach ($formats as $fmt) {
             $dt = \DateTime::createFromFormat($fmt, $value);
             if ($dt && $dt->format($fmt) === $value) {
                 return $dt->format('Y-m-d');
             }
+        }
+        $ts = strtotime($value);
+        if ($ts !== false && $ts > 0) {
+            return date('Y-m-d', $ts);
         }
         return null;
     }
@@ -345,30 +353,61 @@ class AntreanKesehatanController {
         $pdo = Database::getConnection();
         $workers = self::getScopedWorkers($pdo, $scopeColumn, $scopeId);
 
-        if (empty($workers)) {
-            Response::validation("Belum ada data pekerja untuk pilihan {$scopeLabel} tersebut.");
-        }
-
         $namaOptions = [];
         foreach ($workers as $w) {
             $namaOptions[] = $w['nama_pekerja'];
         }
         $namaOptions = array_values(array_unique($namaOptions));
 
-        $headers = ['Nama Pekerja', 'Tanggal Rencana'];
+        // Sumber opsi dropdown:
+        // 0 = Nama (daftar pekerja scope terpilih, bisa ketik manual)
+        // 1 = Tanggal (kosongi auto hari ini)
+        // 2 = Nama Pekerjaan (master jenis_pekerjaan + riwayat pekerjaan, bisa ketik manual)
+        // 3 = Deskripsi Pekerjaan (manual)
+        // 4 = Area Kerja (daftar area kerja unik, bisa ketik manual)
+        // 5 = Nama Safety (daftar safety officer EHFS, bisa ketik manual)
+        $pekerjaanList = array_column($pdo->query("SELECT jenis_pekerjaan FROM ftw_pekerjaan ORDER BY jenis_pekerjaan ASC")->fetchAll(), 'jenis_pekerjaan');
+        $existingPekerjaan = array_column($pdo->query("SELECT DISTINCT nama_pekerjaan FROM ftw_pekerja WHERE nama_pekerjaan IS NOT NULL AND LTRIM(RTRIM(nama_pekerjaan)) <> ''")->fetchAll(), 'nama_pekerjaan');
+        $pekerjaanOptions = array_values(array_unique(array_filter(array_merge($pekerjaanList, $existingPekerjaan))));
+        sort($pekerjaanOptions);
+
+        $areaList = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> '' ORDER BY area_kerja ASC")->fetchAll(), 'area_kerja');
+        $areaOptions = array_values(array_unique(array_filter($areaList)));
+        if (empty($areaOptions)) {
+            $areaOptions = ['Boiler', 'Workshop', 'Turbin', 'Gudang', 'Kantor'];
+        }
+
+        $safetySql = "
+            SELECT u.nama_lengkap
+            FROM users u
+            JOIN user_roles ur ON ur.user_id = u.user_id
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE u.is_active = 1 AND r.role_name = 'ftw_ehfs'
+            ORDER BY u.nama_lengkap ASC
+        ";
+        $safetyOptions = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
+
+        $headers = [
+            'Nama',
+            'Tanggal (kosongi auto hari ini)',
+            'Nama Pekerjaan',
+            'Deskripsi Pekerjaan',
+            'Area Kerja',
+            'Nama Safety'
+        ];
         $columnOptions = [
-            0 => $namaOptions, // Nama Pekerja
+            0 => $namaOptions,      // Nama
+            2 => $pekerjaanOptions, // Nama Pekerjaan
+            4 => $areaOptions,      // Area Kerja
+            5 => $safetyOptions,    // Nama Safety
         ];
 
-        $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions);
+        $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions, 'Template Antrean');
 
         // Nama file: [nama_vendor/tipe_karyawan]_[YYYY-MM-DD].xlsx
         // Tanggal = hari unduh; nama di-sanitasi agar aman sebagai nama file.
         $scopeName = self::sanitizeFilenamePart(self::getScopeName($pdo, $scopeType, $scopeId));
         $filename = $scopeName . '_' . self::today() . '.xlsx';
-        // Fallback ASCII untuk header Content-Disposition (hindari nama non-ASCII
-        // pada klien lama), plus filename* UTF-8 untuk nama yang mengandung
-        // karakter khusus.
         $asciiName = preg_replace('/[^\x20-\x7E]/', '_', $filename);
         $asciiName = str_replace(['"', '\\'], '_', (string)$asciiName);
 
@@ -427,10 +466,32 @@ class AntreanKesehatanController {
         };
 
         $colExact = [
+            'nama' => 'nama_pekerja',
+            'nama pekerja' => 'nama_pekerja',
+            'tanggal' => 'tanggal_rencana',
+            'tanggal rencana' => 'tanggal_rencana',
+            'tanggal (kosongi auto hari ini)' => 'tanggal_rencana',
+            'tanggal kosongi auto hari ini' => 'tanggal_rencana',
+            'tgl' => 'tanggal_rencana',
+            'nama pekerjaan' => 'nama_pekerjaan',
+            'pekerjaan' => 'nama_pekerjaan',
+            'deskripsi pekerjaan' => 'deskripsi_pekerjaan',
+            'deskripsi' => 'deskripsi_pekerjaan',
+            'area kerja' => 'area_kerja',
+            'area' => 'area_kerja',
+            'nama safety' => 'nama_safety',
+            'safety' => 'nama_safety',
+        ];
+
+        $colFuzzy = [
+            'tanggal' => 'tanggal_rencana',
+            'nama pekerjaan' => 'nama_pekerjaan',
+            'pekerjaan' => 'nama_pekerjaan',
+            'deskripsi' => 'deskripsi_pekerjaan',
+            'area' => 'area_kerja',
+            'safety' => 'nama_safety',
             'nama pekerja' => 'nama_pekerja',
             'nama' => 'nama_pekerja',
-            'tanggal rencana' => 'tanggal_rencana',
-            'tanggal' => 'tanggal_rencana',
         ];
 
         $dbColumns = [];
@@ -442,20 +503,43 @@ class AntreanKesehatanController {
             if (isset($colExact[$norm])) {
                 $dbColumns[$i] = $colExact[$norm];
             } else {
-                Response::validation("Kolom header tidak dikenal: '" . $hRaw . "'. Gunakan template yang disediakan.");
+                $matched = null;
+                foreach ($colFuzzy as $key => $f) {
+                    if (str_contains($norm, $key)) {
+                        $matched = $f;
+                        break;
+                    }
+                }
+                if ($matched !== null) {
+                    $dbColumns[$i] = $matched;
+                } else {
+                    Response::validation("Kolom header tidak dikenal: '" . $hRaw . "'. Gunakan template yang disediakan.");
+                }
             }
         }
 
         $hasNama = in_array('nama_pekerja', $dbColumns, true);
         if (!$hasNama) {
-            Response::validation("Kolom 'Nama Pekerja' wajib ada di file excel.");
+            Response::validation("Kolom 'Nama' wajib ada di file excel.");
         }
 
         $pdo = Database::getConnection();
         $today = self::today();
 
-        // Query pencocokan pekerja per baris: nama + scope (Area Kerja tidak
-        // dipakai lagi sebagai kunci pencocokan).
+        // Resolve asal_id jika perlu auto-create pekerja baru dari antrean
+        $asalIds = PekerjaController::resolveAsalIds($pdo);
+        $scopeAsalId = ($scopeType === 'vendor') ? $asalIds['vendor'] : $asalIds['karyawan'];
+
+        $insPekerjaStmt = $pdo->prepare("
+            INSERT INTO ftw_pekerja (
+                nama_pekerja, asal_id, karyawan_id, vendor_id,
+                nama_pekerjaan, deskripsi_pekerjaan, area_kerja,
+                nama_safety, submitted_at, status_upload
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+        ");
+
+        // Query pencocokan pekerja per baris: nama + scope
         $matchStmt = $pdo->prepare("
             SELECT p.pekerja_id
             FROM ftw_pekerja p
@@ -499,7 +583,7 @@ class AntreanKesehatanController {
 
                 [$parsedTanggal, $tanggalTidakValid] = self::normalizeDateChecked($data['tanggal_rencana'] ?? '');
                 if ($tanggalTidakValid) {
-                    $warnings[] = "Baris {$baris} ({$nama}): Tanggal Rencana '" . ($data['tanggal_rencana'] ?? '') . "' tidak dikenali, memakai tanggal hari ini.";
+                    $warnings[] = "Baris {$baris} ({$nama}): Tanggal '" . ($data['tanggal_rencana'] ?? '') . "' tidak dikenali, memakai tanggal hari ini.";
                 }
                 $tanggalAntrean = $parsedTanggal ?? $today;
 
@@ -507,9 +591,54 @@ class AntreanKesehatanController {
                 $matches = $matchStmt->fetchAll(PDO::FETCH_COLUMN);
 
                 if (count($matches) === 0) {
-                    $errors[] = "Baris {$baris} ({$nama}): pekerja tidak ditemukan untuk {$scopeLabel} terpilih.";
-                    continue;
+                    // Manual worker input: Pekerja belum ada pada scope ini,
+                    // buat otomatis di master ftw_pekerja agar input manual langsung sukses!
+                    try {
+                        $insPekerjaStmt->execute([
+                            $nama,
+                            $scopeAsalId,
+                            $scopeType === 'karyawan' ? $scopeId : null,
+                            $scopeType === 'vendor' ? $scopeId : null,
+                            $data['nama_pekerjaan'] ?: null,
+                            $data['deskripsi_pekerjaan'] ?: null,
+                            $data['area_kerja'] ?: null,
+                            $data['nama_safety'] ?: null,
+                            Constants::UPLOAD_PENDING,
+                        ]);
+                        $newPekerjaId = (int)$pdo->lastInsertId();
+                        $matches = [$newPekerjaId];
+                    } catch (\Throwable $e) {
+                        $errors[] = "Baris {$baris} ({$nama}): Gagal membuat data pekerja manual - " . $e->getMessage();
+                        continue;
+                    }
+                } else {
+                    // Pekerja sudah ada: jika ada update pekerjaan/area/safety di baris antrian, update ftw_pekerja!
+                    foreach ($matches as $mId) {
+                        $updateFields = [];
+                        $updateParams = [];
+                        if (!empty($data['nama_pekerjaan'])) {
+                            $updateFields[] = "nama_pekerjaan = ?";
+                            $updateParams[] = $data['nama_pekerjaan'];
+                        }
+                        if (!empty($data['deskripsi_pekerjaan'])) {
+                            $updateFields[] = "deskripsi_pekerjaan = ?";
+                            $updateParams[] = $data['deskripsi_pekerjaan'];
+                        }
+                        if (!empty($data['area_kerja'])) {
+                            $updateFields[] = "area_kerja = ?";
+                            $updateParams[] = $data['area_kerja'];
+                        }
+                        if (!empty($data['nama_safety'])) {
+                            $updateFields[] = "nama_safety = ?";
+                            $updateParams[] = $data['nama_safety'];
+                        }
+                        if (!empty($updateFields)) {
+                            $updateParams[] = (int)$mId;
+                            $pdo->prepare("UPDATE ftw_pekerja SET " . implode(", ", $updateFields) . " WHERE pekerja_id = ?")->execute($updateParams);
+                        }
+                    }
                 }
+
                 if (count($matches) > 1) {
                     $warnings[] = "Baris {$baris} ({$nama}): cocok dengan " . count($matches) . " pekerja, semua dimasukkan antrean.";
                 }
@@ -533,10 +662,6 @@ class AntreanKesehatanController {
                         ]);
                         $queued++;
                     } catch (\PDOException $e) {
-                        // Hanya tangkap pelanggaran unique index (race duplikasi):
-                        // SQLSTATE 23000, driver error 2601/2627. Error lain
-                        // (FK putus, koneksi, izin) HARUS diteruskan agar tidak
-                        // tersembunyi sebagai "skipped".
                         $sqlState = $e->getCode();
                         $driverCode = (int)($e->errorInfo[1] ?? 0);
                         $isDuplicate = $sqlState === '23000' || in_array($driverCode, [2601, 2627], true);

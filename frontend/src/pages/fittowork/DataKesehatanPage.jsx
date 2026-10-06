@@ -1364,8 +1364,8 @@ export default function DataKesehatanPage() {
                       <line x1="12" y1="8" x2="12.01" y2="8" />
                     </svg>
                     <span>
-                      Hanya Tipe Karyawan / Vendor yang <strong>sudah memiliki data pekerja</strong> yang tampil.
-                      Pilih salah satu sebelum mengunduh template.
+                      Pilih Tipe Karyawan atau Vendor untuk mengunduh template antrean.
+                      Di dalam Excel, kolom dapat dipilih via <strong>dropdown</strong> atau diketik <strong>manual</strong>. Kolom Tanggal jika dikosongkan otomatis terisi hari ini.
                     </span>
                   </div>
 
