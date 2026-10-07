@@ -899,6 +899,65 @@ copy /Y "$B\assets\index-M11aAu7d.js"       "$R\assets\"
 - Sisa state `pekerjaanList`/`safetyUsersList`/`areaKerjaList` di `DataPekerjaPage`
   tidak lagi dipakai untuk form (dead code ringan), tidak mengganggu.
 
+## Deploy dev8 — 2026-10-07 #5 (Tambah Antrean: lengkapi data pekerja)
+
+Fitur baru (bukan dari commit `dev8`): menyelaraskan modal **Tambah Antrian Pekerja**
+dengan import Excel, agar data pekerja terpilih tidak lagi tidak lengkap.
+
+### Perubahan
+
+| Area | Perubahan |
+|---|---|
+| Backend | `AntreanKesehatanController::createAntrean` — menerima & mewajibkan `jenis_pekerjaan`, `nama_pekerjaan`, `deskripsi_pekerjaan`, `area_kerja`, `nama_safety`; resolve `jenis_pekerjaan` → `pekerjaan_id` via master `ftw_pekerjaan` (pola sama dengan import); `UPDATE ftw_pekerja` + `INSERT ftw_antrean_kesehatan` dibungkus transaksi; cek duplikat antrean aktif dipertahankan |
+| Frontend | `DataKesehatanPage` — modal Tambah Antrian menampilkan 5 field wajib (Jenis Pekerjaan select, Nama/Deskripsi/Area Kerja teks, Nama Safety (EHFS) select default `EHFS`), opsi dari `getAllLookups`, prefill dari pekerja terpilih, validasi klien, kirim 5 field di payload |
+
+> **Tanpa migrasi DB.** Kolom `ftw_pekerja.pekerjaan_id/nama_pekerjaan/deskripsi_pekerjaan/area_kerja/nama_safety` sudah ada.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 39.017 | `0B9130B11992FC43D4172611C43BF950` |
+| `index.html` + `assets/index-xgT3Bwwd.js` + `assets/index-jtkS5BQ0.css` | 557 / 428.207 / 89.498 | `8485E9AB…` / `19164D3B…` / `ECC11121…` |
+
+Bundle lama `assets/index-DeAngdzX.js` dihapus. `php -l` pada server: **No syntax errors**.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261007_2_predeploy\`: `AntreanKesehatanController.php`
+(36.718), `index.html.frontend`, `assets\index-DeAngdzX.js` (424.401),
+`assets\index-jtkS5BQ0.css` (89.498).
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261007_2_predeploy"
+copy /Y "$B\AntreanKesehatanController.php" "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\index.html.frontend"            "$R\index.html"
+copy /Y "$B\assets\index-DeAngdzX.js"       "$R\assets\"
+# Hapus bundle baru index-xgT3Bwwd.js
+```
+
+### Hasil verifikasi (2026-10-07)
+
+| Uji | Hasil |
+|---|---|
+| `GET /`, `/ftw/kesehatan`, `/api/health` | 200; aset baru 200; aset hilang → 404; `index.html` → `index-xgT3Bwwd.js` ✓ |
+| `php -l` server | No syntax errors ✓ |
+| Tambah Antrean tanpa 5 field | `422` "Jenis Pekerjaan wajib diisi." ✓ |
+| Tambah Antrean lengkap | `201`; `ftw_pekerja` ter-update: `pekerjaan_id=1`, `jenis=Ketinggian`, `nama_pekerjaan=Inspeksi Atap Uji`, `deskripsi=Deskripsi uji tambah`, `area=Boiler Uji`, `safety=EHFS` ✓ |
+| Baris antrean hasil tambah | `jenis=Ketinggian`, `nama_kerja=Inspeksi Atap Uji`, `area=Boiler Uji`, `safety=EHFS` ✓ |
+| Duplikat pekerja+tanggal sama | `409` konflik ✓ |
+| Jenis Pekerjaan tak dikenal | `422` "…tidak dikenal." ✓ |
+| Data produksi | 0 baris probe (`probe_pekerja`/`probe_antrean`/`probe_master` = 0) ✓ |
+| Apache `error_log` | tidak ada PHP error baru (hanya warning lama pra-fix 08:17:28) ✓ |
+
+### Catatan
+
+- `createAntrean` kini **mewajibkan** 5 field; pemanggil lama yang tidak mengirimnya
+  akan menerima `422`. Satu-satunya pemanggil adalah modal Tambah Antrian (sudah diperbarui).
+- `ftw_pekerja` diperbarui untuk pekerja terpilih; ini disengaja agar data pekerja
+  yang tadinya kosong ikut terisi saat menambah antrean.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
