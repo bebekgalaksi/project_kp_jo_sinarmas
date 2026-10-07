@@ -802,6 +802,103 @@ copy /Y "$B\assets\index-m4QHHsDp.js"       "$R\assets\"
 | Data produksi | 0 baris probe; `ftw_pekerja`=12, `ftw_antrean`=10, `ftw_pekerjaan`=3 (tidak berubah) |
 | Apache `error_log` | tanpa PHP warning/error |
 
+## Deploy dev8 — 2026-10-07 #4 (refactor template pekerja 5 kolom + antrean 7 kolom)
+
+Deploy commit `1368509` (di atas `c5801dd`). Server sebelumnya menjalankan bundle
+`index-M11aAu7d.js`.
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `PekerjaController` — template import Pekerja disederhanakan jadi **5 kolom**: `Nama`, `Tanggal Lahir (Cth Tanggal/Bulan/Tahun)`, `Umur`, `Nama Vendor`/`Tipe Karyawan`, `Nama Safety Vendor`; dropdown hanya di kolom D (Vendor/Tipe Karyawan); kolom safety EHFS & jenis pekerjaan dihapus dari template |
+| Backend | `AntreanKesehatanController` — template antrean jadi **7 kolom**: `Nama`, `Tanggal Kerja (kosongin auto hari ini)`, `Jenis Pekerjaan`, `Nama Pekerjaan`, `Deskripsi Pekerjaan`, `Area Kerja`, `Nama Safety (EHFS)`; dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS); urutan jenis jadi `Ketinggian, Ruang Terbatas, Lembur`; opsi safety = `EHFS` (default) + akun safety DB; `nama_safety` otomatis `EHFS` bila kosong |
+| Frontend | `DataPekerjaPage` — form & tabel disederhanakan (tanggal lahir, umur, asal, vendor/tipe, safety vendor); payload create/update tidak lagi mengirim `pekerjaan_id`/`nama_pekerjaan`/`area_kerja`/`nama_safety` |
+| Frontend | `DataKesehatanPage` — teks bantuan template antrean diperbarui (7 kolom) |
+
+> **Tanpa migrasi DB.** Tidak ada file `.sql` di commit ini.
+
+### ⚠️ Bug ditemukan & diperbaiki saat verifikasi
+
+Commit `1368509` menghapus kolom `Nama Safety Vendor` dari template antrean, tetapi
+jalur auto-create pekerja di `AntreanKesehatanController` masih membaca
+`$data['nama_safety_vendor']` **tanpa guard `?? null`** (baris ~657). Akibatnya, saat
+mengimpor antrean dengan **nama pekerja baru** (auto-create), PHP mengeluarkan
+`Warning: Undefined array key "nama_safety_vendor"` yang tercetak **sebelum** body JSON,
+sehingga `res.json()` di frontend gagal (`Unexpected token '<'`).
+
+Perbaikan (dilakukan sebelum menyatakan deploy selesai):
+
+```php
+// sebelum (baris 652-657)               // sesudah
+$data['nama_pekerjaan'] ?: null,         ($data['nama_pekerjaan'] ?? null) ?: null,
+$data['deskripsi_pekerjaan'] ?: null,    ($data['deskripsi_pekerjaan'] ?? null) ?: null,
+$data['area_kerja'] ?: null,             ($data['area_kerja'] ?? null) ?: null,
+$data['nama_safety_vendor'] ?: null,     ($data['nama_safety_vendor'] ?? null) ?: null,
+```
+
+Hasil setelah perbaikan: respons import murni JSON (`{"success":true,"queued":1,...}`),
+tanpa PHP warning. Perbaikan ini **belum di-commit ke git** (lihat catatan akhir).
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `backend/src/Modules/FitToWork/PekerjaController.php` | 34.454 | `31E4153DD4EC58BC15D2628BCE9B4013` |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 36.718 | `A7B1A87963246C19115179DEDC4B9378` (setelah fix) |
+| `index.html` + `assets/index-DeAngdzX.js` + `assets/index-jtkS5BQ0.css` | 557 / 424.401 / 89.498 | `39F25425…` / `60A9D486…` / `ECC11121…` |
+
+Bundle lama `assets/index-M11aAu7d.js` dihapus. `.env` server tidak disentuh.
+`RekapController.php` tidak berubah pada commit ini (tetap versi deploy #3).
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261007_predeploy\`:
+`PekerjaController.php` (35.176), `AntreanKesehatanController.php` (35.692),
+`index.html.frontend`, `assets\index-M11aAu7d.js` (426.983),
+`assets\index-jtkS5BQ0.css` (89.498).
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261007_predeploy"
+copy /Y "$B\PekerjaController.php"          "$R\backend\src\Modules\FitToWork\PekerjaController.php"
+copy /Y "$B\AntreanKesehatanController.php" "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\index.html.frontend"            "$R\index.html"
+copy /Y "$B\assets\index-M11aAu7d.js"       "$R\assets\"
+# Hapus bundle baru index-DeAngdzX.js
+```
+
+> **Catatan rollback:** backup `AntreanKesehatanController.php` (35.692) adalah versi
+> **lama yang belum diperbaiki**. Jika rollback dilakukan, bug `nama_safety_vendor`
+> (yang ada di `c5801dd`) akan kembali. Untuk rollback bersih, ambil versi fix dari
+> repo, bukan backup.
+
+### Hasil verifikasi (2026-10-07)
+
+| Uji | Hasil |
+|---|---|
+| `GET /`, `/login`, `/ftw/pekerja`, `/api/health` | 200; aset baru 200; aset hilang → 404 |
+| `index.html` referensi bundle | `index-DeAngdzX.js` ✓ |
+| Template Pekerja Vendor | 5 header (`Nama | Tanggal Lahir (Cth Tanggal/Bulan/Tahun) | Umur | Nama Vendor | Nama Safety Vendor`) + dropdown D (Vendor) |
+| Template Pekerja Karyawan | 5 header + dropdown D (Tipe Karyawan) |
+| Template Antrean | 7 header + dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS) |
+| Isi dropdown Jenis Pekerjaan | `Ketinggian, Ruang Terbatas, Lembur` ✓ |
+| Dropdown Safety EHFS | `EHFS` (default) + akun safety DB ✓ |
+| Import pekerja CSV 5-kolom (tgl lahir `15/03/1993`, umur kosong) | `imported:1`, `tgl_lahir=1993-03-15`, `umur=33` (auto) ✓ (probe dihapus) |
+| Import antrean CSV 7-kolom (safety kosong → `EHFS`; pekerja baru) | respons JSON bersih, `queued:1`, `safety=EHFS` ✓ (probe + antrean dihapus) |
+| Data produksi | 0 baris probe; `ftw_pekerja`=12, `ftw_antrean`=10, `ftw_pekerjaan`=3 (tidak berubah) |
+| Apache `error_log` | 0 warning setelah fix (1 warning pra-fix pada 08:17:28) |
+
+### Tindak lanjut
+
+- Fix `nama_safety_vendor` **perlu di-commit** ke `dev8` agar tidak hilang saat
+  build/deploy berikutnya dari commit `1368509`.
+- `DataPekerjaPage` payload tidak lagi mengirim `nama_safety` saat create; backend
+  memakai `$user['nama_lengkap']` sebagai fallback — perlu konfirmasi apakah ini
+  memang disengaja (fitur "safety = akun yang menginput").
+- Sisa state `pekerjaanList`/`safetyUsersList`/`areaKerjaList` di `DataPekerjaPage`
+  tidak lagi dipakai untuk form (dead code ringan), tidak mengganggu.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
