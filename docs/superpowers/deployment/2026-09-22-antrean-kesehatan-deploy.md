@@ -958,6 +958,63 @@ copy /Y "$B\assets\index-DeAngdzX.js"       "$R\assets\"
 - `ftw_pekerja` diperbarui untuk pekerja terpilih; ini disengaja agar data pekerja
   yang tadinya kosong ikut terisi saat menambah antrean.
 
+## Deploy dev8 — 2026-10-07 #6 (deteksi duplikat pekerja: Nama + Tanggal Lahir)
+
+Fitur baru (commit `293673b`): tolak **data pekerja duplikat** dengan kunci
+**Nama Pekerja + Tanggal Lahir** dalam **scope yang sama** (vendor/karyawan).
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `PekerjaController::findDuplicatePekerja()` (**baru**) — cari pekerja duplikat: nama dinormalisasi `LOWER(LTRIM(RTRIM()))`, `tanggal_lahir` sama, scope prioritas `vendor_id` → `karyawan_id` → `asal_id` → tanpa scope; tanggal lahir kosong **tidak** dianggap duplikat |
+| Backend | `importPekerja` — tiap baris dicek ke DB **dan** antar-baris dalam file (`$seenKeys`); baris duplikat ditolak dengan pesan error per baris, baris lain tetap masuk |
+| Backend | `createPekerja` — duplikat → `409 ERR_CONFLICT` |
+| Backend | `updatePekerja` — cek duplikat bila nama/tanggal lahir/scope diubah (kecuali dirinya sendiri) → `409` |
+
+> **Tanpa migrasi DB.** Kolom `nama_pekerja`, `tanggal_lahir`, `vendor_id`,
+> `karyawan_id`, `asal_id` sudah ada.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `backend/src/Modules/FitToWork/PekerjaController.php` | 40.133 | `96BF9BB0C56C6B16F362F9FA5F113F2E` |
+
+Hanya 1 file backend; **tanpa** perubahan frontend. `.env` server tidak disentuh.
+`php -l` pada server: **No syntax errors** (exit 0).
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261007_3_predeploy\`:
+`PekerjaController.php` (34.454, MD5 `31E4153DD4EC58BC15D2628BCE9B4013` — versi deploy #4).
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261007_3_predeploy"
+copy /Y "$B\PekerjaController.php" "$R\backend\src\Modules\FitToWork\PekerjaController.php"
+```
+
+### Hasil verifikasi (2026-10-07)
+
+Uji memakai data probe `ZZ_PROBE_*` (dihapus setelah uji; `probe_pekerja=0`).
+
+| Uji | Hasil |
+|---|---|
+| Import baris baru | `imported:1` ✓ |
+| Import nama+DOB+scope sama | `imported:0`, error "Duplikat - sudah ada pekerja dengan nama & tanggal lahir sama pada scope ini." ✓ |
+| Import nama sama, DOB beda | `imported:1` ✓ |
+| Import nama sama, DOB **kosong** | `imported:1` (tidak dianggap duplikat) ✓ |
+| Import nama+DOB sama, **scope beda** | `imported:1` ✓ |
+| Import file berisi 2 baris identik | `imported:1` + 1 error duplikat ✓ |
+| `POST /pekerja` duplikat | `409 ERR_CONFLICT` ✓ |
+| `POST /pekerja` DOB beda | `201` ✓ |
+| `PUT /pekerja` membuat bentrok | `409 ERR_CONFLICT` ✓ |
+| Data produksi sebelum/sesudah | `ftw_pekerja` 15 → 15; 0 baris probe ✓ |
+| Apache `error_log` | tanpa PHP error baru (hanya warning lama pra-fix `08:17:28`) ✓ |
+
+Tanpa restart Apache — opcache membaca perubahan PHP.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
