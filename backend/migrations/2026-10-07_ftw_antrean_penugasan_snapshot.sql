@@ -1,3 +1,5 @@
+USE [fittowork_db];
+GO
 SET NOCOUNT ON;
 GO
 SET QUOTED_IDENTIFIER ON;

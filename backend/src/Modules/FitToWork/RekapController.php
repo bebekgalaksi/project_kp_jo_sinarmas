@@ -27,13 +27,13 @@ class RekapController {
         $sql = "
             SELECT 
                 p.pekerja_id, p.nama_pekerja, p.submitted_at,
-                COALESCE(ar.pekerjaan_id, lastar.pekerjaan_id) AS pekerjaan_id,
-                COALESCE(ar.nama_pekerjaan, lastar.nama_pekerjaan) AS nama_pekerjaan,
-                COALESCE(ar.deskripsi_pekerjaan, lastar.deskripsi_pekerjaan) AS deskripsi_pekerjaan,
-                COALESCE(ar.area_kerja, lastar.area_kerja) AS area_kerja,
-                COALESCE(ar.nama_safety, lastar.nama_safety) AS nama_safety,
-                COALESCE(ar.nama_safety_vendor, lastar.nama_safety_vendor) AS nama_safety_vendor,
-                COALESCE(pk.jenis_pekerjaan, pk2.jenis_pekerjaan) AS jenis_pekerjaan,
+                COALESCE(ar.pekerjaan_id, CASE WHEN h.kesehatan_id IS NULL THEN lastar.pekerjaan_id END) AS pekerjaan_id,
+                COALESCE(ar.nama_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_pekerjaan END) AS nama_pekerjaan,
+                COALESCE(ar.deskripsi_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN lastar.deskripsi_pekerjaan END) AS deskripsi_pekerjaan,
+                COALESCE(ar.area_kerja, CASE WHEN h.kesehatan_id IS NULL THEN lastar.area_kerja END) AS area_kerja,
+                COALESCE(ar.nama_safety, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_safety END) AS nama_safety,
+                COALESCE(ar.nama_safety_vendor, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_safety_vendor END) AS nama_safety_vendor,
+                COALESCE(pk.jenis_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN pk2.jenis_pekerjaan END) AS jenis_pekerjaan,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
@@ -60,7 +60,7 @@ class RekapController {
 
         $params = [];
         if ($areaKerja) {
-            $sql .= " AND COALESCE(ar.area_kerja, lastar.area_kerja) LIKE ?";
+            $sql .= " AND COALESCE(ar.area_kerja, CASE WHEN h.kesehatan_id IS NULL THEN lastar.area_kerja END) LIKE ?";
             $params[] = "%{$areaKerja}%";
         }
         if ($statusKondisi) {
@@ -266,11 +266,11 @@ class RekapController {
         $sql = "
             SELECT
                 p.nama_pekerja,
-                COALESCE(ar.nama_pekerjaan, lastar.nama_pekerjaan) AS nama_pekerjaan,
-                COALESCE(ar.area_kerja, lastar.area_kerja) AS area_kerja,
-                COALESCE(ar.nama_safety, lastar.nama_safety) AS nama_safety,
-                COALESCE(ar.nama_safety_vendor, lastar.nama_safety_vendor) AS nama_safety_vendor,
-                COALESCE(pk.jenis_pekerjaan, pk2.jenis_pekerjaan) AS jenis_pekerjaan,
+                COALESCE(ar.nama_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_pekerjaan END) AS nama_pekerjaan,
+                COALESCE(ar.area_kerja, CASE WHEN h.kesehatan_id IS NULL THEN lastar.area_kerja END) AS area_kerja,
+                COALESCE(ar.nama_safety, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_safety END) AS nama_safety,
+                COALESCE(ar.nama_safety_vendor, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_safety_vendor END) AS nama_safety_vendor,
+                COALESCE(pk.jenis_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN pk2.jenis_pekerjaan END) AS jenis_pekerjaan,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
@@ -298,7 +298,7 @@ class RekapController {
         $params = [];
         $areaKerja = $request->getQuery('area_kerja');
         if ($areaKerja) {
-            $sql .= " AND COALESCE(ar.area_kerja, lastar.area_kerja) LIKE ?";
+            $sql .= " AND COALESCE(ar.area_kerja, CASE WHEN h.kesehatan_id IS NULL THEN lastar.area_kerja END) LIKE ?";
             $params[] = "%{$areaKerja}%";
         }
         if ($statusKondisi) {
