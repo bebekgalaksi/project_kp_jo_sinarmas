@@ -121,11 +121,6 @@ BEGIN
         [asal_id] int NULL,
         [karyawan_id] int NULL,
         [vendor_id] int NULL,
-        [nama_pekerjaan] nvarchar(150) NULL,
-        [pekerjaan_id] int NULL,
-        [deskripsi_pekerjaan] nvarchar(500) NULL,
-        [area_kerja] nvarchar(150) NULL,
-        [nama_safety] nvarchar(150) NULL,
         [nama_safety_vendor] nvarchar(150) NULL,
         [tanggal_lahir] date NULL,
         [submitted_at] datetimeoffset NULL DEFAULT (sysdatetimeoffset()),
@@ -166,6 +161,12 @@ BEGIN
         [tanggal_antrean] date NOT NULL,
         [status_antrean] nvarchar(20) NOT NULL,
         [kesehatan_id] int NULL,
+        [pekerjaan_id] int NULL,
+        [nama_pekerjaan] nvarchar(150) NULL,
+        [deskripsi_pekerjaan] nvarchar(500) NULL,
+        [area_kerja] nvarchar(150) NULL,
+        [nama_safety] nvarchar(150) NULL,
+        [nama_safety_vendor] nvarchar(150) NULL,
         [catatan] nvarchar(255) NULL,
         [created_at] datetimeoffset NOT NULL DEFAULT (sysdatetimeoffset()),
         [created_by] nvarchar(150) NULL,
@@ -193,8 +194,8 @@ GO
 IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_ftw_pekerja_vendor_id')
     ALTER TABLE [dbo].[ftw_pekerja] ADD CONSTRAINT [FK_ftw_pekerja_vendor_id] FOREIGN KEY ([vendor_id]) REFERENCES [dbo].[ftw_vendor] ([vendor_id]);
 GO
-IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_ftw_pekerja_pekerjaan_id')
-    ALTER TABLE [dbo].[ftw_pekerja] ADD CONSTRAINT [FK_ftw_pekerja_pekerjaan_id] FOREIGN KEY ([pekerjaan_id]) REFERENCES [dbo].[ftw_pekerjaan] ([pekerjaan_id]);
+IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_ftw_antrean_pekerjaan_id')
+    ALTER TABLE [dbo].[ftw_antrean_kesehatan] ADD CONSTRAINT [FK_ftw_antrean_pekerjaan_id] FOREIGN KEY ([pekerjaan_id]) REFERENCES [dbo].[ftw_pekerjaan] ([pekerjaan_id]);
 GO
 IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_ftw_kesehatan_pekerja_id')
     ALTER TABLE [dbo].[ftw_kesehatan] ADD CONSTRAINT [FK_ftw_kesehatan_pekerja_id] FOREIGN KEY ([pekerja_id]) REFERENCES [dbo].[ftw_pekerja] ([pekerja_id]);
