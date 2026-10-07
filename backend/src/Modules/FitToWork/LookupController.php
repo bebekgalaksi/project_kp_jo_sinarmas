@@ -123,14 +123,14 @@ class LookupController {
     }
 
     /**
-     * Daftar opsi Area Kerja (standard + unik dari tabel ftw_pekerja).
+     * Daftar opsi Area Kerja (standard + unik dari snapshot antrean).
      */
     public static function getAreaKerja(Request $request): void {
         $user = Middleware::authenticate($request);
         Middleware::requireFtwAccess($user);
 
         $pdo = Database::getConnection();
-        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
+        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_antrean_kesehatan WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
         $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
         $areaKerja = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaRows))));
         sort($areaKerja);
@@ -185,7 +185,7 @@ class LookupController {
             ORDER BY u.nama_lengkap ASC
         ")->fetchAll());
 
-        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_pekerja WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
+        $areaRows = array_column($pdo->query("SELECT DISTINCT area_kerja FROM ftw_antrean_kesehatan WHERE area_kerja IS NOT NULL AND LTRIM(RTRIM(area_kerja)) <> ''")->fetchAll(), 'area_kerja');
         $defaultAreas = ['Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor', 'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'];
         $areaKerja = array_values(array_unique(array_filter(array_merge($defaultAreas, $areaRows))));
         sort($areaKerja);
