@@ -64,6 +64,56 @@ class PekerjaController {
         return null;
     }
 
+    /**
+     * Cari pekerja duplikat berdasarkan nama + tanggal lahir dalam scope yang sama.
+     *
+     * Scope ditentukan berprioritas: vendor_id, lalu karyawan_id, lalu asal_id.
+     * Bila ketiganya kosong, hanya dicocokkan dengan baris tanpa scope.
+     * Tanggal lahir harus sama-sama terisi (non-null) agar dianggap duplikat.
+     *
+     * @return ?int pekerja_id yang duplikat, atau null bila tidak ada.
+     */
+    private static function findDuplicatePekerja(PDO $pdo, string $nama, ?string $tanggalLahir, ?int $vendorId, ?int $karyawanId, ?int $asalId, ?int $excludePekerjaId = null): ?int {
+        // Tanpa tanggal lahir, duplikat tidak dapat dipastikan (rule 2).
+        if ($tanggalLahir === null) {
+            return null;
+        }
+
+        // Scope predicate: vendor > karyawan > asal > tanpa scope (rule 3).
+        if ($vendorId !== null) {
+            $scopePredicate = "vendor_id = ?";
+            $scopeParam = $vendorId;
+        } elseif ($karyawanId !== null) {
+            $scopePredicate = "karyawan_id = ?";
+            $scopeParam = $karyawanId;
+        } elseif ($asalId !== null) {
+            $scopePredicate = "asal_id = ?";
+            $scopeParam = $asalId;
+        } else {
+            $scopePredicate = "vendor_id IS NULL AND karyawan_id IS NULL AND asal_id IS NULL";
+            $scopeParam = null;
+        }
+
+        $sql = "SELECT TOP 1 pekerja_id FROM ftw_pekerja
+                WHERE LOWER(LTRIM(RTRIM(nama_pekerja))) = LOWER(?)
+                  AND tanggal_lahir = CAST(? AS date)
+                  AND {$scopePredicate}";
+        $params = [$nama, $tanggalLahir];
+        if ($scopeParam !== null) {
+            $params[] = $scopeParam;
+        }
+        if ($excludePekerjaId !== null) {
+            $sql .= " AND pekerja_id <> ?";
+            $params[] = $excludePekerjaId;
+        }
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : (int)$id;
+    }
+
     public static function listPekerja(Request $request): void {
         $user = Middleware::authenticate($request);
         Middleware::requireFtwMedisOrSafety($user);
@@ -253,6 +303,20 @@ class PekerjaController {
         }
 
         $pdo = Database::getConnection();
+
+        // Tolak duplikat nama + tanggal lahir dalam scope yang sama.
+        $dupId = self::findDuplicatePekerja(
+            $pdo,
+            $namaPekerja,
+            $tanggalLahir,
+            isset($body['vendor_id']) && $body['vendor_id'] !== '' ? (int)$body['vendor_id'] : null,
+            isset($body['karyawan_id']) && $body['karyawan_id'] !== '' ? (int)$body['karyawan_id'] : null,
+            isset($body['asal_id']) && $body['asal_id'] !== '' ? (int)$body['asal_id'] : null
+        );
+        if ($dupId !== null) {
+            Response::conflict("Data pekerja '{$namaPekerja}' dengan tanggal lahir yang sama sudah ada.");
+        }
+
         $stmt = $pdo->prepare("
             INSERT INTO ftw_pekerja (
                 nama_pekerja, umur, tanggal_lahir, asal_id, karyawan_id, vendor_id,
@@ -316,6 +380,33 @@ class PekerjaController {
             $body['tanggal_lahir'] = self::normalizeDate($body['tanggal_lahir']);
             if (!array_key_exists('umur', $body) && $body['tanggal_lahir']) {
                 $body['umur'] = (new \DateTime())->diff(new \DateTime($body['tanggal_lahir']))->y;
+            }
+        }
+
+        // Cek duplikat hanya bila nama, tanggal lahir, atau salah satu scope diubah.
+        $efektifNama = array_key_exists('nama_pekerja', $body) ? trim((string)$body['nama_pekerja']) : (string)$existing['nama_pekerja'];
+        $efektifTanggalLahir = array_key_exists('tanggal_lahir', $body) ? $body['tanggal_lahir'] : self::normalizeDate($existing['tanggal_lahir'] ?? null);
+        $efektifAsalId = array_key_exists('asal_id', $body) ? ($body['asal_id'] !== '' && $body['asal_id'] !== null ? (int)$body['asal_id'] : null) : (isset($existing['asal_id']) && $existing['asal_id'] !== null ? (int)$existing['asal_id'] : null);
+        $efektifKaryawanId = array_key_exists('karyawan_id', $body) ? ($body['karyawan_id'] !== '' && $body['karyawan_id'] !== null ? (int)$body['karyawan_id'] : null) : (isset($existing['karyawan_id']) && $existing['karyawan_id'] !== null ? (int)$existing['karyawan_id'] : null);
+        $efektifVendorId = array_key_exists('vendor_id', $body) ? ($body['vendor_id'] !== '' && $body['vendor_id'] !== null ? (int)$body['vendor_id'] : null) : (isset($existing['vendor_id']) && $existing['vendor_id'] !== null ? (int)$existing['vendor_id'] : null);
+
+        $isScopeDiubah = array_key_exists('nama_pekerja', $body)
+            || array_key_exists('tanggal_lahir', $body)
+            || array_key_exists('asal_id', $body)
+            || array_key_exists('karyawan_id', $body)
+            || array_key_exists('vendor_id', $body);
+        if ($isScopeDiubah) {
+            $dupId = self::findDuplicatePekerja(
+                $pdo,
+                $efektifNama,
+                $efektifTanggalLahir,
+                $efektifVendorId,
+                $efektifKaryawanId,
+                $efektifAsalId,
+                $pekerjaId
+            );
+            if ($dupId !== null) {
+                Response::conflict("Data pekerja '{$efektifNama}' dengan tanggal lahir yang sama sudah ada pada scope ini.");
             }
         }
 
@@ -694,6 +785,7 @@ class PekerjaController {
 
         $imported = 0;
         $errors = [];
+        $seenKeys = [];
 
         $pdo->beginTransaction();
         try {
@@ -777,6 +869,22 @@ class PekerjaController {
                 $umur = (isset($data['umur']) && $data['umur'] !== '') ? (int)$data['umur'] : null;
                 if ($umur === null && $tanggalLahir !== null) {
                     $umur = (new \DateTime())->diff(new \DateTime($tanggalLahir))->y;
+                }
+
+                // Tolak duplikat nama + tanggal lahir dalam scope yang sama,
+                // baik terhadap baris DB (termasuk yang baru disisipkan di transaksi ini)
+                // maupun antar baris dalam file yang sama.
+                if ($tanggalLahir !== null) {
+                    $scopeKey = $vendorId !== null ? 'v:' . $vendorId
+                        : ($karyawanId !== null ? 'k:' . $karyawanId
+                        : ($asalId !== null ? 'a:' . $asalId : 'n:'));
+                    $seenKey = mb_strtolower($nama, 'UTF-8') . '|' . $tanggalLahir . '|' . $scopeKey;
+                    $dupId = self::findDuplicatePekerja($pdo, $nama, $tanggalLahir, $vendorId, $karyawanId, $asalId);
+                    if ($dupId !== null || isset($seenKeys[$seenKey])) {
+                        $errors[] = "Baris " . ($rowIdx + 2) . " ({$nama}): Duplikat - sudah ada pekerja dengan nama & tanggal lahir sama pada scope ini.";
+                        continue;
+                    }
+                    $seenKeys[$seenKey] = true;
                 }
 
                 try {
