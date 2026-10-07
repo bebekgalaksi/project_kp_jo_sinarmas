@@ -630,10 +630,6 @@
   gap: 1.2rem;
 }
 
-.dp-view-grid .full-col {
-  grid-column: 1 / -1;
-}
-
 .dp-view-item {
   display: flex;
   flex-direction: column;
@@ -648,21 +644,12 @@
   text-transform: uppercase;
 }
 
-.dp-view-item span,
-.dp-view-item p {
+.dp-view-item span {
   font-size: 0.88rem;
   font-weight: 500;
   color: #0f172a;
   margin: 0;
   line-height: 1.5;
-}
-
-.dp-view-item p {
-  background: #f8fafc;
-  padding: 0.8rem;
-  border-radius: 8px;
-  border: 1px solid #e8edf3;
-  color: #475569;
 }
 
 /* ─── Toast ─────────────────────────────────────────── */

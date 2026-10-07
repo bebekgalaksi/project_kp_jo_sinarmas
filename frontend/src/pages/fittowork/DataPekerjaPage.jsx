@@ -35,10 +35,6 @@ const EMPTY_FORM = {
   asal_id: '',
   karyawan_id: '',
   vendor_id: '',
-  pekerjaan_id: '',
-  nama_pekerjaan: '',
-  area_kerja: '',
-  nama_safety: '',
   nama_safety_vendor: '',
   status_upload: '',
 };
@@ -57,12 +53,7 @@ export default function DataPekerjaPage() {
   const [asalList, setAsalList] = useState([]);
   const [karyawanList, setKaryawanList] = useState([]);
   const [vendorList, setVendorList] = useState([]);
-  const [pekerjaanList, setPekerjaanList] = useState([]);
   const [safetyUsersList, setSafetyUsersList] = useState([]);
-  const [areaKerjaList, setAreaKerjaList] = useState([
-    'Boiler', 'Turbin', 'Workshop', 'Gudang', 'Kantor',
-    'WTP / Water Treatment', 'Coal Handling', 'Dermaga / Jetty', 'Laboratorium'
-  ]);
 
   // ── UI states ──
   const [loading, setLoading] = useState(true);
@@ -109,15 +100,7 @@ export default function DataPekerjaPage() {
           setAsalList(lookups.asal || []);
           setKaryawanList(lookups.karyawan || []);
           setVendorList(lookups.vendor || []);
-          setPekerjaanList(lookups.pekerjaan && lookups.pekerjaan.length > 0 ? lookups.pekerjaan : [
-            { pekerjaan_id: 3, jenis_pekerjaan: 'Lembur' },
-            { pekerjaan_id: 1, jenis_pekerjaan: 'Ketinggian' },
-            { pekerjaan_id: 2, jenis_pekerjaan: 'Ruang Terbatas' }
-          ]);
           setSafetyUsersList(lookups.safety || []);
-          if (lookups.area_kerja && lookups.area_kerja.length > 0) {
-            setAreaKerjaList(lookups.area_kerja);
-          }
         }
       })
       .catch(() => { }); // lookup gagal tidak fatal
@@ -262,10 +245,6 @@ export default function DataPekerjaPage() {
       asal_id: p.asal_id != null ? String(p.asal_id) : '',
       karyawan_id: p.karyawan_id != null ? String(p.karyawan_id) : '',
       vendor_id: p.vendor_id != null ? String(p.vendor_id) : '',
-      pekerjaan_id: p.pekerjaan_id != null ? String(p.pekerjaan_id) : '',
-      nama_pekerjaan: p.nama_pekerjaan || '',
-      area_kerja: p.area_kerja || '',
-      nama_safety: p.nama_safety || '',
       nama_safety_vendor: p.nama_safety_vendor || '',
       status_upload: p.status_upload || '',
     });
@@ -1021,32 +1000,12 @@ export default function DataPekerjaPage() {
                 )}
 
                 <div className="dp-view-item">
-                  <label>Jenis Pekerjaan</label>
-                  <span>{viewTarget.jenis_pekerjaan || (pekerjaanList.find(pk => String(pk.pekerjaan_id) === String(viewTarget.pekerjaan_id))?.jenis_pekerjaan) || '—'}</span>
-                </div>
-                <div className="dp-view-item">
-                  <label>Nama Pekerjaan</label>
-                  <span>{viewTarget.nama_pekerjaan || '—'}</span>
-                </div>
-                <div className="dp-view-item">
-                  <label>Area Kerja</label>
-                  <span>{viewTarget.area_kerja || '—'}</span>
-                </div>
-                <div className="dp-view-item">
-                  <label>Nama Safety (EHFS)</label>
-                  <span>{viewTarget.nama_safety || '—'}</span>
-                </div>
-                <div className="dp-view-item">
                   <label>Nama Safety Vendor</label>
                   <span>{viewTarget.nama_safety_vendor || '—'}</span>
                 </div>
                 <div className="dp-view-item">
                   <label>Status Upload</label>
                   <span><StatusBadge value={viewTarget.status_upload} /></span>
-                </div>
-                <div className="dp-view-item full-col">
-                  <label>Deskripsi Pekerjaan</label>
-                  <p>{viewTarget.deskripsi_pekerjaan || '—'}</p>
                 </div>
               </div>
             </div>
