@@ -76,6 +76,7 @@ export default function DataPekerjaPage() {
   const [editId, setEditId] = useState(null);   // null = add, id = edit
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState(null);   // banner error inline di modal tambah/edit
   const [delTarget, setDelTarget] = useState(null);   // pekerja obj for confirm delete
   const [viewTarget, setViewTarget] = useState(null); // pekerja obj for view detail
   // ── Import states ──
@@ -154,6 +155,7 @@ export default function DataPekerjaPage() {
   useEffect(() => { loadPekerja(); }, [loadPekerja]);
 
   const searchInputRef = useRef(null);
+  const formBodyRef = useRef(null); // body modal tambah/edit, untuk scroll ke banner error
 
   // ── Keyboard Accessibility ──
   useEffect(() => {
@@ -246,6 +248,7 @@ export default function DataPekerjaPage() {
   const openAdd = () => {
     setEditId(null);
     setForm(EMPTY_FORM);
+    setFormError(null);
     setModal(true);
   };
 
@@ -266,11 +269,12 @@ export default function DataPekerjaPage() {
       nama_safety_vendor: p.nama_safety_vendor || '',
       status_upload: p.status_upload || '',
     });
+    setFormError(null);
     setModal(true);
   };
 
   // ── Close modal ──
-  const closeModal = () => { setModal(false); setEditId(null); setForm(EMPTY_FORM); };
+  const closeModal = () => { setModal(false); setEditId(null); setForm(EMPTY_FORM); setFormError(null); };
 
   // ── Form field change ──
   const handleChange = (e) => {
@@ -311,7 +315,7 @@ export default function DataPekerjaPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.nama_pekerja.trim()) {
-      showToast('Nama pekerja wajib diisi.', 'error');
+      setFormError('Nama pekerja wajib diisi.');
       return;
     }
     setSaving(true);
@@ -337,11 +341,17 @@ export default function DataPekerjaPage() {
       closeModal();
       loadPekerja();
     } catch (err) {
-      showToast(err.message || 'Gagal menyimpan data.', 'error');
+      // Error tampil sebagai banner di dalam modal agar langsung terlihat
+      setFormError(err.message || 'Gagal menyimpan data.');
     } finally {
       setSaving(false);
     }
   };
+
+  // Gulir modal body ke atas saat banner error muncul agar pasti terlihat
+  useEffect(() => {
+    if (formError) formBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [formError]);
 
   // ── Confirm delete ──
   const handleDelete = async () => {
@@ -787,7 +797,29 @@ export default function DataPekerjaPage() {
             </div>
 
             <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown}>
-              <div className="dp-modal-body">
+              <div className="dp-modal-body" ref={formBodyRef}>
+                {formError && (
+                  <div className="dp-form-error" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="8" x2="12" y2="12" />
+                      <line x1="12" y1="16" x2="12.01" y2="16" />
+                    </svg>
+                    <span className="dp-form-error-msg">{formError}</span>
+                    <button
+                      type="button"
+                      className="dp-form-error-close"
+                      onClick={() => setFormError(null)}
+                      aria-label="Tutup pesan error"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
                 <div className="dp-form-grid">
 
                   {/* Asal */}

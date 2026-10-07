@@ -1076,6 +1076,65 @@ copy /Y "$B\assets\index-jtkS5BQ0.css"      "$R\assets\"
 
 Tanpa restart Apache. Bila browser masih memuat bundle lama, hard refresh (Ctrl+F5).
 
+## Deploy dev8 — 2026-10-07 #8 (banner error inline di modal Tambah/Edit Pekerja)
+
+Perbaikan UI/UX: notifikasi error saat submit **Tambah Pekerja Baru** tidak terlihat
+jelas karena toast muncul di belakang kartu modal.
+
+### Perubahan
+
+| Area | Perubahan |
+|---|---|
+| Frontend | `DataPekerjaPage` — banner error **inline di dalam modal** (`role="alert"`) sebagai elemen pertama `.dp-modal-body`; muncul saat validasi gagal / API error (mis. duplikat), tetap terlihat sampai ditutup atau submit ulang; modal-body auto-scroll ke atas saat banner muncul |
+| Frontend | `DataPekerjaPage.css` — style `.dp-form-error` (latar `#fef2f2`, aksen kiri `#dc2626`, ikon alert, tombol tutup) + varian mobile |
+| Frontend | Toast sudut tetap dipakai untuk aksi level halaman (muat/hapus/import/master-data) |
+
+> Tanpa perubahan backend, **tanpa migrasi DB**. Pesan server (mis. konflik duplikat)
+> kini tampil sebagai teks utama banner.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `index.html` | 557 | `EE553B61C0F6602849154979EB5F9436` |
+| `assets/index-Lc3dg6do.js` | 429.314 | `986D511A146AA01CEA2CC6A8BD5F2996` |
+| `assets/index-Cr_wuc2B.css` | 90.446 | `1B263066EF1A9B79DCF6AD297A110029` |
+
+Bundle lama `index-CjVlVUXb.js` + `index-jtkS5BQ0.css` dihapus. `.env` server tidak disentuh.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261007_5_predeploy\`: `index.html.frontend`
+(`DFF24CBF...`), `assets\index-CjVlVUXb.js` (`33C4C5A8...`), `assets\index-jtkS5BQ0.css` (`ECC11121...`).
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261007_5_predeploy"
+copy /Y "$B\index.html.frontend"       "$R\index.html"
+copy /Y "$B\assets\index-CjVlVUXb.js"  "$R\assets\"
+copy /Y "$B\assets\index-jtkS5BQ0.css" "$R\assets\"
+# Hapus bundle baru index-Lc3dg6do.js + index-Cr_wuc2B.css
+```
+
+### Hasil verifikasi (2026-10-07)
+
+| Uji | Hasil |
+|---|---|
+| `GET /`, `/ftw/pekerja`, bundle JS & CSS baru, `/api/health` | 200 ✓ |
+| Bundle/aset lama & aset tidak ada | 404 ✓ |
+| `index.html` disajikan | mereferensikan `index-Lc3dg6do.js` + `index-Cr_wuc2B.css` ✓ |
+| Bundle tersaji memuat banner inline | `dp-form-error` (css ×7, js ×3) ✓ |
+| Integritas file (MD5 lokal = server) | ✓ |
+| Apache `error_log` | tanpa PHP error baru (hanya warning lama `08:17:28`) ✓ |
+
+Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle lama.
+
+### Catatan tindak lanjut
+
+- `DataKesehatanPage` memakai pola serupa dengan masalah lebih berat: `.dk-toast`
+  `z-index:200` sedangkan `.dk-overlay` `z-index:1000`, sehingga toast di sana
+  sepenuhnya tertutup modal. Disarankan menerapkan banner inline yang sama.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
