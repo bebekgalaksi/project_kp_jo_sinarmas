@@ -1015,6 +1015,67 @@ Uji memakai data probe `ZZ_PROBE_*` (dihapus setelah uji; `probe_pekerja=0`).
 
 Tanpa restart Apache — opcache membaca perubahan PHP.
 
+## Deploy dev8 — 2026-10-07 #7 (fix pesan error duplikat di input manual)
+
+Perbaikan bug frontend: saat **input manual** pekerja duplikat, pop-up menampilkan
+pesan generik ("Gagal menambah pekerja.") alih-alih pesan konflik dari server.
+
+### Akar masalah
+
+Backend mengirim envelope `{"success":false,"error":{"code":"ERR_CONFLICT","message":"..."}}`,
+tetapi `api.js` membacanya sebagai `data.detail` — field `detail` **tidak pernah ada**
+di backend (nol match `'detail'` di `backend/src`), sehingga selalu jatuh ke pesan
+fallback generik.
+
+### Perubahan
+
+| Area | Perubahan |
+|---|---|
+| Frontend | `api.js` — `createPekerja`, `updatePekerja`, `deletePekerja` membaca `data?.error?.message` (pola sama dengan `importPekerja`/template/vendor/karyawan) |
+
+> Tanpa perubahan backend, **tanpa migrasi DB**. Import Excel sudah menampilkan
+> rincian error duplikat sejak deploy #6; perbaikan ini menyamakan jalur input manual.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `index.html` | 557 | `DFF24CBFAEB257018252D051B14849BC` |
+| `assets/index-CjVlVUXb.js` | 428.289 | `33C4C5A818C581F40C770C8B1820D0C7` |
+
+CSS tidak berubah (`index-jtkS5BQ0.css`, `ECC11121...`, di-upload ulang tidak perlu).
+Bundle lama `assets/index-xgT3Bwwd.js` dihapus. `.env` server tidak disentuh.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261007_4_predeploy\`: `index.html.frontend`
+(557, `8485E9AB...`), `assets\index-xgT3Bwwd.js` (428.207, `19164D3B...`),
+`assets\index-jtkS5BQ0.css` (89.498, `ECC11121...`).
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261007_4_predeploy"
+copy /Y "$B\index.html.frontend"            "$R\index.html"
+copy /Y "$B\assets\index-xgT3Bwwd.js"       "$R\assets\"
+copy /Y "$B\assets\index-jtkS5BQ0.css"      "$R\assets\"
+# Hapus bundle baru index-CjVlVUXb.js
+```
+
+### Hasil verifikasi (2026-10-07)
+
+| Uji | Hasil |
+|---|---|
+| `GET /`, `/ftw/pekerja` | 200 ✓ |
+| `GET /assets/index-CjVlVUXb.js` | 200 ✓ |
+| `GET /assets/index-xgT3Bwwd.js` (lama) | 404 ✓ |
+| `GET /assets/nope.js` | 404 (bukan HTML) ✓ |
+| `GET /api/health` | 200 ✓ |
+| `index.html` yang disajikan | mereferensikan `index-CjVlVUXb.js` + `index-jtkS5BQ0.css` ✓ |
+| Bundle tersaji memuat pola fix | `error?.message` ×17 ✓ |
+| Apache `error_log` | tanpa PHP error baru (hanya warning lama `08:17:28`) ✓ |
+
+Tanpa restart Apache. Bila browser masih memuat bundle lama, hard refresh (Ctrl+F5).
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`

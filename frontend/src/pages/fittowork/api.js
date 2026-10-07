@@ -136,7 +136,7 @@ export async function createPekerja(body) {
     body: JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || 'Gagal menambah pekerja.');
+  if (!res.ok) throw new Error(data?.error?.message || 'Gagal menambah pekerja.');
   return data;
 }
 
@@ -146,13 +146,16 @@ export async function updatePekerja(id, body) {
     body: JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || 'Gagal mengupdate pekerja.');
+  if (!res.ok) throw new Error(data?.error?.message || 'Gagal mengupdate pekerja.');
   return data;
 }
 
 export async function deletePekerja(id) {
   const res = await apiFetch(`/api/fittowork/pekerja/${id}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error('Gagal menghapus pekerja.');
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error?.message || 'Gagal menghapus pekerja.');
+  }
 }
 
 // --- IMPORT / TEMPLATE PEKERJA -----------------------------
