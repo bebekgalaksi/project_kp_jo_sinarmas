@@ -490,16 +490,14 @@ export default function DataKesehatanPage() {
   };
 
   // Isi addForm dari data pekerja terpilih.
-  const prefillAddFormFromPekerja = (p) => {
-    const jenisFromId = p.pekerjaan_id
-      ? (jenisPekerjaanOptions.find(o => String(o.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan || '')
-      : '';
+  // Pekerja master tidak lagi menyimpan penugasan; penugasan diisi di form antrean ini.
+  const prefillAddFormFromPekerja = () => {
     setAddForm({
-      jenis_pekerjaan: p.jenis_pekerjaan || jenisFromId || '',
-      nama_pekerjaan: p.nama_pekerjaan || '',
-      deskripsi_pekerjaan: p.deskripsi_pekerjaan || '',
-      area_kerja: p.area_kerja || '',
-      nama_safety: p.nama_safety || 'EHFS',
+      jenis_pekerjaan: '',
+      nama_pekerjaan: '',
+      deskripsi_pekerjaan: '',
+      area_kerja: '',
+      nama_safety: 'EHFS',
     });
   };
 
@@ -586,9 +584,8 @@ export default function DataKesehatanPage() {
       const nama = (p.nama_pekerja || '').toLowerCase();
       const vendor = (p.nama_vendor || p.vendor_nama || '').toLowerCase();
       const karyawan = (p.tipe_karyawan || p.karyawan_tipe || '').toLowerCase();
-      const area = (p.area_kerja || '').toLowerCase();
       const asal = (p.nama_asal || p.asal_nama || '').toLowerCase();
-      return nama.includes(q) || vendor.includes(q) || karyawan.includes(q) || area.includes(q) || asal.includes(q);
+      return nama.includes(q) || vendor.includes(q) || karyawan.includes(q) || asal.includes(q);
     });
   }, [allPekerjaList, pekerjaFilterText]);
 
@@ -1625,7 +1622,6 @@ export default function DataKesehatanPage() {
                                     {p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe || p.nama_asal || p.asal_nama || 'Pekerja'}
                                   </strong>
                                   {(p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe) && (p.nama_asal || p.asal_nama) ? ` (${p.nama_asal || p.asal_nama})` : ''}
-                                  {p.area_kerja ? ` • Area: ${p.area_kerja}` : ''}
                                 </div>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -1656,7 +1652,6 @@ export default function DataKesehatanPage() {
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#ea580c' }}>{selectedPekerjaObj.nama_pekerja}</div>
                     <div>Umur: <strong>{selectedPekerjaObj.umur ?? '—'} tahun</strong></div>
                     <div>Asal / Bagian: <strong>{selectedPekerjaObj.nama_vendor || selectedPekerjaObj.vendor_nama || selectedPekerjaObj.tipe_karyawan || selectedPekerjaObj.karyawan_tipe || selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama || '—'}</strong> {(selectedPekerjaObj.nama_vendor || selectedPekerjaObj.vendor_nama || selectedPekerjaObj.tipe_karyawan || selectedPekerjaObj.karyawan_tipe) && (selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama) ? `(${selectedPekerjaObj.nama_asal || selectedPekerjaObj.asal_nama})` : ''}</div>
-                    <div>Area Kerja: <strong>{selectedPekerjaObj.area_kerja || '—'}</strong></div>
                   </div>
                 )}
 
