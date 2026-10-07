@@ -600,7 +600,7 @@ export default function DataKesehatanPage() {
       const inQueue = pekerjaList.some(q => q.pekerja_id === onlyOne.pekerja_id && q.status_antrean === 'menunggu');
       if (!inQueue && String(selectedPekerjaId) !== String(onlyOne.pekerja_id)) {
         setSelectedPekerjaId(String(onlyOne.pekerja_id));
-        prefillAddFormFromPekerja(onlyOne);
+        prefillAddFormFromPekerja();
       }
     }
   }, [filteredMasterPekerja, addAntreanModal, pekerjaList, selectedPekerjaId]);
@@ -1588,7 +1588,7 @@ export default function DataKesehatanPage() {
                               onClick={() => {
                                 if (inQueue) return;
                                 setSelectedPekerjaId(String(p.pekerja_id));
-                                prefillAddFormFromPekerja(p);
+                                prefillAddFormFromPekerja();
                                 setAddError('');
                               }}
                               style={{
