@@ -649,12 +649,12 @@ class AntreanKesehatanController {
                             $scopeAsalId,
                             $scopeType === 'karyawan' ? $scopeId : null,
                             $scopeType === 'vendor' ? $scopeId : null,
-                            $data['nama_pekerjaan'] ?: null,
+                            ($data['nama_pekerjaan'] ?? null) ?: null,
                             $pekerjaanId,
-                            $data['deskripsi_pekerjaan'] ?: null,
-                            $data['area_kerja'] ?: null,
+                            ($data['deskripsi_pekerjaan'] ?? null) ?: null,
+                            ($data['area_kerja'] ?? null) ?: null,
                             $namaSafety,
-                            $data['nama_safety_vendor'] ?: null,
+                            ($data['nama_safety_vendor'] ?? null) ?: null,
                             Constants::UPLOAD_PENDING,
                         ]);
                         $newPekerjaId = (int)$pdo->lastInsertId();
