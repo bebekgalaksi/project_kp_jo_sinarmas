@@ -39,6 +39,7 @@ class AntreanKesehatanController {
             'asal_nama' => $row['asal_nama'] ?? null,
             'jenis_pekerjaan' => $row['jenis_pekerjaan'] ?? null,
             'nama_pekerjaan' => $row['nama_pekerjaan'] ?? null,
+            'deskripsi_pekerjaan' => $row['deskripsi_pekerjaan'] ?? null,
             'tipe_karyawan' => $row['karyawan_tipe'] ?? null,
             'karyawan_tipe' => $row['karyawan_tipe'] ?? null,
             'nama_vendor' => $row['vendor_nama'] ?? null,
@@ -128,7 +129,7 @@ class AntreanKesehatanController {
         }
 
         if ($search) {
-            $where[] = "(p.nama_pekerja LIKE ? OR v.nama_vendor LIKE ? OR k.tipe_karyawan LIKE ? OR a.nama_asal LIKE ? OR p.area_kerja LIKE ?)";
+            $where[] = "(p.nama_pekerja LIKE ? OR v.nama_vendor LIKE ? OR k.tipe_karyawan LIKE ? OR a.nama_asal LIKE ? OR ar.area_kerja LIKE ?)";
             $term = "%{$search}%";
             $params[] = $term;
             $params[] = $term;
@@ -141,8 +142,7 @@ class AntreanKesehatanController {
 
         $selectSql = "
             SELECT ar.*,
-                   p.nama_pekerja, p.umur, p.area_kerja, p.nama_pekerjaan,
-                   p.nama_safety, p.nama_safety_vendor,
+                   p.nama_pekerja, p.umur,
                    a.nama_asal AS asal_nama,
                    k.tipe_karyawan AS karyawan_tipe,
                    v.nama_vendor AS vendor_nama,
@@ -155,7 +155,7 @@ class AntreanKesehatanController {
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
-            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN ftw_pekerjaan pk ON ar.pekerjaan_id = pk.pekerjaan_id
             LEFT JOIN (
                 SELECT pekerja_id, COUNT(*) AS total_kesehatan
                 FROM ftw_kesehatan
@@ -301,7 +301,7 @@ class AntreanKesehatanController {
      */
     private static function getScopedWorkers(PDO $pdo, string $scopeColumn, int $scopeId): array {
         $stmt = $pdo->prepare("
-            SELECT p.pekerja_id, p.nama_pekerja, p.area_kerja
+            SELECT p.pekerja_id, p.nama_pekerja
             FROM ftw_pekerja p
             WHERE {$scopeColumn} = ?
             ORDER BY p.nama_pekerja ASC
@@ -559,13 +559,18 @@ class AntreanKesehatanController {
             $lowerPekerjaanMap[mb_strtolower(trim($pr['jenis_pekerjaan']), 'UTF-8')] = (int)$pr['pekerjaan_id'];
         }
 
+        // Map pekerja_id -> nama_safety_vendor master (fallback saat snapshot kosong).
+        $pekerjaSafetyVendorMap = [];
+        foreach ($pdo->query("SELECT pekerja_id, nama_safety_vendor FROM ftw_pekerja")->fetchAll() as $pw) {
+            $pekerjaSafetyVendorMap[(int)$pw['pekerja_id']] = $pw['nama_safety_vendor'];
+        }
+
         $insPekerjaStmt = $pdo->prepare("
             INSERT INTO ftw_pekerja (
                 nama_pekerja, asal_id, karyawan_id, vendor_id,
-                nama_pekerjaan, pekerjaan_id, deskripsi_pekerjaan, area_kerja,
-                nama_safety, nama_safety_vendor, submitted_at, status_upload
+                nama_safety_vendor, submitted_at, status_upload
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
         ");
 
         // Query pencocokan pekerja per baris: nama + scope
@@ -578,9 +583,10 @@ class AntreanKesehatanController {
 
         $insertStmt = $pdo->prepare("
             INSERT INTO ftw_antrean_kesehatan (
-                pekerja_id, tanggal_antrean, status_antrean, catatan, created_by
+                pekerja_id, tanggal_antrean, status_antrean, catatan, created_by,
+                pekerjaan_id, nama_pekerjaan, deskripsi_pekerjaan, area_kerja, nama_safety, nama_safety_vendor
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
         // Cek entri aktif (menunggu) yang sudah ada untuk pekerja + tanggal.
@@ -649,11 +655,6 @@ class AntreanKesehatanController {
                             $scopeAsalId,
                             $scopeType === 'karyawan' ? $scopeId : null,
                             $scopeType === 'vendor' ? $scopeId : null,
-                            ($data['nama_pekerjaan'] ?? null) ?: null,
-                            $pekerjaanId,
-                            ($data['deskripsi_pekerjaan'] ?? null) ?: null,
-                            ($data['area_kerja'] ?? null) ?: null,
-                            $namaSafety,
                             ($data['nama_safety_vendor'] ?? null) ?: null,
                             Constants::UPLOAD_PENDING,
                         ]);
@@ -664,39 +665,8 @@ class AntreanKesehatanController {
                         continue;
                     }
                 } else {
-                    // Pekerja sudah ada: jika ada update pekerjaan/area/safety di baris antrian, update ftw_pekerja!
-                    foreach ($matches as $mId) {
-                        $updateFields = [];
-                        $updateParams = [];
-                        if ($pekerjaanId !== null) {
-                            $updateFields[] = "pekerjaan_id = ?";
-                            $updateParams[] = $pekerjaanId;
-                        }
-                        if (!empty($data['nama_pekerjaan'])) {
-                            $updateFields[] = "nama_pekerjaan = ?";
-                            $updateParams[] = $data['nama_pekerjaan'];
-                        }
-                        if (!empty($data['deskripsi_pekerjaan'])) {
-                            $updateFields[] = "deskripsi_pekerjaan = ?";
-                            $updateParams[] = $data['deskripsi_pekerjaan'];
-                        }
-                        if (!empty($data['area_kerja'])) {
-                            $updateFields[] = "area_kerja = ?";
-                            $updateParams[] = $data['area_kerja'];
-                        }
-                        if ($namaSafety !== '') {
-                            $updateFields[] = "nama_safety = ?";
-                            $updateParams[] = $namaSafety;
-                        }
-                        if (!empty($data['nama_safety_vendor'])) {
-                            $updateFields[] = "nama_safety_vendor = ?";
-                            $updateParams[] = $data['nama_safety_vendor'];
-                        }
-                        if (!empty($updateFields)) {
-                            $updateParams[] = (int)$mId;
-                            $pdo->prepare("UPDATE ftw_pekerja SET " . implode(", ", $updateFields) . " WHERE pekerja_id = ?")->execute($updateParams);
-                        }
-                    }
+                    // Pekerja sudah ada: penugasan dibaca dari file dan disimpan
+                    // sebagai snapshot pada baris antrean (ftw_pekerja tidak diubah).
                 }
 
                 if (count($matches) > 1) {
@@ -719,6 +689,12 @@ class AntreanKesehatanController {
                             Constants::ANTREAN_MENUNGGU,
                             count($matches) > 1 ? 'Nama duplikat pada scope yang sama' : null,
                             $user['nama_lengkap'],
+                            $pekerjaanId,
+                            ($data['nama_pekerjaan'] ?? null) ?: null,
+                            ($data['deskripsi_pekerjaan'] ?? null) ?: null,
+                            ($data['area_kerja'] ?? null) ?: null,
+                            $namaSafety,
+                            (($data['nama_safety_vendor'] ?? null) ?: null) ?? ($pekerjaSafetyVendorMap[$pekerjaId] ?? null),
                         ]);
                         $queued++;
                     } catch (\PDOException $e) {
@@ -823,12 +799,13 @@ class AntreanKesehatanController {
         $pdo = Database::getConnection();
 
         // Pastikan pekerja ada
-        $pStmt = $pdo->prepare("SELECT pekerja_id, nama_pekerja FROM ftw_pekerja WHERE pekerja_id = ?");
+        $pStmt = $pdo->prepare("SELECT pekerja_id, nama_pekerja, nama_safety_vendor FROM ftw_pekerja WHERE pekerja_id = ?");
         $pStmt->execute([$pekerjaId]);
         $pekerja = $pStmt->fetch();
         if (!$pekerja) {
             Response::notFound("Pekerja");
         }
+        $namaSafetyVendor = $pekerja['nama_safety_vendor'] ?? null;
 
         // Map jenis_pekerjaan string -> pekerjaan_id
         $pekerjaanRows = $pdo->query("SELECT pekerjaan_id, jenis_pekerjaan FROM ftw_pekerjaan")->fetchAll();
@@ -843,14 +820,10 @@ class AntreanKesehatanController {
 
         $insertStmt = $pdo->prepare("
             INSERT INTO ftw_antrean_kesehatan (
-                pekerja_id, tanggal_antrean, status_antrean, catatan, created_by
+                pekerja_id, tanggal_antrean, status_antrean, catatan, created_by,
+                pekerjaan_id, nama_pekerjaan, deskripsi_pekerjaan, area_kerja, nama_safety, nama_safety_vendor
             )
-            VALUES (?, ?, ?, ?, ?)
-        ");
-        $updatePekerjaStmt = $pdo->prepare("
-            UPDATE ftw_pekerja
-            SET pekerjaan_id = ?, nama_pekerjaan = ?, deskripsi_pekerjaan = ?, area_kerja = ?, nama_safety = ?
-            WHERE pekerja_id = ?
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $userName = $user['nama_lengkap'] ?? $user['email'] ?? 'Petugas Medis';
 
@@ -866,21 +839,18 @@ class AntreanKesehatanController {
                 Response::conflict("Pekerja '{$pekerja['nama_pekerja']}' sudah berada dalam antrean aktif untuk tanggal {$tanggal}.");
             }
 
-            $updatePekerjaStmt->execute([
-                $pekerjaanId,
-                $namaPekerjaan,
-                $deskripsiPekerjaan,
-                $areaKerja,
-                $namaSafety,
-                $pekerjaId,
-            ]);
-
             $insertStmt->execute([
                 $pekerjaId,
                 $tanggal,
                 Constants::ANTREAN_MENUNGGU,
                 $catatan !== '' ? $catatan : null,
                 $userName,
+                $pekerjaanId,
+                $namaPekerjaan,
+                $deskripsiPekerjaan,
+                $areaKerja,
+                $namaSafety,
+                $namaSafetyVendor,
             ]);
 
             $pdo->commit();
