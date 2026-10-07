@@ -737,6 +737,71 @@ di-rollback. Bila perlu dibersihkan: `ALTER TABLE dbo.ftw_pekerja DROP COLUMN na
 | Data produksi | 0 baris probe; `ftw_pekerja` naik karena **penggunaan nyata** (bukan probe) |
 | Apache `error_log` | hanya notice startup rutin, tanpa PHP error |
 
+## Deploy dev8 — 2026-10-06 #3 (restore jenis pekerjaan + free text)
+
+Deploy commit `c5801dd` (di atas `7fe304f`). Server sebelumnya menjalankan bundle
+`index-m4QHHsDp.js`.
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `PekerjaController` — `createPekerja`/`updatePekerja` mengembalikan baris lengkap hasil JOIN (`jenis_pekerjaan`, `asal_nama`, `tipe_karyawan`, `vendor_nama`); template import Pekerja jadi 10 kolom (vendor) / 9 kolom (karyawan) dengan dropdown `Jenis Pekerjaan` (Lembur/Ketinggian/Ruang Terbatas) + `Nama Safety (EHFS)`; `Nama Pekerjaan`/`Area Kerja`/`Deskripsi` teks bebas |
+| Backend | `AntreanKesehatanController` — template antrean 8 kolom; dropdown `Nama Pekerja`, `Jenis Pekerjaan` (3 opsi), `Nama Safety (EHFS)`; import me-resolve `jenis_pekerjaan` → `pekerjaan_id` (exact + substring), ikut auto-create/update pekerja |
+| Backend | `RekapController` — JOIN `ftw_pekerjaan`, tambah `jenis_pekerjaan` di list & export; export Rekap 21 kolom (Jenis Pekerjaan, Safety EHFS, Safety Vendor) |
+| Frontend | `DataPekerjaPage` — dropdown `JENIS PEKERJAAN` (3 opsi, fallback lokal), `NAMA PEKERJAAN` & `AREA KERJA` jadi teks bebas, kolom & detail menampilkan Jenis Pekerjaan |
+| Frontend | `DataKesehatanPage` — kolom `JENIS PEKERJAAN`; `RekapPage` detail menampilkan Jenis Pekerjaan |
+
+> **Tanpa migrasi DB.** Tabel master `ftw_pekerjaan` sudah berisi tepat 3 baris
+> (`Ketinggian`, `Ruang Terbatas`, `Lembur`); kolom `ftw_pekerja.pekerjaan_id`
+> sudah ada. Tidak ada file `.sql` di commit ini.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `backend/src/Modules/FitToWork/PekerjaController.php` | 35.176 | `1B9C62F50598E8FEEDF909D716252485` |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 35.692 | `F0488836760D553BFF2DD5346E716625` |
+| `backend/src/Modules/FitToWork/RekapController.php` | 22.024 | `4797D752412BC4875BC21802474CFB8A` |
+| `index.html` + `assets/index-M11aAu7d.js` + `assets/index-jtkS5BQ0.css` | 557 / 426.983 / 89.498 | `4BF959BE…` / `AB6CDA66…` / `ECC11121…` |
+
+Bundle lama `assets/index-m4QHHsDp.js` dihapus. `.env` server tidak disentuh.
+`backend/test_all_apis.php` diubah di commit ini tetapi tidak di-deploy (bukan
+bagian aplikasi; tidak web-exposed).
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261006_3_predeploy\`: `PekerjaController.php`
+(33.829), `AntreanKesehatanController.php` (34.294), `RekapController.php`
+(21.353), `index.html.frontend`, `assets\index-m4QHHsDp.js` (425.266),
+`assets\index-jtkS5BQ0.css` (89.498).
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261006_3_predeploy"
+copy /Y "$B\PekerjaController.php"          "$R\backend\src\Modules\FitToWork\PekerjaController.php"
+copy /Y "$B\AntreanKesehatanController.php" "$R\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "$B\RekapController.php"            "$R\backend\src\Modules\FitToWork\RekapController.php"
+copy /Y "$B\index.html.frontend"            "$R\index.html"
+copy /Y "$B\assets\index-m4QHHsDp.js"       "$R\assets\"
+# Hapus bundle baru index-M11aAu7d.js
+```
+
+### Hasil verifikasi (2026-10-06)
+
+| Uji | Hasil |
+|---|---|
+| `GET /`, `/login`, `/ftw/pekerja`, `/api/health` | 200; aset baru 200; aset hilang → 404 |
+| `index.html` referensi bundle | `index-M11aAu7d.js` ✓ |
+| Template Pekerja Vendor | 10 header + dropdown D (Vendor), E (Jenis Pekerjaan), I (Safety EHFS) |
+| Template Pekerja Karyawan | 9 header + dropdown D, E, I |
+| Template Antrean | 8 header + dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS) |
+| Isi dropdown Jenis Pekerjaan | `Lembur, Ketinggian, Ruang Terbatas` ✓ |
+| Import pekerja CSV (Jenis Pekerjaan=Ketinggian, area teks bebas) | `imported:1`, `jenis=Ketinggian`, `pekerjaan_id=1` ✓ (probe dihapus) |
+| Import antrean CSV (Jenis Pekerjaan=Lembur, scope vendor) | `queued:1`, baris menampilkan `jenis=Lembur` ✓ (probe + antrean dihapus) |
+| Data produksi | 0 baris probe; `ftw_pekerja`=12, `ftw_antrean`=10, `ftw_pekerjaan`=3 (tidak berubah) |
+| Apache `error_log` | tanpa PHP warning/error |
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
