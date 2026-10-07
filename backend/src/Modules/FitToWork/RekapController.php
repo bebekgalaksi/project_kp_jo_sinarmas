@@ -26,8 +26,14 @@ class RekapController {
 
         $sql = "
             SELECT 
-                p.pekerja_id, p.nama_pekerja, p.area_kerja, p.nama_pekerjaan, p.nama_safety, p.nama_safety_vendor, p.submitted_at,
-                pk.jenis_pekerjaan AS jenis_pekerjaan,
+                p.pekerja_id, p.nama_pekerja, p.submitted_at,
+                COALESCE(ar.pekerjaan_id, lastar.pekerjaan_id) AS pekerjaan_id,
+                COALESCE(ar.nama_pekerjaan, lastar.nama_pekerjaan) AS nama_pekerjaan,
+                COALESCE(ar.deskripsi_pekerjaan, lastar.deskripsi_pekerjaan) AS deskripsi_pekerjaan,
+                COALESCE(ar.area_kerja, lastar.area_kerja) AS area_kerja,
+                COALESCE(ar.nama_safety, lastar.nama_safety) AS nama_safety,
+                COALESCE(ar.nama_safety_vendor, lastar.nama_safety_vendor) AS nama_safety_vendor,
+                COALESCE(pk.jenis_pekerjaan, pk2.jenis_pekerjaan) AS jenis_pekerjaan,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
@@ -36,7 +42,16 @@ class RekapController {
                 h.submitted_at AS kesehatan_submitted_at
             FROM ftw_pekerja p
             LEFT JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
-            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN ftw_antrean_kesehatan ar ON ar.kesehatan_id = h.kesehatan_id
+            OUTER APPLY (
+                SELECT TOP 1 a2.pekerjaan_id, a2.nama_pekerjaan, a2.deskripsi_pekerjaan,
+                             a2.area_kerja, a2.nama_safety, a2.nama_safety_vendor
+                FROM ftw_antrean_kesehatan a2
+                WHERE a2.pekerja_id = p.pekerja_id
+                ORDER BY a2.tanggal_antrean DESC, a2.antrean_id DESC
+            ) lastar
+            LEFT JOIN ftw_pekerjaan pk  ON ar.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN ftw_pekerjaan pk2 ON lastar.pekerjaan_id = pk2.pekerjaan_id
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
@@ -45,7 +60,7 @@ class RekapController {
 
         $params = [];
         if ($areaKerja) {
-            $sql .= " AND p.area_kerja LIKE ?";
+            $sql .= " AND COALESCE(ar.area_kerja, lastar.area_kerja) LIKE ?";
             $params[] = "%{$areaKerja}%";
         }
         if ($statusKondisi) {
@@ -98,8 +113,10 @@ class RekapController {
             $skip = ($page - 1) * $size;
 
             // Count on the same FROM/JOINs/WHERE (filters reference h.* too).
+            // strrpos: the OUTER APPLY subquery also contains " ORDER BY ",
+            // so we must cut at the OUTERMOST (last) ORDER BY.
             $fromPos = strpos($sql, 'FROM ftw_pekerja p');
-            $orderPos = strpos($sql, ' ORDER BY ');
+            $orderPos = strrpos($sql, ' ORDER BY ');
             $countSql = "SELECT COUNT_BIG(*) " . substr($sql, $fromPos, $orderPos - $fromPos);
 
             $countStmt = $pdo->prepare($countSql);
@@ -248,8 +265,12 @@ class RekapController {
 
         $sql = "
             SELECT
-                p.nama_pekerja, p.area_kerja, p.nama_pekerjaan, p.nama_safety, p.nama_safety_vendor,
-                pk.jenis_pekerjaan AS jenis_pekerjaan,
+                p.nama_pekerja,
+                COALESCE(ar.nama_pekerjaan, lastar.nama_pekerjaan) AS nama_pekerjaan,
+                COALESCE(ar.area_kerja, lastar.area_kerja) AS area_kerja,
+                COALESCE(ar.nama_safety, lastar.nama_safety) AS nama_safety,
+                COALESCE(ar.nama_safety_vendor, lastar.nama_safety_vendor) AS nama_safety_vendor,
+                COALESCE(pk.jenis_pekerjaan, pk2.jenis_pekerjaan) AS jenis_pekerjaan,
                 a.nama_asal AS asal_nama,
                 v.nama_vendor AS vendor_nama,
                 k.tipe_karyawan AS karyawan_tipe,
@@ -258,7 +279,16 @@ class RekapController {
                 h.submitted_at AS kesehatan_submitted_at
             FROM ftw_pekerja p
             LEFT JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
-            LEFT JOIN ftw_pekerjaan pk ON p.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN ftw_antrean_kesehatan ar ON ar.kesehatan_id = h.kesehatan_id
+            OUTER APPLY (
+                SELECT TOP 1 a2.pekerjaan_id, a2.nama_pekerjaan, a2.deskripsi_pekerjaan,
+                             a2.area_kerja, a2.nama_safety, a2.nama_safety_vendor
+                FROM ftw_antrean_kesehatan a2
+                WHERE a2.pekerja_id = p.pekerja_id
+                ORDER BY a2.tanggal_antrean DESC, a2.antrean_id DESC
+            ) lastar
+            LEFT JOIN ftw_pekerjaan pk  ON ar.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN ftw_pekerjaan pk2 ON lastar.pekerjaan_id = pk2.pekerjaan_id
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
@@ -266,6 +296,11 @@ class RekapController {
         ";
 
         $params = [];
+        $areaKerja = $request->getQuery('area_kerja');
+        if ($areaKerja) {
+            $sql .= " AND COALESCE(ar.area_kerja, lastar.area_kerja) LIKE ?";
+            $params[] = "%{$areaKerja}%";
+        }
         if ($statusKondisi) {
             $normalized = strtoupper(trim($statusKondisi));
             if ($normalized === 'BELUM_DIPERIKSA') {
