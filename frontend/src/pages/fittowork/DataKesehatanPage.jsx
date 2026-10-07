@@ -126,6 +126,10 @@ export default function DataKesehatanPage() {
   const [pekerjaFilterText, setPekerjaFilterText] = useState('');
   const [addSaving, setAddSaving] = useState(false);
   const [addError, setAddError] = useState('');
+  const [jenisPekerjaanOptions, setJenisPekerjaanOptions] = useState([]);
+  const [safetyOptions, setSafetyOptions] = useState([]);
+  const [areaKerjaOptions, setAreaKerjaOptions] = useState([]);
+  const [addForm, setAddForm] = useState({ jenis_pekerjaan: '', nama_pekerjaan: '', deskripsi_pekerjaan: '', area_kerja: '', nama_safety: '' });
 
   // Toast
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
@@ -478,12 +482,44 @@ export default function DataKesehatanPage() {
     }
   };
 
+  const emptyAddForm = { jenis_pekerjaan: '', nama_pekerjaan: '', deskripsi_pekerjaan: '', area_kerja: '', nama_safety: '' };
+
+  const handleAddFormChange = (e) => {
+    const { name, value } = e.target;
+    setAddForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Isi addForm dari data pekerja terpilih.
+  const prefillAddFormFromPekerja = (p) => {
+    const jenisFromId = p.pekerjaan_id
+      ? (jenisPekerjaanOptions.find(o => String(o.pekerjaan_id) === String(p.pekerjaan_id))?.jenis_pekerjaan || '')
+      : '';
+    setAddForm({
+      jenis_pekerjaan: p.jenis_pekerjaan || jenisFromId || '',
+      nama_pekerjaan: p.nama_pekerjaan || '',
+      deskripsi_pekerjaan: p.deskripsi_pekerjaan || '',
+      area_kerja: p.area_kerja || '',
+      nama_safety: p.nama_safety || 'EHFS',
+    });
+  };
+
   const openAddAntrean = async () => {
     setSelectedPekerjaId('');
     setAddCatatan('');
     setPekerjaFilterText('');
     setAddError('');
+    setAddForm(emptyAddForm);
     setAddAntreanModal(true);
+    try {
+      const lookups = await getAllLookups();
+      if (lookups) {
+        if (!jenisPekerjaanOptions.length) setJenisPekerjaanOptions(lookups.pekerjaan || []);
+        if (!safetyOptions.length) setSafetyOptions(lookups.safety || []);
+        if (!areaKerjaOptions.length) setAreaKerjaOptions(lookups.area_kerja || []);
+      }
+    } catch (err) {
+      // lookup gagal tidak fatal; opsi dibiarkan kosong
+    }
     if (allPekerjaList.length === 0) {
       setAllPekerjaLoading(true);
       try {
@@ -503,6 +539,19 @@ export default function DataKesehatanPage() {
       setAddError('Silakan pilih salah satu pekerja.');
       return;
     }
+    const requiredFields = [
+      ['jenis_pekerjaan', 'Jenis Pekerjaan'],
+      ['nama_pekerjaan', 'Nama Pekerjaan'],
+      ['deskripsi_pekerjaan', 'Deskripsi Pekerjaan'],
+      ['area_kerja', 'Area Kerja'],
+      ['nama_safety', 'Nama Safety (EHFS)'],
+    ];
+    for (const [key, label] of requiredFields) {
+      if (!String(addForm[key] || '').trim()) {
+        setAddError(`${label} wajib diisi.`);
+        return;
+      }
+    }
     setAddSaving(true);
     setAddError('');
     try {
@@ -510,12 +559,18 @@ export default function DataKesehatanPage() {
         pekerja_id: Number(selectedPekerjaId),
         tanggal_antrean: selectedDate,
         catatan: addCatatan.trim() || undefined,
+        jenis_pekerjaan: addForm.jenis_pekerjaan.trim(),
+        nama_pekerjaan: addForm.nama_pekerjaan.trim(),
+        deskripsi_pekerjaan: addForm.deskripsi_pekerjaan.trim(),
+        area_kerja: addForm.area_kerja.trim(),
+        nama_safety: addForm.nama_safety.trim(),
       });
       showToast('Pekerja berhasil ditambahkan ke antrean.', 'success');
       setAddAntreanModal(false);
       setSelectedPekerjaId('');
       setAddCatatan('');
       setPekerjaFilterText('');
+      setAddForm(emptyAddForm);
       fetchAntrean();
     } catch (err) {
       setAddError(err.message || 'Gagal menambahkan pekerja ke antrean.');
@@ -548,6 +603,7 @@ export default function DataKesehatanPage() {
       const inQueue = pekerjaList.some(q => q.pekerja_id === onlyOne.pekerja_id && q.status_antrean === 'menunggu');
       if (!inQueue && String(selectedPekerjaId) !== String(onlyOne.pekerja_id)) {
         setSelectedPekerjaId(String(onlyOne.pekerja_id));
+        prefillAddFormFromPekerja(onlyOne);
       }
     }
   }, [filteredMasterPekerja, addAntreanModal, pekerjaList, selectedPekerjaId]);
@@ -1535,6 +1591,7 @@ export default function DataKesehatanPage() {
                               onClick={() => {
                                 if (inQueue) return;
                                 setSelectedPekerjaId(String(p.pekerja_id));
+                                prefillAddFormFromPekerja(p);
                                 setAddError('');
                               }}
                               style={{
@@ -1602,6 +1659,90 @@ export default function DataKesehatanPage() {
                     <div>Area Kerja: <strong>{selectedPekerjaObj.area_kerja || '—'}</strong></div>
                   </div>
                 )}
+
+                <div className="dk-form-group">
+                  <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    Jenis Pekerjaan <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <select
+                    className="dk-form-select"
+                    name="jenis_pekerjaan"
+                    value={addForm.jenis_pekerjaan}
+                    onChange={handleAddFormChange}
+                  >
+                    <option value="">— Pilih Jenis —</option>
+                    {jenisPekerjaanOptions.map(o => (
+                      <option key={o.pekerjaan_id} value={o.jenis_pekerjaan}>{o.jenis_pekerjaan}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="dk-form-group">
+                  <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    Nama Pekerjaan <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="dk-form-input"
+                    name="nama_pekerjaan"
+                    placeholder="Contoh: Inspeksi Atap"
+                    value={addForm.nama_pekerjaan}
+                    onChange={handleAddFormChange}
+                  />
+                </div>
+
+                <div className="dk-form-group">
+                  <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    Deskripsi Pekerjaan <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="dk-form-input"
+                    name="deskripsi_pekerjaan"
+                    placeholder="Deskripsi pekerjaan"
+                    value={addForm.deskripsi_pekerjaan}
+                    onChange={handleAddFormChange}
+                  />
+                </div>
+
+                <div className="dk-form-group">
+                  <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    Area Kerja <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="dk-form-input"
+                    name="area_kerja"
+                    list="dk-area-kerja-options"
+                    placeholder="Contoh: Boiler"
+                    value={addForm.area_kerja}
+                    onChange={handleAddFormChange}
+                  />
+                  <datalist id="dk-area-kerja-options">
+                    {areaKerjaOptions.map((a, i) => (
+                      <option key={`${a}-${i}`} value={a} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div className="dk-form-group">
+                  <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    Nama Safety (EHFS) <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <select
+                    className="dk-form-select"
+                    name="nama_safety"
+                    value={addForm.nama_safety}
+                    onChange={handleAddFormChange}
+                  >
+                    <option value="EHFS">EHFS</option>
+                    {safetyOptions
+                      .filter(s => (s.nama_lengkap || '') !== 'EHFS')
+                      .map(s => (
+                        <option key={s.user_id} value={s.nama_lengkap}>{s.nama_lengkap}</option>
+                      ))}
+                  </select>
+                </div>
 
                 <div className="dk-form-group">
                   <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>

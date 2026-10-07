@@ -798,6 +798,28 @@ class AntreanKesehatanController {
         $tanggal = self::normalizeDate((string)$request->getBody('tanggal_antrean')) ?? self::today();
         $catatan = trim((string)$request->getBody('catatan'));
 
+        $jenisPekerjaan = trim((string)$request->getBody('jenis_pekerjaan'));
+        $namaPekerjaan = trim((string)$request->getBody('nama_pekerjaan'));
+        $deskripsiPekerjaan = trim((string)$request->getBody('deskripsi_pekerjaan'));
+        $areaKerja = trim((string)$request->getBody('area_kerja'));
+        $namaSafety = trim((string)$request->getBody('nama_safety'));
+
+        if ($jenisPekerjaan === '') {
+            Response::validation("Jenis Pekerjaan wajib diisi.");
+        }
+        if ($namaPekerjaan === '') {
+            Response::validation("Nama Pekerjaan wajib diisi.");
+        }
+        if ($deskripsiPekerjaan === '') {
+            Response::validation("Deskripsi Pekerjaan wajib diisi.");
+        }
+        if ($areaKerja === '') {
+            Response::validation("Area Kerja wajib diisi.");
+        }
+        if ($namaSafety === '') {
+            Response::validation("Nama Safety wajib diisi.");
+        }
+
         $pdo = Database::getConnection();
 
         // Pastikan pekerja ada
@@ -808,14 +830,15 @@ class AntreanKesehatanController {
             Response::notFound("Pekerja");
         }
 
-        // Cek apakah sudah ada antrean berstatus 'menunggu' untuk pekerja ini pada tanggal tersebut
-        $checkStmt = $pdo->prepare("
-            SELECT antrean_id FROM ftw_antrean_kesehatan
-            WHERE pekerja_id = ? AND tanggal_antrean = CAST(? AS date) AND status_antrean = ?
-        ");
-        $checkStmt->execute([$pekerjaId, $tanggal, Constants::ANTREAN_MENUNGGU]);
-        if ($checkStmt->fetch()) {
-            Response::conflict("Pekerja '{$pekerja['nama_pekerja']}' sudah berada dalam antrean aktif untuk tanggal {$tanggal}.");
+        // Map jenis_pekerjaan string -> pekerjaan_id
+        $pekerjaanRows = $pdo->query("SELECT pekerjaan_id, jenis_pekerjaan FROM ftw_pekerjaan")->fetchAll();
+        $lowerPekerjaanMap = [];
+        foreach ($pekerjaanRows as $pr) {
+            $lowerPekerjaanMap[mb_strtolower(trim($pr['jenis_pekerjaan']), 'UTF-8')] = (int)$pr['pekerjaan_id'];
+        }
+        $pekerjaanId = $lowerPekerjaanMap[mb_strtolower($jenisPekerjaan, 'UTF-8')] ?? null;
+        if ($pekerjaanId === null) {
+            Response::validation("Jenis Pekerjaan '{$jenisPekerjaan}' tidak dikenal.");
         }
 
         $insertStmt = $pdo->prepare("
@@ -824,14 +847,49 @@ class AntreanKesehatanController {
             )
             VALUES (?, ?, ?, ?, ?)
         ");
+        $updatePekerjaStmt = $pdo->prepare("
+            UPDATE ftw_pekerja
+            SET pekerjaan_id = ?, nama_pekerjaan = ?, deskripsi_pekerjaan = ?, area_kerja = ?, nama_safety = ?
+            WHERE pekerja_id = ?
+        ");
         $userName = $user['nama_lengkap'] ?? $user['email'] ?? 'Petugas Medis';
-        $insertStmt->execute([
-            $pekerjaId,
-            $tanggal,
-            Constants::ANTREAN_MENUNGGU,
-            $catatan !== '' ? $catatan : null,
-            $userName,
-        ]);
+
+        $pdo->beginTransaction();
+        try {
+            // Cek apakah sudah ada antrean berstatus 'menunggu' untuk pekerja ini pada tanggal tersebut
+            $checkStmt = $pdo->prepare("
+                SELECT antrean_id FROM ftw_antrean_kesehatan
+                WHERE pekerja_id = ? AND tanggal_antrean = CAST(? AS date) AND status_antrean = ?
+            ");
+            $checkStmt->execute([$pekerjaId, $tanggal, Constants::ANTREAN_MENUNGGU]);
+            if ($checkStmt->fetch()) {
+                Response::conflict("Pekerja '{$pekerja['nama_pekerja']}' sudah berada dalam antrean aktif untuk tanggal {$tanggal}.");
+            }
+
+            $updatePekerjaStmt->execute([
+                $pekerjaanId,
+                $namaPekerjaan,
+                $deskripsiPekerjaan,
+                $areaKerja,
+                $namaSafety,
+                $pekerjaId,
+            ]);
+
+            $insertStmt->execute([
+                $pekerjaId,
+                $tanggal,
+                Constants::ANTREAN_MENUNGGU,
+                $catatan !== '' ? $catatan : null,
+                $userName,
+            ]);
+
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
 
         Response::json([
             'success' => true,
