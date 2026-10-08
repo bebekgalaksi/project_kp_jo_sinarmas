@@ -1135,6 +1135,113 @@ Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle la
   `z-index:200` sedangkan `.dk-overlay` `z-index:1000`, sehingga toast di sana
   sepenuhnya tertutup modal. Disarankan menerapkan banner inline yang sama.
 
+## Deploy dev8 — 2026-10-07 #9 (snapshot penugasan antrean)
+
+Memindahkan **penugasan** (pekerjaan / area kerja / safety) dari master
+`ftw_pekerja` menjadi **snapshot per baris antrean** (`ftw_antrean_kesehatan`),
+agar Rekap menampilkan penugasan **pada saat pemeriksaan** (akurasi laporan
+historis). `ftw_pekerja` kini menyimpan **identitas + `nama_safety_vendor`** saja.
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `AntreanKesehatanController` — tulis/baca snapshot penugasan pada baris antrean; `PekerjaController` — master identitas + `nama_safety_vendor` saja (kolom penugasan dibuang); `LookupController` — opsi area kerja bersumber dari snapshot antrean; `RekapController` — join snapshot `ar ON ar.kesehatan_id = h.kesehatan_id`, fallback `OUTER APPLY` **hanya** untuk pekerja tanpa pemeriksaan (`h.kesehatan_id IS NULL`) |
+| Database | Tambah 6 kolom snapshot ke `ftw_antrean_kesehatan` (`pekerjaan_id`, `nama_pekerjaan`, `deskripsi_pekerjaan`, `area_kerja`, `nama_safety`, `nama_safety_vendor`), backfill best-effort, lalu **drop** kolom penugasan `ftw_pekerja` (`pekerjaan_id`, `nama_pekerjaan`, `deskripsi_pekerjaan`, `area_kerja`, `nama_safety`) — **`nama_safety_vendor` dipertahankan** |
+| Frontend | `DataPekerjaPage` — buang penugasan, pertahankan safety vendor; `DataKesehatanPage` — antrean sebagai sumber penugasan, bersihkan prefill/filter lama |
+
+> **Urutan deploy wajib: backup → jalankan migrasi → upload PHP + bundle.**
+> Berbeda dari rencana §7 ("upload PHP dulu lalu migrasi"): PHP baru
+> mereferensikan kolom snapshot yang belum ada → 500 bila urutan dibalik.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `backend/migrations/2026-10-07_ftw_antrean_penugasan_snapshot.sql` | 3.337 | `228D97589EFAD0F4546E356BC2C5A5EB` |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 37.682 | `4BC6C3188B261FFD1E95A20840357F6E` |
+| `backend/src/Modules/FitToWork/PekerjaController.php` | 35.809 | `8D8EBC5EDEE51D5E1D97077401FAF37B` |
+| `backend/src/Modules/FitToWork/LookupController.php` | 8.383 | `3958284A9302629189D62874E9CD4451` |
+| `backend/src/Modules/FitToWork/RekapController.php` | 24.872 | `CA23A6FAF3D236AF6D629D534018D218` |
+| `index.html` | 557 | `ECC06D6B15D416DC1485E49304EB8C69` |
+| `assets/index-BEreelAf.js` | 427.400 | `9A3DFA0D1C79E3D1C6D55DDF0906909C` |
+| `assets/index-RN1c8WZb.css` | 90.283 | `048A463F76750324E10C2051E9A25FC1` |
+
+Bundle lama `index-Lc3dg6do.js` + `index-Cr_wuc2B.css` dihapus. `.env` server tidak disentuh.
+
+### Migrasi DB dijalankan
+
+`sqlcmd` pada `fittowork_db` (server `deploy@10.251.90.78`), hasil verifikasi:
+`drop_pekerja_area = OK`, `add_antrean_area = OK`, `keep_safety_vendor = OK`.
+Migrasi idempoten (guard `COL_LENGTH`, dynamic SQL backfill, `USE [fittowork_db]`).
+
+### Backup & rollback
+
+**File** di `backend\deploy_backup\20261007_6_predeploy\`:
+
+| File backup | Ukuran | MD5 |
+|---|---|---|
+| `AntreanKesehatanController.php` | 39.017 | `0B9130B11992FC43D4172611C43BF950` |
+| `PekerjaController.php` | 40.133 | `96BF9BB0C56C6B16F362F9FA5F113F2E` |
+| `LookupController.php` | 8.364 | `5E44135A04325B546808D014B1F14D0A` |
+| `RekapController.php` | 22.024 | `4797D752412BC4875BC21802474CFB8A` |
+| `index.html.frontend` | 557 | `EE553B61C0F6602849154979EB5F9436` |
+| `index-Lc3dg6do.js` | 429.314 | `986D511A146AA01CEA2CC6A8BD5F2996` |
+| `index-Cr_wuc2B.css` | 90.446 | `1B263066EF1A9B79DCF6AD297A110029` |
+
+**Database** — snapshot sebelum migrasi destruktif:
+
+| Tabel snapshot | Baris |
+|---|---|
+| `dbo.ftw_pekerja_bak_20261007` | 16 |
+| `dbo.ftw_antrean_kesehatan_bak_20261007` | 15 |
+| `dbo.ftw_kesehatan_bak_20261007` | 3 |
+
+> Keputusan: tabel snapshot DB **disimpan dulu** (volume kecil, masih berguna
+> untuk rollback). Dicatat sebagai follow-up, belum di-drop.
+
+```powershell
+$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
+$B = "$R\backend\deploy_backup\20261007_6_predeploy"
+copy /Y "$B\AntreanKesehatanController.php" "$R\backend\src\Modules\FitToWork\"
+copy /Y "$B\PekerjaController.php"          "$R\backend\src\Modules\FitToWork\"
+copy /Y "$B\LookupController.php"           "$R\backend\src\Modules\FitToWork\"
+copy /Y "$B\RekapController.php"            "$R\backend\src\Modules\FitToWork\"
+copy /Y "$B\index.html.frontend"            "$R\index.html"
+copy /Y "$B\index-Lc3dg6do.js"              "$R\assets\"
+copy /Y "$B\index-Cr_wuc2B.css"             "$R\assets\"
+# Hapus bundle baru index-BEreelAf.js + index-RN1c8WZb.css
+```
+
+Rollback DB (mengembalikan kolom penugasan `ftw_pekerja` + menghapus kolom
+snapshot `ftw_antrean_kesehatan`) dilakukan dengan menyalin balik dari tabel
+`*_bak_20261007` sesuai `dump.sql` sebelum-deploy.
+
+### Hasil verifikasi (2026-10-08)
+
+| Uji | Hasil |
+|---|---|
+| Row count tidak berubah: `ftw_pekerja`=16, `ftw_antrean_kesehatan`=15, `ftw_kesehatan`=3 | ✓ |
+| Skema `ftw_pekerja` | 10 kolom; kolom penugasan hilang, `nama_safety_vendor` ada ✓ |
+| Skema `ftw_antrean_kesehatan` | 15 kolom; 6 kolom snapshot ada ✓ |
+| Data snapshot antrean terisi (mis. `nama_pekerjaan`/`area_kerja`/`nama_safety`) | ✓ |
+| Integritas file (MD5 lokal = server, 4 PHP + migrasi + 3 aset) | ✓ |
+| `GET /`, `/api/health`, bundle JS & CSS baru | 200 ✓ |
+| Bundle/aset lama (`index-Lc3dg6do.js`, `index-Cr_wuc2B.css`, dll.) | 404 ✓ |
+| `index.html` disajikan | mereferensikan `index-BEreelAf.js` + `index-RN1c8WZb.css` ✓ |
+| `php -l` di server (4 file) | bersih ✓ |
+| Apache `error_log` | tanpa PHP error baru pasca-deploy (terakhir pra-deploy `10/07 08:17`) ✓ |
+
+Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle lama.
+
+### Catatan tindak lanjut
+
+- Tabel snapshot `*_bak_20261007` masih ada di produksi; hapus setelah masa
+  observasi aman.
+- Minor terdefer (dari review akhir): unique index pada
+  `ftw_antrean_kesehatan.kesehatan_id` (invariant 1:1), index pendukung join
+  `kesehatan_id`, dan `deskripsi_pekerjaan` yang di-SELECT namun tak di-emit.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
@@ -1143,3 +1250,6 @@ Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle la
 - Migrasi role: `backend/migrations/2026-09-23_restore_master_superadmin.sql`
 - Migrasi tanggal lahir: `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql`
 - Migrasi split safety: `backend/migrations/2026-10-06_split_safety_columns.sql`
+- Desain snapshot penugasan: `docs/superpowers/specs/2026-10-07-antrean-penugasan-snapshot-design.md`
+- Rencana snapshot penugasan: `docs/superpowers/plans/2026-10-07-antrean-penugasan-snapshot.md`
+- Migrasi snapshot penugasan: `backend/migrations/2026-10-07_ftw_antrean_penugasan_snapshot.sql`
