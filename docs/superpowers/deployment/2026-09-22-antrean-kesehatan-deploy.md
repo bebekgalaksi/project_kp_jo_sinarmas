@@ -1242,6 +1242,53 @@ Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle la
   `ftw_antrean_kesehatan.kesehatan_id` (invariant 1:1), index pendukung join
   `kesehatan_id`, dan `deskripsi_pekerjaan` yang di-SELECT namun tak di-emit.
 
+## Deploy dev8 — 2026-10-09 #10 (tandai variabel penyebab UNFIT)
+
+Menandai **variabel yang menyebabkan status UNFIT** di dua tempat: **form input
+kesehatan** (banner + badge per field) dan **modal detail Rekap** (baris
+penyebab). Murni perubahan **frontend** — tanpa perubahan backend, DB, atau
+ambang batas.
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Frontend | Baru `src/pages/fittowork/unfitReasons.js` — helper bersama `getUnfitReasons` / `calculateStatus` (satu sumber kebenaran; ambang batas disalin persis dari logika lama). `DataKesehatanPage` memakai helper (banner `Status UNFIT` + `Penyebab: …`, badge `penyebab unfit` per field). `RekapPage` menandai baris penyebab di modal detail (aman untuk data lama `null`). CSS penanda di kedua file CSS. |
+
+Copy tetap: judul banner `Status UNFIT`, isi `Penyebab: ` + nama variabel
+dipisah koma, label field `penyebab unfit`.
+
+### File yang di-deploy
+
+| File | Ukuran | MD5 |
+|---|---|---|
+| `index.html` | 557 | `A25B2B74D38B554B5EE517CAF1E2F55C` |
+| `assets/index-7dS9YF5F.js` | 431.102 | `A0F4DB9697FFB82CD4DFE546474D93CD` |
+| `assets/index-ay2F0p6g.css` | 92.320 | `04046A8A408AA0D00371CEB52B435744` |
+
+Bundle lama `index-BEreelAf.js` + `index-RN1c8WZb.css` dihapus. `.env` server
+tidak disentuh.
+
+### Backup & rollback
+
+**File** di `backend\deploy_backup\20261009_1_predeploy_ui\`:
+`index.html.frontend`, `index-BEreelAf.js`, `index-RN1c8WZb.css`.
+
+Rollback: salin balik ketiga file ke lokasi semula, lalu hapus bundle baru.
+
+### Hasil verifikasi
+
+| Uji | Hasil |
+|---|---|
+| Integritas file (MD5 lokal = server, index.html + 2 aset) | ✓ |
+| `GET /`, `/api/health`, bundle JS & CSS baru | 200 ✓ |
+| Bundle/aset lama (`index-BEreelAf.js`, `index-RN1c8WZb.css`) | 404 ✓ |
+| `index.html` disajikan | mereferensikan `index-7dS9YF5F.js` + `index-ay2F0p6g.css` ✓ |
+| Build & lint lokal (`vite build`, `oxlint`) | bersih ✓ |
+| Uji logika helper (13 kasus: single/multi-cause, Romberg boolean, data lama `null`) | 13/13 lulus ✓ |
+
+Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle lama.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
