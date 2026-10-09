@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { listRekap, getAllLookups, exportRekap, exportRekapKartu } from './api';
+import { getUnfitReasons } from './unfitReasons';
 import './RekapPage.css';
 
 export default function RekapPage() {
@@ -39,6 +40,33 @@ export default function RekapPage() {
   const [appliedVendor, setAppliedVendor] = useState('all');
   const [appliedKaryawan, setAppliedKaryawan] = useState('all');
   const searchInputRef = useRef(null);
+
+  // ── Penyebab UNFIT (modal detail) ──
+  // Petakan baris Rekap ke bentuk form agar bisa memakai helper yang sama.
+  // romberg_test dari backend bisa boolean -> dinormalkan dulu seperti tampilan.
+  const rekapUnfitReasons = useMemo(() => {
+    if (!selectedPekerja || selectedPekerja.status_kondisi !== 'UNFIT') return [];
+    const rombergRaw = selectedPekerja.romberg_test;
+    const rombergNormalized =
+      rombergRaw !== null && rombergRaw !== undefined && rombergRaw !== ''
+        ? (typeof rombergRaw === 'boolean' ? (rombergRaw ? 'Positif' : 'Negatif') : String(rombergRaw))
+        : '';
+    return getUnfitReasons({
+      tekanan_darah: selectedPekerja.tekanan_darah ?? '',
+      romberg_test: rombergNormalized,
+      suhu: selectedPekerja.suhu ?? '',
+      nadi: selectedPekerja.nadi ?? '',
+      spo2: selectedPekerja.spo2 ?? '',
+      penyakit_sekarang: selectedPekerja.penyakit_sekarang ?? '',
+      riwayat_penyakit: selectedPekerja.riwayat_penyakit ?? ''
+    });
+  }, [selectedPekerja]);
+
+  // Baris hanya ditandai jika memang penyebab DAN nilainya benar-benar ada
+  // (data lama bisa null/kosong -> tampil '-' dan tidak perlu ditandai).
+  const isRekapUnfitCause = (key, rawValue) =>
+    rekapUnfitReasons.includes(key) &&
+    rawValue !== null && rawValue !== undefined && String(rawValue).trim() !== '';
 
   const handleSignOut = () => {
     logout();
@@ -731,13 +759,34 @@ export default function RekapPage() {
                     <span className="dk-badge-count pending" style={{ fontSize: '0.68rem', padding: '0.12rem 0.5rem' }}>Belum Diperiksa</span>
                   )}
                 </p>
-                <p><strong>Tekanan Darah:</strong> {selectedPekerja.tekanan_darah || '-'}</p>
-                <p><strong>Suhu:</strong> {selectedPekerja.suhu ? `${selectedPekerja.suhu} °C` : '-'}</p>
-                <p><strong>Nadi:</strong> {selectedPekerja.nadi ? `${selectedPekerja.nadi} x/menit` : '-'}</p>
-                <p><strong>SpO2:</strong> {selectedPekerja.spo2 ? `${selectedPekerja.spo2} %` : '-'}</p>
-                <p><strong>Romberg Test:</strong> {selectedPekerja.romberg_test !== null && selectedPekerja.romberg_test !== undefined && selectedPekerja.romberg_test !== '' ? (typeof selectedPekerja.romberg_test === 'boolean' ? (selectedPekerja.romberg_test ? 'Positif' : 'Negatif') : String(selectedPekerja.romberg_test)) : '-'}</p>
-                <p><strong>Penyakit Sekarang:</strong> {selectedPekerja.penyakit_sekarang || '-'}</p>
-                <p><strong>Riwayat Penyakit:</strong> {selectedPekerja.riwayat_penyakit || '-'}</p>
+                <p className={isRekapUnfitCause('tekanan_darah', selectedPekerja.tekanan_darah) ? 'rekap-detail-unfit' : undefined}>
+                  <strong>Tekanan Darah:</strong> {selectedPekerja.tekanan_darah || '-'}
+                  {isRekapUnfitCause('tekanan_darah', selectedPekerja.tekanan_darah) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                </p>
+                <p className={isRekapUnfitCause('suhu', selectedPekerja.suhu) ? 'rekap-detail-unfit' : undefined}>
+                  <strong>Suhu:</strong> {selectedPekerja.suhu ? `${selectedPekerja.suhu} °C` : '-'}
+                  {isRekapUnfitCause('suhu', selectedPekerja.suhu) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                </p>
+                <p className={isRekapUnfitCause('nadi', selectedPekerja.nadi) ? 'rekap-detail-unfit' : undefined}>
+                  <strong>Nadi:</strong> {selectedPekerja.nadi ? `${selectedPekerja.nadi} x/menit` : '-'}
+                  {isRekapUnfitCause('nadi', selectedPekerja.nadi) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                </p>
+                <p className={isRekapUnfitCause('spo2', selectedPekerja.spo2) ? 'rekap-detail-unfit' : undefined}>
+                  <strong>SpO2:</strong> {selectedPekerja.spo2 ? `${selectedPekerja.spo2} %` : '-'}
+                  {isRekapUnfitCause('spo2', selectedPekerja.spo2) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                </p>
+                <p className={isRekapUnfitCause('romberg_test', selectedPekerja.romberg_test) ? 'rekap-detail-unfit' : undefined}>
+                  <strong>Romberg Test:</strong> {selectedPekerja.romberg_test !== null && selectedPekerja.romberg_test !== undefined && selectedPekerja.romberg_test !== '' ? (typeof selectedPekerja.romberg_test === 'boolean' ? (selectedPekerja.romberg_test ? 'Positif' : 'Negatif') : String(selectedPekerja.romberg_test)) : '-'}
+                  {isRekapUnfitCause('romberg_test', selectedPekerja.romberg_test) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                </p>
+                <p className={isRekapUnfitCause('penyakit_sekarang', selectedPekerja.penyakit_sekarang) ? 'rekap-detail-unfit' : undefined}>
+                  <strong>Penyakit Sekarang:</strong> {selectedPekerja.penyakit_sekarang || '-'}
+                  {isRekapUnfitCause('penyakit_sekarang', selectedPekerja.penyakit_sekarang) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                </p>
+                <p className={isRekapUnfitCause('riwayat_penyakit', selectedPekerja.riwayat_penyakit) ? 'rekap-detail-unfit' : undefined}>
+                  <strong>Riwayat Penyakit:</strong> {selectedPekerja.riwayat_penyakit || '-'}
+                  {isRekapUnfitCause('riwayat_penyakit', selectedPekerja.riwayat_penyakit) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                </p>
                 <p><strong>Petugas Medis:</strong> {selectedPekerja.petugas_medis || '-'}</p>
                 <p><strong>Status Dilengkapi:</strong> {selectedPekerja.status_dilengkapi ? 'Ya' : 'Tidak'}</p>
               </div>

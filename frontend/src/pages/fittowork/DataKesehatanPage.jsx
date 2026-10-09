@@ -16,7 +16,19 @@ import {
   deleteAntrean,
   getAllLookups
 } from './api';
+import { getUnfitReasons, calculateStatus } from './unfitReasons';
 import './DataKesehatanPage.css';
+
+// Nama manusiawi tiap variabel penyebab UNFIT (untuk banner).
+const UNFIT_FIELD_LABELS = {
+  tekanan_darah: 'Tekanan Darah',
+  romberg_test: 'Romberg Test',
+  suhu: 'Suhu',
+  nadi: 'Nadi',
+  spo2: 'SpO2',
+  penyakit_sekarang: 'Penyakit Sekarang',
+  riwayat_penyakit: 'Riwayat Penyakit'
+};
 
 const getCurrentDateTimeLocal = () => {
   const now = new Date();
@@ -350,54 +362,11 @@ export default function DataKesehatanPage() {
     }
   };
 
-  const calculateStatus = (currentForm) => {
-    try {
-      // 1. Tekanan Darah (Sys: 100-140, Dia: 60-90)
-      const tdParts = (currentForm.tekanan_darah || '').split('/');
-      if (tdParts.length !== 2) return 'UNFIT';
-      const sys = parseInt(tdParts[0], 10);
-      const dia = parseInt(tdParts[1], 10);
-      if (isNaN(sys) || isNaN(dia)) return 'UNFIT';
-      if (sys < 100 || sys > 140) return 'UNFIT';
-      if (dia < 60 || dia > 90) return 'UNFIT';
-
-      // 2. Romberg Test
-      if (currentForm.romberg_test !== 'Negatif') return 'UNFIT';
-
-      // 3. Suhu (36 - 37.5)
-      const suhu = parseFloat(currentForm.suhu);
-      if (isNaN(suhu) || suhu < 36 || suhu > 37.5) return 'UNFIT';
-
-      // 4. Nadi (60 - 90)
-      const nadi = parseInt(currentForm.nadi, 10);
-      if (isNaN(nadi) || nadi < 60 || nadi > 90) return 'UNFIT';
-
-      // 5. SpO2 (>= 96)
-      const spo2 = parseInt(currentForm.spo2, 10);
-      if (isNaN(spo2) || spo2 < 96) return 'UNFIT';
-
-      // Helper for ISBLANK
-      const isBlank = (val) => {
-        if (!val) return true;
-        const s = val.trim().toLowerCase();
-        return s === '' || s === '-' || s === 'tidak ada' || s === 'tidak' || s === 'nihil' || s === 'none' || s === 'n/a' || s === 'na';
-      };
-
-      // 6. Penyakit Sekarang (ISBLANK)
-      if (!isBlank(currentForm.penyakit_sekarang)) return 'UNFIT';
-
-      // 7. Riwayat Penyakit (UNFIT jika ada Epilepsi, Vertigo, atau Jantung)
-      if (currentForm.riwayat_penyakit) {
-        const riwayat = currentForm.riwayat_penyakit.toLowerCase();
-        const isPenyakitTerlarang = ['epilepsi', 'vertigo', 'jantung'].some(keyword => riwayat.includes(keyword));
-        if (isPenyakitTerlarang) return 'UNFIT';
-      }
-
-      return 'FIT';
-    } catch (e) {
-      return 'UNFIT';
-    }
-  };
+  // Penyebab UNFIT dihitung dari helper bersama (satu sumber kebenaran) untuk
+  // menandai field yang membuat pekerja UNFIT.
+  const unfitReasons = useMemo(() => getUnfitReasons(form), [form]);
+  const isUnfitForm = form.status_kondisi === 'UNFIT';
+  const isUnfitCause = (key) => isUnfitForm && unfitReasons.includes(key);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -1107,6 +1076,19 @@ export default function DataKesehatanPage() {
 
             <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown}>
               <div className="dk-modal-body">
+                {isUnfitForm && unfitReasons.length > 0 && (
+                  <div className="dk-unfit-banner" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                      <line x1="12" y1="9" x2="12" y2="13" />
+                      <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                    <div className="dk-unfit-banner-text">
+                      <strong>Status UNFIT</strong>
+                      <span>Penyebab: {unfitReasons.map((key) => UNFIT_FIELD_LABELS[key] || key).join(', ')}</span>
+                    </div>
+                  </div>
+                )}
                 <div className="dk-form-grid">
                   <div className="dk-form-group">
                     <label className="dk-form-label">Waktu & Tanggal Pemeriksaan <span style={{ color: 'red' }}>*</span></label>
@@ -1142,36 +1124,46 @@ export default function DataKesehatanPage() {
                       }}
                     />
                   </div>
-                  <div className="dk-form-group">
-                    <label className="dk-form-label">Tekanan Darah (cth. 120/80) <span style={{ color: 'red' }}>*</span></label>
+                  <div className={`dk-form-group${isUnfitCause('tekanan_darah') ? ' dk-field-unfit' : ''}`}>
+                    <label className="dk-form-label">Tekanan Darah (cth. 120/80) <span style={{ color: 'red' }}>*</span>
+                      {isUnfitCause('tekanan_darah') && <span className="dk-unfit-tag">penyebab unfit</span>}
+                    </label>
                     <input
                       type="text" className="dk-form-input" name="tekanan_darah"
                       placeholder="120/80" value={form.tekanan_darah} onChange={handleChange} required
                     />
                   </div>
-                  <div className="dk-form-group">
-                    <label className="dk-form-label">Nadi (x/mnt) <span style={{ color: 'red' }}>*</span></label>
+                  <div className={`dk-form-group${isUnfitCause('nadi') ? ' dk-field-unfit' : ''}`}>
+                    <label className="dk-form-label">Nadi (x/mnt) <span style={{ color: 'red' }}>*</span>
+                      {isUnfitCause('nadi') && <span className="dk-unfit-tag">penyebab unfit</span>}
+                    </label>
                     <input
                       type="number" className="dk-form-input" name="nadi"
                       placeholder="80" value={form.nadi} onChange={handleChange} required
                     />
                   </div>
-                  <div className="dk-form-group">
-                    <label className="dk-form-label">Suhu (°C) <span style={{ color: 'red' }}>*</span></label>
+                  <div className={`dk-form-group${isUnfitCause('suhu') ? ' dk-field-unfit' : ''}`}>
+                    <label className="dk-form-label">Suhu (°C) <span style={{ color: 'red' }}>*</span>
+                      {isUnfitCause('suhu') && <span className="dk-unfit-tag">penyebab unfit</span>}
+                    </label>
                     <input
                       type="number" step="0.1" className="dk-form-input" name="suhu"
                       placeholder="36.5" value={form.suhu} onChange={handleChange} required
                     />
                   </div>
-                  <div className="dk-form-group">
-                    <label className="dk-form-label">SpO2 (%) <span style={{ color: 'red' }}>*</span></label>
+                  <div className={`dk-form-group${isUnfitCause('spo2') ? ' dk-field-unfit' : ''}`}>
+                    <label className="dk-form-label">SpO2 (%) <span style={{ color: 'red' }}>*</span>
+                      {isUnfitCause('spo2') && <span className="dk-unfit-tag">penyebab unfit</span>}
+                    </label>
                     <input
                       type="number" className="dk-form-input" name="spo2"
                       placeholder="98" value={form.spo2} onChange={handleChange} required
                     />
                   </div>
-                  <div className="dk-form-group">
-                    <label className="dk-form-label">Romberg Test <span style={{ color: 'red' }}>*</span></label>
+                  <div className={`dk-form-group${isUnfitCause('romberg_test') ? ' dk-field-unfit' : ''}`}>
+                    <label className="dk-form-label">Romberg Test <span style={{ color: 'red' }}>*</span>
+                      {isUnfitCause('romberg_test') && <span className="dk-unfit-tag">penyebab unfit</span>}
+                    </label>
                     <select
                       className="dk-form-select" name="romberg_test"
                       value={form.romberg_test} onChange={handleChange} required
@@ -1180,15 +1172,19 @@ export default function DataKesehatanPage() {
                       <option value="Positif">Positif</option>
                     </select>
                   </div>
-                  <div className="dk-form-group full-col">
-                    <label className="dk-form-label">Penyakit Sekarang <span style={{ color: 'red' }}>*</span></label>
+                  <div className={`dk-form-group full-col${isUnfitCause('penyakit_sekarang') ? ' dk-field-unfit' : ''}`}>
+                    <label className="dk-form-label">Penyakit Sekarang <span style={{ color: 'red' }}>*</span>
+                      {isUnfitCause('penyakit_sekarang') && <span className="dk-unfit-tag">penyebab unfit</span>}
+                    </label>
                     <textarea
                       className="dk-form-textarea" name="penyakit_sekarang"
                       placeholder="Tulis '-' atau 'Tidak ada' jika sehat..." value={form.penyakit_sekarang} onChange={handleChange} required
                     />
                   </div>
-                  <div className="dk-form-group full-col">
-                    <label className="dk-form-label">Riwayat Penyakit Dahulu <span style={{ color: 'red' }}>*</span></label>
+                  <div className={`dk-form-group full-col${isUnfitCause('riwayat_penyakit') ? ' dk-field-unfit' : ''}`}>
+                    <label className="dk-form-label">Riwayat Penyakit Dahulu <span style={{ color: 'red' }}>*</span>
+                      {isUnfitCause('riwayat_penyakit') && <span className="dk-unfit-tag">penyebab unfit</span>}
+                    </label>
                     <textarea
                       className="dk-form-textarea" name="riwayat_penyakit"
                       placeholder="Tulis '-' atau 'Tidak ada' jika nihil..." value={form.riwayat_penyakit} onChange={handleChange} required
