@@ -4,13 +4,13 @@
   top: 0;
   z-index: 100;
   background: #ffffff;
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-  animation: slideDownFade 0.4s ease-out forwards;
+  border-bottom: 1px solid #e8edf3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  animation: slideDownFade 0.3s ease-out forwards;
 }
 
 @keyframes slideDownFade {
-  from { opacity: 0; transform: translateY(-12px); }
+  from { opacity: 0; transform: translateY(-8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
@@ -21,164 +21,199 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 2rem;
+  padding: 0.75rem 2rem;
 }
 
-/* ─── Left ──────────────────────────────────────────── */
+/* ─── Left Section: Brand & Module Tag ───────────────── */
 .navbar-left {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .navbar-brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
   text-decoration: none;
 }
 
 .navbar-brand-logo {
-  height: 24px;
+  height: 42px;
+  max-height: 44px;
   width: auto;
   object-fit: contain;
   display: block;
 }
 
-.brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-primary);
-}
-
-.brand-text {
-  font-weight: 800;
-  font-size: 0.9rem;
-  color: var(--color-text-main);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+@media (max-width: 640px) {
+  .navbar-brand-logo {
+    height: 34px;
+    max-height: 36px;
+  }
 }
 
 .brand-sub {
   font-weight: 700;
-  font-size: 0.7rem;
-  color: var(--color-primary);
-  background: var(--color-primary-light);
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-sm);
-  margin-left: 0.25rem;
-  letter-spacing: 0.05em;
+  font-size: 0.72rem;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 0.28rem 0.65rem;
+  border-radius: 6px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+.navbar-brand:hover .brand-sub {
+  background: #e2e8f0;
+  color: #1e293b;
 }
 
 /* ─── Module Badge ──────────────────────────────────── */
 .module-badge {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 0.3rem 0.7rem;
-  border-radius: 20px;
+  padding: 0.28rem 0.75rem;
+  border-radius: 6px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  line-height: 1;
+  transition: all 0.2s ease;
 }
 
 .module-badge.fit-to-work {
-  background: rgba(249, 115, 22, 0.1);
-  color: var(--color-primary);
-  border: 1px solid var(--color-primary-border);
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.module-badge.fit-to-work:hover {
+  background: #ffedd5;
+  border-color: #fdba74;
 }
 
 .module-badge.inspeksi {
-  background: var(--color-success-light);
-  color: var(--color-success);
-  border: 1px solid var(--color-success-border);
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
 }
 
-/* ─── Nav Links ─────────────────────────────────────── */
-.navbar-nav {
-  display: flex;
-  gap: 1.5rem;
-  align-items: center;
+.module-badge.kelola-pengguna {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
 }
 
-.nav-link {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-decoration: none;
-  padding: 0.4rem 0;
-  position: relative;
-  transition: color var(--transition-fast);
+.module-badge.profil-akun {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
 }
 
-.nav-link:hover {
-  color: var(--color-text-main);
+.module-badge-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #ea580c;
+  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.2);
 }
 
-.nav-link::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: var(--color-primary);
-  transition: width var(--transition-normal);
-  border-radius: 2px;
-}
-
-.nav-link:hover::after,
-.nav-link.active::after {
-  width: 100%;
-}
-
-.nav-link.active {
-  color: var(--color-text-main);
-}
-
-/* ─── Right ─────────────────────────────────────────── */
+/* ─── Right Section: Action Buttons & Profile ────────── */
 .navbar-right {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
-.admin-users-btn {
-  display: flex;
+/* Base button style for consistent geometry */
+.navbar-action-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  gap: 0.45rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--color-text-muted);
-  padding: 0.4rem 0.75rem;
-  border-radius: var(--radius-sm);
-  background: none;
-  border: 1.5px solid var(--color-border-input);
-  transition: all var(--transition-fast);
+  padding: 0.45rem 0.85rem;
+  border-radius: 7px;
+  text-decoration: none;
   cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  line-height: 1;
+  font-family: inherit;
+}
+
+.navbar-action-btn svg {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.navbar-action-btn:hover svg {
+  transform: scale(1.08);
+}
+
+/* ─── Action Button: Kelola Pengguna (Superadmin) ───── */
+.admin-users-btn {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
 }
 
 .admin-users-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: #334155;
+  color: #ffffff;
+  border-color: #334155;
+  box-shadow: 0 2px 8px rgba(51, 65, 85, 0.2);
+  transform: translateY(-1px);
 }
 
+.admin-users-btn.active {
+  background: #334155;
+  color: #ffffff;
+  border-color: #334155;
+}
+
+/* ─── Action Button: Panduan ────────────────────────── */
+.panduan-btn {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.panduan-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+  transform: translateY(-1px);
+}
+
+.panduan-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+}
+
+/* ─── Action Button: Ganti Modul ────────────────────── */
 .switch-module-btn {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  background: var(--color-primary-light);
-  border: 1px solid var(--color-primary-border);
-  padding: 0.4rem 0.85rem;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  cursor: pointer;
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
 }
 
 .switch-module-btn:hover {
-  background: rgba(249, 115, 22, 0.18);
+  background: #ea580c;
+  color: #ffffff;
+  border-color: #ea580c;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
   transform: translateY(-1px);
 }
 
@@ -188,20 +223,22 @@
   align-items: center;
   gap: 0.65rem;
   padding-left: 0.85rem;
-  border-left: 1px solid var(--color-border);
+  margin-left: 0.25rem;
+  border-left: 1px solid #e2e8f0;
 }
 
 .user-avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 5px rgba(234, 88, 12, 0.25);
 }
 
 .user-info {
@@ -212,31 +249,55 @@
 .user-name {
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--color-text-main);
+  color: #0f172a;
+  line-height: 1.2;
 }
 
 .user-role-label {
   font-size: 0.68rem;
-  color: var(--color-text-muted);
-  text-transform: capitalize;
+  color: #64748b;
+  font-weight: 500;
 }
 
 /* ─── Sign Out ──────────────────────────────────────── */
 .signout-btn {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
-  background: none;
-  border: 1.5px solid var(--color-border-input);
-  padding: 0.35rem 0.8rem;
-  border-radius: 6px;
-  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #64748b;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 0.42rem 0.75rem;
+  border-radius: 7px;
+  transition: all 0.2s ease;
   cursor: pointer;
+  font-family: inherit;
 }
 
 .signout-btn:hover {
-  background: var(--color-danger-bg);
-  border-color: var(--color-danger-border);
-  color: var(--color-danger);
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+  box-shadow: 0 1px 4px rgba(220, 38, 38, 0.12);
+}
+
+@media (max-width: 900px) {
+  .user-info {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar-container {
+    padding: 0.6rem 1rem;
+  }
+  .navbar-action-btn span {
+    display: none;
+  }
+  .signout-btn span {
+    display: none;
+  }
 }

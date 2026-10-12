@@ -25,20 +25,16 @@ const LoginPage = () => {
     try {
       const userData = await login(username.trim(), password);
 
-      if (userData.roles.includes('superadmin')) {
+      if (userData.roles.includes('superadmin') || (userData.modules && userData.modules.length > 0)) {
         navigate('/select-module', { replace: true });
-      } else if (userData.modules.includes('fittowork')) {
-        navigate('/ftw', { replace: true });
-      } else if (userData.modules.includes('inspeksi')) {
-        navigate('/inspeksi', { replace: true });
       } else {
         setError('Akun Anda tidak memiliki akses ke modul manapun.');
       }
     } catch (err) {
       if (err.response?.status === 401 || err.response?.status === 404) {
-        setError('Nama lengkap atau password tidak valid.');
+        setError(err.response?.data?.detail || 'Nama lengkap atau password tidak valid.');
       } else {
-        setError('Gagal terhubung ke server.');
+        setError(err.response?.data?.detail || err.message || 'Gagal terhubung ke server.');
       }
     } finally {
       setIsLoading(false);
@@ -49,10 +45,9 @@ const LoginPage = () => {
     <div className="login-root">
       <div className="login-container">
         <div className="brand-logo-wrap">
-          <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="login-brand-logo" />
+          <img src={`${import.meta.env.BASE_URL}Logo_Sinarmas_Agribusiness_Food.svg`} alt="Sinarmas Agribusiness and Food" className="login-brand-logo" />
         </div>
         <h1 className="brand-title">EHFS Portal</h1>
-        <p className="brand-subtitle">Masuk untuk membuka sesi Fit to Work.</p>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="field-group">

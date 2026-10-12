@@ -506,10 +506,30 @@ input:focus, select:focus, textarea:focus {
 
 .header-brand-logo,
 .app-header-brand-logo {
-  height: 26px;
+  height: 42px;
+  max-height: 44px;
   width: auto;
   object-fit: contain;
   display: block;
+  transition: transform 0.2s ease;
+}
+
+.dp-header-brand {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  padding-left: 0.65rem;
+  border-left: 1.5px solid #cbd5e1;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .header-brand-logo,
+  .app-header-brand-logo {
+    height: 34px;
+    max-height: 36px;
+  }
 }
 
 .app-module-badge {

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import Navbar from '../../components/Navbar';
 import {
   listPekerja, createPekerja, updatePekerja, deletePekerja,
   getAllLookups,
@@ -26,6 +27,18 @@ function StatusBadge({ value }) {
   if (value === 'pending') return <span className="dk-badge pending">Pending</span>;
   return <span className="dk-badge default">{value || 'N/A'}</span>;
 }
+
+/* ─── Date Formatter (DD/MM/YYYY) ────────────────────── */
+const formatDateId = (val) => {
+  if (!val) return '—';
+  const clean = String(val).split('T')[0].trim();
+  const parts = clean.split('-');
+  if (parts.length === 3 && parts[0].length === 4) {
+    const [y, m, d] = parts;
+    return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+  }
+  return clean;
+};
 
 /* ─── Empty form factory ─────────────────────────────── */
 const EMPTY_FORM = {
@@ -143,11 +156,13 @@ export default function DataPekerjaPage() {
   // ── Keyboard Accessibility ──
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // 1. Clear search and blur if in search box
+      // 1. Clear search and blur if in search box with content
       if (e.target === searchInputRef.current && e.key === 'Escape') {
-        setSearch('');
-        searchInputRef.current?.blur();
-        return;
+        if (search) {
+          setSearch('');
+          searchInputRef.current?.blur();
+          return;
+        }
       }
 
       // 2. Global search shortcut '/' or 'Ctrl+K'
@@ -168,14 +183,14 @@ export default function DataPekerjaPage() {
           if (mdDelTarget) setMdDelTarget(null);
           else closeManageModal();
         }
-        else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
-          navigate('/ftw');
+        else {
+          navigate('/fittowork');
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modal, delTarget, viewTarget, importModal, manageOpen, mdDelTarget, navigate]);
+  }, [modal, delTarget, viewTarget, importModal, manageOpen, mdDelTarget, search, navigate]);
 
   // Autofocus first editable field when modal opens
   useEffect(() => {
@@ -508,56 +523,20 @@ export default function DataPekerjaPage() {
         <Toast msg={toast.msg} type={toast.type} onDone={() => setToast(null)} />
       )}
 
-      {/* ── Header ── */}
-      <header className="app-header">
-        <div className="app-header-container">
-          <div className="app-header-brand-wrap">
-            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-          </div>
-          <div className="app-header-right">
-            <div className="app-header-user">
-              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
-              <span className="app-header-username">{userName}</span>
-            </div>
-            {canSwitchModule && (
-              <button
-                id="switch-module-btn"
-                className="app-btn-switch-module"
-                onClick={() => navigate('/select-module')}
-                title="Pindah atau ganti modul aplikasi"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="16 3 21 3 21 8"></polyline>
-                  <line x1="4" y1="20" x2="21" y2="3"></line>
-                  <polyline points="21 16 21 21 16 21"></polyline>
-                  <line x1="15" y1="15" x2="21" y2="21"></line>
-                  <line x1="4" y1="4" x2="9" y2="9"></line>
-                </svg>
-                <span>Ganti Modul</span>
-              </button>
-            )}
-            <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* ── Unified Navigation Header ── */}
+      <Navbar activeModule="Fit to Work" />
 
       {/* ── Main ── */}
       <main className="dp-main">
         <div className="app-subpage-header">
           <div className="app-subpage-title-wrap">
-            <button className="app-subpage-back-btn" onClick={() => navigate('/ftw')} title="Kembali ke Dashboard Fit to Work">
+            <button className="app-subpage-back-btn" onClick={() => navigate('/fittowork')} title="Kembali ke Dashboard Fit to Work (Tekan ESC)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12" />
                 <polyline points="12 19 5 12 12 5" />
               </svg>
               <span>Kembali</span>
+              <kbd style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '4px', color: '#64748b', marginLeft: '0.2rem', fontWeight: 600 }}>ESC</kbd>
             </button>
             <div className="app-subpage-divider"></div>
             <div>
@@ -675,13 +654,7 @@ export default function DataPekerjaPage() {
                     >
                       <td style={{ color: '#94a3b8', fontSize: '0.78rem' }}>{idx + 1}</td>
                       <td style={{ fontWeight: 600 }}>{p.nama_pekerja}</td>
-                      <td>
-                        {p.tanggal_lahir
-                          ? new Date(p.tanggal_lahir).toLocaleDateString('id-ID', {
-                            day: '2-digit', month: '2-digit', year: 'numeric',
-                          })
-                          : '—'}
-                      </td>
+                      <td>{formatDateId(p.tanggal_lahir)}</td>
                       <td>{p.umur != null ? `${p.umur} thn` : '—'}</td>
                       <td>{p.nama_asal || p.asal_nama || asalList.find(a => String(a.asal_id) === String(p.asal_id))?.nama_asal || '—'}</td>
                       <td>{p.nama_vendor || p.vendor_nama || p.tipe_karyawan || p.karyawan_tipe || '—'}</td>
@@ -880,7 +853,7 @@ export default function DataPekerjaPage() {
 
                   {/* Tanggal Lahir */}
                   <div className="dp-form-group">
-                    <label className="dp-form-label">TANGGAL LAHIR</label>
+                    <label className="dp-form-label">TANGGAL LAHIR (TGL/BLN/THN)</label>
                     <input
                       name="tanggal_lahir"
                       type="date"
@@ -978,7 +951,7 @@ export default function DataPekerjaPage() {
                 </div>
                 <div className="dp-view-item">
                   <label>Tanggal Lahir</label>
-                  <span>{viewTarget.tanggal_lahir ? viewTarget.tanggal_lahir.split('T')[0] : '—'}</span>
+                  <span>{formatDateId(viewTarget.tanggal_lahir)}</span>
                 </div>
                 <div className="dp-view-item">
                   <label>Asal</label>
@@ -1082,7 +1055,10 @@ export default function DataPekerjaPage() {
                       <line x1="12" y1="8" x2="12.01" y2="8" />
                     </svg>
                     <span>
-                      Template Pekerja hanya memuat 5 kolom: <strong>Nama</strong> (Free input), <strong>Tanggal Lahir</strong> (Cth DD/MM/YYYY), <strong>Umur</strong> (Free input), <strong>Nama Vendor / Tipe Karyawan</strong> (Dropdown), dan <strong>Nama Safety Vendor</strong> (Free input).
+                      Format template:
+                      <br />• <strong>Vendor (4 kolom)</strong>: Nama, Tanggal Lahir (Cth Tanggal/Bulan/Tahun, 17/02/2004), Nama Vendor (Dropdown), Nama Safety Vendor.
+                      <br />• <strong>Karyawan (3 kolom)</strong>: Nama, Tanggal Lahir (Cth Tanggal/Bulan/Tahun), Tipe Karyawan (Dropdown).
+                      <br /><em>*Umur dihitung otomatis oleh sistem dari tanggal lahir.</em>
                     </span>
                   </div>
 

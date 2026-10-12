@@ -30,7 +30,7 @@ export const getUnfitReasons = (form) => {
 
   try {
     // 1. Tekanan Darah (Sys: 100-140, Dia: 60-90) — format "SYS/DIA"
-    const tdParts = safeStr(form.tekanan_darah).split('/');
+    const tdParts = safeStr(form.tekanan_darah).trim().split('/');
     if (tdParts.length !== 2) {
       reasons.push('tekanan_darah');
     } else {
@@ -44,8 +44,8 @@ export const getUnfitReasons = (form) => {
     // 2. Romberg Test (backend bisa boolean: true=Positif, false=Negatif)
     const romberg = typeof form.romberg_test === 'boolean'
       ? (form.romberg_test ? 'Positif' : 'Negatif')
-      : safeStr(form.romberg_test);
-    if (romberg !== 'Negatif') {
+      : safeStr(form.romberg_test).trim();
+    if (romberg && romberg !== 'Negatif') {
       reasons.push('romberg_test');
     }
 
@@ -85,4 +85,4 @@ export const getUnfitReasons = (form) => {
   return reasons;
 };
 
-export const calculateStatus = (form) => (getUnfitReasons(form).length ? 'UNFIT' : 'FIT');
+export const calculateStatus = (form) => (getUnfitReasons(form).length > 0 ? 'UNFIT' : 'FIT');

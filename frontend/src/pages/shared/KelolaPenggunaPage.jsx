@@ -2,6 +2,7 @@ import { customFetch as fetch } from '../../api/fetchWrapper';
 import { useState, useEffect, useMemo, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import Navbar from '../../components/Navbar';
 import './KelolaPenggunaPage.css';
 
 function getInitials(name) {
@@ -258,6 +259,27 @@ export default function KelolaPenggunaPage() {
     return () => clearTimeout(handler);
   }, [search]);
 
+  const handleBack = () => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/select-module');
+    }
+  };
+
+  // Navigasi kembali dengan tombol ESC (Escape) ketika modal tidak aktif
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !modal && !deleteTarget) {
+        handleBack();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [modal, deleteTarget, navigate]);
+
   // Reset page to 1 on search
   useEffect(() => {
     setPage(1);
@@ -368,59 +390,20 @@ export default function KelolaPenggunaPage() {
 
   return (
     <div className="kp-root">
-      <header className="app-header">
-        <div className="app-header-container">
-          <div className="app-header-brand-wrap">
-            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-            <span className="dp-header-brand">PORTAL EHFS</span>
-          </div>
-
-          <div className="app-header-right">
-            <div className="app-header-user">
-              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
-              <span className="app-header-username">{userName}</span>
-            </div>
-            <button
-              className="app-subpage-back-btn"
-              onClick={() => navigate('/select-module')}
-              title="Pindah ke pilihan modul"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
-                <polyline points="16 3 21 3 21 8" />
-                <line x1="4" y1="20" x2="21" y2="3" />
-                <polyline points="21 16 21 21 16 21" />
-                <line x1="15" y1="15" x2="21" y2="21" />
-                <line x1="4" y1="4" x2="9" y2="9" />
-              </svg>
-              <span>Ganti Modul</span>
-            </button>
-            <button
-              id="sign-out-btn"
-              className="app-btn-signout"
-              onClick={() => { logout(); navigate('/login'); }}
-              title="Keluar dari akun"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* ── Unified Navigation Header ── */}
+      <Navbar activeModule="Kelola Pengguna" showTabs={false} />
 
       {/* -- Main -- */}
       <main className="dp-main">
         <div className="app-subpage-header">
           <div className="app-subpage-title-wrap">
-            <button className="app-subpage-back-btn" onClick={() => navigate(-1)} title="Kembali">
+            <button className="app-subpage-back-btn" onClick={handleBack} title="Kembali ke halaman sebelumnya (Tekan ESC)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12" />
                 <polyline points="12 19 5 12 12 5" />
               </svg>
               <span>Kembali</span>
+              <kbd style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '4px', color: '#64748b', marginLeft: '0.2rem', fontWeight: 600 }}>ESC</kbd>
             </button>
             <div className="app-subpage-divider"></div>
             <div>

@@ -576,35 +576,10 @@
   color: #1e293b;
 }
 
-/* ─── Penanda Penyebab UNFIT (modal detail) ─────────── */
-.rekap-detail-unfit {
-  background: #fef2f2;
-  border-left: 3px solid #dc2626;
-  border-radius: 0 6px 6px 0;
-  padding: 0.3rem 0.5rem 0.3rem 0.6rem;
-  margin-left: -0.6rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.rekap-detail-unfit strong {
-  color: #b91c1c;
-}
-
-.rekap-unfit-tag {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.45rem;
-  border-radius: 9999px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
-  line-height: 1.4;
-  white-space: nowrap;
+/* ─── Penanda Penyebab UNFIT (modal detail: angkanya saja warna merah tanpa outline) ─── */
+.rekap-val-unfit {
+  color: #dc2626 !important;
+  font-weight: 600;
 }
 
 /* ─── Responsive ─────────────────────────────────────── */
@@ -642,15 +617,6 @@
     width: 130px;
   }
 
-  .rekap-detail-unfit {
-    padding: 0.25rem 0.4rem 0.25rem 0.5rem;
-    margin-left: -0.5rem;
-  }
-
-  .rekap-unfit-tag {
-    font-size: 0.56rem;
-    padding: 0.08rem 0.4rem;
-  }
 
   .rekap-apply-btn,
   .rekap-reset-toolbar-btn {

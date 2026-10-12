@@ -1,22 +1,37 @@
 import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import Navbar from '../../components/Navbar';
 import './SelectModulePage.css';
 
 const ALL_MODULES = [
   {
     id: 'fittowork',
     title: 'FIT TO WORK',
-    image: `${import.meta.env.BASE_URL}ftw_ppkklogo.png`,
-    path: '/ftw',
+    image: `${import.meta.env.BASE_URL}ftw_ppkklogo.svg`,
+    path: '/fittowork',
+    modules: ['fittowork'],
+  },
+  {
+    id: 'panduan',
+    title: 'PANDUAN',
+    image: `${import.meta.env.BASE_URL}panduan.svg`,
+    path: '/fittowork/panduan',
     modules: ['fittowork'],
   },
   {
     id: 'akun',
     title: 'PROFIL AKUN',
-    image: `${import.meta.env.BASE_URL}account.png`,
+    image: `${import.meta.env.BASE_URL}account.svg`,
     path: '/akun',
     modules: ['fittowork'],
+  },
+  {
+    id: 'kelola-pengguna',
+    title: 'KELOLA PENGGUNA',
+    image: `${import.meta.env.BASE_URL}users.svg`,
+    path: '/admin/users',
+    modules: ['superadmin'],
   },
 ];
 
@@ -29,9 +44,24 @@ const SelectModulePage = () => {
   const userModules = user?.modules || [];
   const isSuperadmin = roles.includes('superadmin');
 
-  const visibleModules = isSuperadmin
-    ? ALL_MODULES
-    : ALL_MODULES.filter((m) => m.modules.some((mod) => userModules.includes(mod)));
+  const visibleModules = ALL_MODULES.filter((item) => {
+    if (item.modules.includes('superadmin')) {
+      return isSuperadmin;
+    }
+    return isSuperadmin || item.modules.some((mod) => userModules.includes(mod));
+  });
+
+  React.useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === '1' && visibleModules[0]) navigate(visibleModules[0].path);
+      if (e.key === '2' && visibleModules[1]) navigate(visibleModules[1].path);
+      if (e.key === '3' && visibleModules[2]) navigate(visibleModules[2].path);
+      if (e.key === '4' && visibleModules[3]) navigate(visibleModules[3].path);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [visibleModules, navigate]);
 
   const handleLogout = () => {
     logout();
@@ -40,28 +70,8 @@ const SelectModulePage = () => {
 
   return (
     <div className="select-module-root">
-      {/* ── Header ── */}
-      <header className="app-header">
-        <div className="app-header-container">
-          <div className="app-header-brand-wrap">
-            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-          </div>
-          <div className="app-header-right">
-            <div className="app-header-user">
-              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
-              <span className="app-header-username">{userName}</span>
-            </div>
-            <button id="sign-out-btn" className="app-btn-signout" onClick={handleLogout} title="Keluar dari akun">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* ── Unified Navigation Header ── */}
+      <Navbar activeModule="" showTabs={false} />
 
       {/* ── Main ── */}
       <main className="select-module-main">

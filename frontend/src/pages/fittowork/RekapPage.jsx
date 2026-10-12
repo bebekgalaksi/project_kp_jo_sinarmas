@@ -1,9 +1,22 @@
 import { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import Navbar from '../../components/Navbar';
 import { listRekap, getAllLookups, exportRekap, exportRekapKartu } from './api';
 import { getUnfitReasons } from './unfitReasons';
 import './RekapPage.css';
+
+/* ─── Date Formatter (DD/MM/YYYY) ────────────────────── */
+const formatDateId = (val) => {
+  if (!val) return '—';
+  const clean = String(val).split('T')[0].trim();
+  const parts = clean.split('-');
+  if (parts.length === 3 && parts[0].length === 4) {
+    const [y, m, d] = parts;
+    return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+  }
+  return clean;
+};
 
 export default function RekapPage() {
   const navigate = useNavigate();
@@ -76,11 +89,13 @@ export default function RekapPage() {
   // ── Keyboard Accessibility ──
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // 1. If currently in search box, pressing Esc clears search and blurs
+      // 1. If currently in search box with query, pressing Esc clears search and blurs
       if (e.target === searchInputRef.current && e.key === 'Escape') {
-        setSearchName('');
-        searchInputRef.current?.blur();
-        return;
+        if (searchName) {
+          setSearchName('');
+          searchInputRef.current?.blur();
+          return;
+        }
       }
 
       // 2. Focus search box on '/' or 'Ctrl+K' / 'Cmd+K'
@@ -95,14 +110,14 @@ export default function RekapPage() {
       if (e.key === 'Escape') {
         if (selectedPekerja) {
           setSelectedPekerja(null);
-        } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
-          navigate('/ftw');
+        } else {
+          navigate('/fittowork');
         }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedPekerja, navigate]);
+  }, [selectedPekerja, searchName, navigate]);
 
   // Debounce kotak pencarian sebelum dikirim ke server.
   useEffect(() => {
@@ -477,55 +492,19 @@ export default function RekapPage() {
 
   return (
     <div className="rekap-page">
-      {/* Header */}
-      <header className="app-header">
-        <div className="app-header-container">
-          <div className="app-header-brand-wrap">
-            <img src={`${import.meta.env.BASE_URL}sinarmas_logo_head.png`} alt="Sinarmas" className="header-brand-logo" />
-          </div>
-          <div className="app-header-right">
-            <div className="app-header-user">
-              <span className="app-header-avatar">{userName.charAt(0).toUpperCase()}</span>
-              <span className="app-header-username">{userName}</span>
-            </div>
-            {canSwitchModule && (
-              <button
-                id="switch-module-btn"
-                className="app-btn-switch-module"
-                onClick={() => navigate('/select-module')}
-                title="Pindah atau ganti modul aplikasi"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="16 3 21 3 21 8"></polyline>
-                  <line x1="4" y1="20" x2="21" y2="3"></line>
-                  <polyline points="21 16 21 21 16 21"></polyline>
-                  <line x1="15" y1="15" x2="21" y2="21"></line>
-                  <line x1="4" y1="4" x2="9" y2="9"></line>
-                </svg>
-                <span>Ganti Modul</span>
-              </button>
-            )}
-            <button id="sign-out-btn" className="app-btn-signout" onClick={handleSignOut} title="Keluar dari akun">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* ── Unified Navigation Header ── */}
+      <Navbar activeModule="Fit to Work" />
 
       <main className="rekap-main">
         <div className="app-subpage-header">
           <div className="app-subpage-title-wrap">
-            <button className="app-subpage-back-btn" onClick={() => navigate('/ftw')} title="Kembali ke Dashboard Fit to Work">
+            <button className="app-subpage-back-btn" onClick={() => navigate('/fittowork')} title="Kembali ke Dashboard Fit to Work (Tekan ESC)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
               <span>Kembali</span>
+              <kbd style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '4px', color: '#64748b', marginLeft: '0.2rem', fontWeight: 600 }}>ESC</kbd>
             </button>
             <div className="app-subpage-divider"></div>
             <div>
@@ -736,6 +715,8 @@ export default function RekapPage() {
               <div className="rekap-detail-group">
                 <h3>Data Pekerja</h3>
                 <p><strong>Nama:</strong> {selectedPekerja.nama_pekerja || '-'}</p>
+                <p><strong>Tanggal Lahir:</strong> {formatDateId(selectedPekerja.tanggal_lahir)}</p>
+                <p><strong>Umur:</strong> {selectedPekerja.umur ? `${selectedPekerja.umur} tahun` : '-'}</p>
                 <p><strong>Jenis Pekerjaan:</strong> {selectedPekerja.jenis_pekerjaan || '-'}</p>
                 <p><strong>Nama Pekerjaan:</strong> {selectedPekerja.nama_pekerjaan || '-'}</p>
                 <p><strong>Area Kerja:</strong> {selectedPekerja.area_kerja || '-'}</p>
@@ -759,33 +740,49 @@ export default function RekapPage() {
                     <span className="dk-badge-count pending" style={{ fontSize: '0.68rem', padding: '0.12rem 0.5rem' }}>Belum Diperiksa</span>
                   )}
                 </p>
-                <p className={isRekapUnfitCause('tekanan_darah', selectedPekerja.tekanan_darah) ? 'rekap-detail-unfit' : undefined}>
-                  <strong>Tekanan Darah:</strong> {selectedPekerja.tekanan_darah || '-'}
-                  {isRekapUnfitCause('tekanan_darah', selectedPekerja.tekanan_darah) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                <p>
+                  <strong>Tekanan Darah:</strong>{' '}
+                  <span className={isRekapUnfitCause('tekanan_darah', selectedPekerja.tekanan_darah) ? 'rekap-val-unfit' : undefined}>
+                    {selectedPekerja.tekanan_darah || '-'}
+                  </span>
                 </p>
-                <p className={isRekapUnfitCause('suhu', selectedPekerja.suhu) ? 'rekap-detail-unfit' : undefined}>
-                  <strong>Suhu:</strong> {selectedPekerja.suhu ? `${selectedPekerja.suhu} °C` : '-'}
-                  {isRekapUnfitCause('suhu', selectedPekerja.suhu) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                <p>
+                  <strong>Suhu:</strong>{' '}
+                  <span className={isRekapUnfitCause('suhu', selectedPekerja.suhu) ? 'rekap-val-unfit' : undefined}>
+                    {selectedPekerja.suhu ? `${selectedPekerja.suhu} °C` : '-'}
+                  </span>
                 </p>
-                <p className={isRekapUnfitCause('nadi', selectedPekerja.nadi) ? 'rekap-detail-unfit' : undefined}>
-                  <strong>Nadi:</strong> {selectedPekerja.nadi ? `${selectedPekerja.nadi} x/menit` : '-'}
-                  {isRekapUnfitCause('nadi', selectedPekerja.nadi) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                <p>
+                  <strong>Nadi:</strong>{' '}
+                  <span className={isRekapUnfitCause('nadi', selectedPekerja.nadi) ? 'rekap-val-unfit' : undefined}>
+                    {selectedPekerja.nadi ? `${selectedPekerja.nadi} x/menit` : '-'}
+                  </span>
                 </p>
-                <p className={isRekapUnfitCause('spo2', selectedPekerja.spo2) ? 'rekap-detail-unfit' : undefined}>
-                  <strong>SpO2:</strong> {selectedPekerja.spo2 ? `${selectedPekerja.spo2} %` : '-'}
-                  {isRekapUnfitCause('spo2', selectedPekerja.spo2) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                <p>
+                  <strong>SpO2:</strong>{' '}
+                  <span className={isRekapUnfitCause('spo2', selectedPekerja.spo2) ? 'rekap-val-unfit' : undefined}>
+                    {selectedPekerja.spo2 ? `${selectedPekerja.spo2} %` : '-'}
+                  </span>
                 </p>
-                <p className={isRekapUnfitCause('romberg_test', selectedPekerja.romberg_test) ? 'rekap-detail-unfit' : undefined}>
-                  <strong>Romberg Test:</strong> {selectedPekerja.romberg_test !== null && selectedPekerja.romberg_test !== undefined && selectedPekerja.romberg_test !== '' ? (typeof selectedPekerja.romberg_test === 'boolean' ? (selectedPekerja.romberg_test ? 'Positif' : 'Negatif') : String(selectedPekerja.romberg_test)) : '-'}
-                  {isRekapUnfitCause('romberg_test', selectedPekerja.romberg_test) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                <p>
+                  <strong>Romberg Test:</strong>{' '}
+                  <span className={isRekapUnfitCause('romberg_test', selectedPekerja.romberg_test) ? 'rekap-val-unfit' : undefined}>
+                    {selectedPekerja.romberg_test !== null && selectedPekerja.romberg_test !== undefined && selectedPekerja.romberg_test !== ''
+                      ? (typeof selectedPekerja.romberg_test === 'boolean' ? (selectedPekerja.romberg_test ? 'Positif' : 'Negatif') : String(selectedPekerja.romberg_test))
+                      : '-'}
+                  </span>
                 </p>
-                <p className={isRekapUnfitCause('penyakit_sekarang', selectedPekerja.penyakit_sekarang) ? 'rekap-detail-unfit' : undefined}>
-                  <strong>Penyakit Sekarang:</strong> {selectedPekerja.penyakit_sekarang || '-'}
-                  {isRekapUnfitCause('penyakit_sekarang', selectedPekerja.penyakit_sekarang) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                <p>
+                  <strong>Penyakit Sekarang:</strong>{' '}
+                  <span className={isRekapUnfitCause('penyakit_sekarang', selectedPekerja.penyakit_sekarang) ? 'rekap-val-unfit' : undefined}>
+                    {selectedPekerja.penyakit_sekarang || '-'}
+                  </span>
                 </p>
-                <p className={isRekapUnfitCause('riwayat_penyakit', selectedPekerja.riwayat_penyakit) ? 'rekap-detail-unfit' : undefined}>
-                  <strong>Riwayat Penyakit:</strong> {selectedPekerja.riwayat_penyakit || '-'}
-                  {isRekapUnfitCause('riwayat_penyakit', selectedPekerja.riwayat_penyakit) && <span className="rekap-unfit-tag">penyebab unfit</span>}
+                <p>
+                  <strong>Riwayat Penyakit:</strong>{' '}
+                  <span className={isRekapUnfitCause('riwayat_penyakit', selectedPekerja.riwayat_penyakit) ? 'rekap-val-unfit' : undefined}>
+                    {selectedPekerja.riwayat_penyakit || '-'}
+                  </span>
                 </p>
                 <p><strong>Petugas Medis:</strong> {selectedPekerja.petugas_medis || '-'}</p>
                 <p><strong>Status Dilengkapi:</strong> {selectedPekerja.status_dilengkapi ? 'Ya' : 'Tidak'}</p>
