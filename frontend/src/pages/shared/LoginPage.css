@@ -39,7 +39,8 @@
 }
 
 .login-brand-logo {
-  height: 32px;
+  height: 60px;
+  max-height: 64px;
   width: auto;
   object-fit: contain;
   display: block;
@@ -58,7 +59,7 @@
   font-weight: 700;
   color: #0f172a;
   line-height: 1.1;
-  margin-bottom: 0.5rem;
+  margin-bottom: 1.75rem;
 }
 
 .brand-subtitle {

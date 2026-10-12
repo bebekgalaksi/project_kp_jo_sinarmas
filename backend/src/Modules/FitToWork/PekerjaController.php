@@ -40,21 +40,63 @@ class PekerjaController {
             return null;
         }
         $value = trim($value);
+
+        // 1. Serial number Excel (misal 38034 -> 17/02/2004)
         if (is_numeric($value) && (float)$value > 1000 && (float)$value < 100000) {
             $unix = ((float)$value - 25569) * 86400;
             return gmdate('Y-m-d', (int)$unix);
         }
-        $formats = ['Y-m-d', 'd/m/Y', 'd-m-Y', 'Y/m/d', 'd.m.Y'];
-        foreach ($formats as $fmt) {
-            $dt = \DateTime::createFromFormat($fmt, $value);
-            if ($dt && $dt->format($fmt) === $value) {
-                return $dt->format('Y-m-d');
+
+        // 2. Format Tanggal/Bulan/Tahun (prioritas utama: DD/MM/YYYY, D/M/YYYY, dsb)
+        if (preg_match('/^(\d{1,2})[\/\-\.\s](\d{1,2})[\/\-\.\s](\d{2,4})$/', $value, $m)) {
+            $day = (int)$m[1];
+            $month = (int)$m[2];
+            $year = (int)$m[3];
+            if ($year < 100) {
+                $year += ($year > 50 ? 1900 : 2000);
+            }
+            if (checkdate($month, $day, $year)) {
+                return sprintf('%04d-%02d-%02d', $year, $month, $day);
             }
         }
-        $ts = strtotime($value);
-        if ($ts !== false && $ts > 0) {
-            return date('Y-m-d', $ts);
+
+        // 3. Format ISO Tahun-Bulan-Tanggal (YYYY-MM-DD atau YYYY/MM/DD)
+        if (preg_match('/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/', $value, $m)) {
+            $year = (int)$m[1];
+            $month = (int)$m[2];
+            $day = (int)$m[3];
+            if (checkdate($month, $day, $year)) {
+                return sprintf('%04d-%02d-%02d', $year, $month, $day);
+            }
         }
+
+        // 4. Format teks tanggal Indonesia / Inggris (misal: "17 Februari 2004" atau "17 Feb 2004")
+        if (preg_match('/^(\d{1,2})\s+([a-zA-Z]+)\s+(\d{2,4})$/', $value, $m)) {
+            $day = (int)$m[1];
+            $monthName = strtolower($m[2]);
+            $year = (int)$m[3];
+            if ($year < 100) {
+                $year += ($year > 50 ? 1900 : 2000);
+            }
+            $indoMonths = [
+                'januari' => 1, 'jan' => 1, 'january' => 1,
+                'februari' => 2, 'feb' => 2, 'february' => 2,
+                'maret' => 3, 'mar' => 3, 'march' => 3,
+                'april' => 4, 'apr' => 4,
+                'mei' => 5, 'may' => 5,
+                'juni' => 6, 'jun' => 6, 'june' => 6,
+                'juli' => 7, 'jul' => 7, 'july' => 7,
+                'agustus' => 8, 'agu' => 8, 'agt' => 8, 'aug' => 8, 'august' => 8,
+                'september' => 9, 'sep' => 9,
+                'oktober' => 10, 'okt' => 10, 'oct' => 10, 'october' => 10,
+                'november' => 11, 'nov' => 11,
+                'desember' => 12, 'des' => 12, 'dec' => 12, 'december' => 12,
+            ];
+            if (isset($indoMonths[$monthName]) && checkdate($indoMonths[$monthName], $day, $year)) {
+                return sprintf('%04d-%02d-%02d', $year, $indoMonths[$monthName], $day);
+            }
+        }
+
         return null;
     }
 
@@ -470,24 +512,21 @@ class PekerjaController {
         if ($isVendor) {
             $headers = [
                 'Nama',
-                'Tanggal Lahir (Cth Tanggal/Bulan/Tahun)',
-                'Umur',
+                'Tanggal Lahir (Cth Tanggal/Bulan/Tahun, 17/02/2004)',
                 'Nama Vendor',
                 'Nama Safety Vendor',
             ];
             $columnOptions = [
-                3 => $vendorOptions,          // Nama Vendor (dropdown)
+                2 => $vendorOptions,          // Nama Vendor (dropdown)
             ];
         } else {
             $headers = [
                 'Nama',
                 'Tanggal Lahir (Cth Tanggal/Bulan/Tahun)',
-                'Umur',
                 'Tipe Karyawan',
-                'Nama Safety Vendor',
             ];
             $columnOptions = [
-                3 => $karyawanOptions,        // Tipe Karyawan (dropdown)
+                2 => $karyawanOptions,        // Tipe Karyawan (dropdown)
             ];
         }
 
@@ -609,6 +648,8 @@ class PekerjaController {
             'tanggal lahir' => 'tanggal_lahir',
             'tanggal lahir (cth tanggal/bulan/tahun)' => 'tanggal_lahir',
             'tanggal lahir (cth tanggal/bulan/ tahun)' => 'tanggal_lahir',
+            'tanggal lahir (cth tanggal/bulan/tahun, 17/02/2004)' => 'tanggal_lahir',
+            'tanggal lahir (cth tanggal/bulan/ tahun, 17/02/2004)' => 'tanggal_lahir',
             'tgl lahir' => 'tanggal_lahir',
             'tanggal_lahir' => 'tanggal_lahir',
             'tgl_lahir' => 'tanggal_lahir',

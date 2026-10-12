@@ -41,7 +41,9 @@ async function apiFetch(path, options = {}) {
 
   if (res.status === 401) {
     clearSession();
-    window.location.href = `${APP_BASE}/login`;
+    if (!window.location.pathname.endsWith('/login')) {
+      window.location.href = `${APP_BASE}/login`;
+    }
     throw new Error('Sesi berakhir. Silakan login ulang.');
   }
 

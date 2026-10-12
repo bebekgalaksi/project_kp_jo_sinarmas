@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="panduanBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffbeb" />
+      <stop offset="100%" stop-color="#fef3c7" />
+    </linearGradient>
+    <linearGradient id="coverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#ea580c" />
+    </linearGradient>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <filter id="bookShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#b45309" flood-opacity="0.16" />
+    </filter>
+    <filter id="shieldShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0284c7" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- Ambient Card Background -->
+  <rect x="24" y="24" width="464" height="464" rx="36" fill="url(#panduanBg)" stroke="#fde68a" stroke-width="2" />
+  
+  <!-- Subtle decorative background particles -->
+  <circle cx="100" cy="110" r="16" fill="#fde68a" opacity="0.6" />
+  <circle cx="410" cy="390" r="22" fill="#fde68a" opacity="0.6" />
+  <circle cx="415" cy="130" r="10" fill="#fed7aa" opacity="0.7" />
+
+  <!-- Book Container Group with subtle tilt and rich shadow -->
+  <g transform="translate(256, 250) rotate(-4) translate(-256, -250)" filter="url(#bookShadow)">
+    
+    <!-- Outer Book Hardcover (Base) -->
+    <rect x="88" y="132" width="336" height="248" rx="20" fill="url(#coverGrad)" />
+    
+    <!-- Book Spine / Paper Thickness Layers -->
+    <rect x="94" y="138" width="324" height="236" rx="16" fill="#e2e8f0" />
+    <rect x="98" y="142" width="316" height="228" rx="14" fill="#cbd5e1" />
+
+    <!-- Open Pages (White with subtle inner page gradient) -->
+    <!-- Left Page -->
+    <path d="M 104 146 L 250 152 L 250 362 L 104 354 C 98 354 94 350 94 344 L 94 156 C 94 150 98 146 104 146 Z" fill="#ffffff" />
+    <!-- Right Page -->
+    <path d="M 262 152 L 408 146 C 414 146 418 150 418 156 L 418 344 C 418 350 414 354 408 354 L 262 362 Z" fill="#ffffff" />
+
+    <!-- Book Center Fold Shadow -->
+    <path d="M 250 152 L 262 152 L 262 362 L 250 362 Z" fill="#f1f5f9" />
+    <line x1="256" y1="150" x2="256" y2="364" stroke="#e2e8f0" stroke-width="2" />
+
+    <!-- Left Page Content: "DOCS" & Lines -->
+    <text x="124" y="186" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="13" font-weight="800" fill="#64748b" letter-spacing="1.5">DOCS</text>
+    <line x1="124" y1="210" x2="230" y2="210" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />
+    <line x1="124" y1="230" x2="216" y2="230" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="124" y1="248" x2="230" y2="248" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="124" y1="266" x2="198" y2="266" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="124" y1="294" x2="230" y2="294" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="124" y1="312" x2="210" y2="312" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="124" y1="330" x2="224" y2="330" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+
+    <!-- Right Page Content: Safety Shield & "GUIDE" -->
+    <!-- 3D Safety Shield -->
+    <g transform="translate(316, 172)" filter="url(#shieldShadow)">
+      <path d="M 24 6 C 36 6 42 12 42 18 C 42 34 24 46 24 46 C 24 46 6 34 6 18 C 6 12 12 6 24 6 Z" fill="url(#shieldGrad)" />
+      <!-- Shield Checkmark -->
+      <path d="M 17 24 L 22 29 L 31 19" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <text x="318" y="246" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="13" font-weight="800" fill="#0284c7" letter-spacing="1.5" text-anchor="middle">GUIDE</text>
+    <line x1="282" y1="266" x2="388" y2="266" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="282" y1="284" x2="376" y2="284" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="282" y1="302" x2="388" y2="302" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+    <line x1="282" y1="320" x2="350" y2="320" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />
+
+    <!-- Premium Orange Bookmark Ribbon Hanging Down -->
+    <path d="M 244 140 L 268 140 L 268 392 L 256 380 L 244 392 Z" fill="url(#ribbonGrad)" filter="url(#shieldShadow)" />
+    <!-- Ribbon top curl -->
+    <path d="M 244 140 C 244 126 268 126 268 140 Z" fill="#c2410c" />
+  </g>
+</svg>

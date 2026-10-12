@@ -570,52 +570,43 @@
   min-height: 70px;
 }
 
-/* ─── Penanda Penyebab UNFIT ────────────────────────── */
-/* Field yang menyebabkan status UNFIT: latar merah muda + aksen kiri,
-   tanpa mengganggu fokus/oranye bawaan form. */
-.dk-field-unfit {
-  position: relative;
-  padding: 0.5rem;
-  margin: -0.5rem;
-  background: #fef2f2;
-  border: 1px solid #fee2e2;
-  border-left: 3px solid #dc2626;
+/* ─── Banner Status Kondisi (FIT & UNFIT) ────────────── */
+.dk-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1rem;
   border-radius: 8px;
+  transition: all 0.2s ease;
 }
 
-.dk-field-unfit .dk-form-input,
-.dk-field-unfit .dk-form-select,
-.dk-field-unfit .dk-form-textarea {
-  background: #fff;
-  border-color: #fca5a5;
+.dk-status-banner.fit {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-left: 3.5px solid #16a34a;
 }
 
-.dk-field-unfit .dk-form-input:focus,
-.dk-field-unfit .dk-form-select:focus,
-.dk-field-unfit .dk-form-textarea:focus {
-  border-color: #dc2626;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+.dk-status-banner.fit svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: #16a34a;
+  margin-top: 0.1rem;
 }
 
-.dk-unfit-tag {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.45rem;
-  padding: 0.1rem 0.45rem;
-  border-radius: 9999px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 0.58rem;
+.dk-status-banner.fit .dk-status-banner-text strong {
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
-  line-height: 1.4;
-  vertical-align: middle;
-  white-space: nowrap;
+  color: #15803d;
+  font-size: 0.85rem;
 }
 
-/* Banner ringkas di atas form saat UNFIT */
+.dk-status-banner.fit .dk-status-banner-text span {
+  font-size: 0.82rem;
+  color: #166534;
+}
+
+.dk-status-banner.unfit,
 .dk-unfit-banner {
   display: flex;
   align-items: flex-start;
@@ -624,10 +615,11 @@
   margin-bottom: 1rem;
   background: #fef2f2;
   border: 1px solid #fee2e2;
-  border-left: 3px solid #dc2626;
+  border-left: 3.5px solid #dc2626;
   border-radius: 8px;
 }
 
+.dk-status-banner.unfit svg,
 .dk-unfit-banner svg {
   width: 18px;
   height: 18px;
@@ -636,6 +628,7 @@
   margin-top: 0.1rem;
 }
 
+.dk-status-banner-text,
 .dk-unfit-banner-text {
   display: flex;
   flex-direction: column;
@@ -645,7 +638,9 @@
   line-height: 1.45;
 }
 
+.dk-status-banner-text strong,
 .dk-unfit-banner-text strong {
+  font-weight: 700;
   color: #dc2626;
   font-size: 0.86rem;
   letter-spacing: 0.02em;
@@ -899,17 +894,6 @@
     padding: 1rem;
     padding-bottom: 2rem;
     /* Ekstra space bawah agar elemen terakhir tidak tertutup */
-  }
-
-  /* Penanda penyebab UNFIT: sisipan dikurangi agar pas di layar kecil */
-  .dk-field-unfit {
-    padding: 0.4rem;
-    margin: -0.4rem;
-  }
-
-  .dk-unfit-tag {
-    font-size: 0.56rem;
-    padding: 0.08rem 0.4rem;
   }
 
   .dk-unfit-banner {
@@ -1240,6 +1224,12 @@
   padding: 0.05rem 0.35rem;
   vertical-align: middle;
   cursor: help;
+}
+
+.dk-queue-note.dk-queue-note-custom {
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
 }
 
 .dk-table-action-btn.dk-btn-queue-remove {

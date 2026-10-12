@@ -3,9 +3,9 @@
 Panduan lengkap untuk mendeploy aplikasi **Fit to Work** ke server produksi
 (Windows + Apache + PHP 8.3 + SQL Server).
 
-> Ringkasan arsitektur: React SPA di-serve Apache dari `/ehfs/fittowork/`, backend
-> PHP di-serve lewat alias `/ehfs/fittowork/api/`. Database SQL Server bernama
-> `fittowork_db`, dimiliki user `fittowork_user` (bukan `sa`).
+> Ringkasan arsitektur: React SPA di-serve Apache dari `/ehfs/`, backend
+> PHP di-serve lewat alias `/ehfs/api/` (serta `/ehfs/fittowork/api/` untuk kompatibilitas).
+> Database SQL Server bernama `fittowork_db`, dimiliki user `fittowork_user` (bukan `sa`).
 
 ---
 
@@ -15,7 +15,7 @@ Panduan lengkap untuk mendeploy aplikasi **Fit to Work** ke server produksi
 |---|---|
 | Windows Server | — |
 | Apache | 2.4.x (Win64) |
-| PHP | **8.5, Thread-Safe (TS), x64** — wajib TS karena dipakai sebagai modul Apache |
+| PHP | **8.3, Thread-Safe (TS), x64** — wajib TS karena dipakai sebagai modul Apache |
 | SQL Server | 2019 / 2022 |
 | Node.js | 20+ — **hanya untuk build**, tidak perlu di server produksi |
 
@@ -33,7 +33,7 @@ Panduan lengkap untuk mendeploy aplikasi **Fit to Work** ke server produksi
 C:\server\
 ├── Apache24\
 │   └── htdocs\
-│       └── ehfs\fittowork\         <- hasil build frontend (dist/)
+│       └── ehfs\                   <- hasil build frontend (dist/)
 │           ├── index.html
 │           ├── assets\
 │           ├── *.png / *.svg
@@ -144,26 +144,28 @@ net stop Apache2.4 && net start Apache2.4
 
 ```cmd
 :: Frontend
-curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/
-curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/login
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/login
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/select-module
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork
 
 :: Gambar (harus 200, bukan 404)
-curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/sinarmas_logo_head.png
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/Logo_Sinarmas_Agribusiness_Food.png
 
 :: API
-curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/api/health
-curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/fittowork/api/docs
-curl -s -X POST http://localhost/ehfs/fittowork/api/auth/login ^
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/api/health
+curl -s -o NUL -w "%{http_code}" http://localhost/ehfs/docs
+curl -s -X POST http://localhost/ehfs/api/auth/login ^
   -H "Content-Type: application/json" ^
-  -d "{\"nama_lengkap\":\"master\",\"password\":\"kucing\"}"
+  -d "{\"nama_lengkap\":\"superadmin\",\"password\":\"password\"}"
 ```
 
 Checklist:
-- [ ] `/ehfs/fittowork/` dan deep link (`/login`, `/ehfs/fittowork/ftw/pekerja`) → 200
+- [ ] `/ehfs/` dan deep link (`/ehfs/login`, `/ehfs/select-module`, `/ehfs/fittowork`) → 200
 - [ ] Semua gambar ter-load (logo, ikon menu)
-- [ ] `/ehfs/fittowork/api/health` → 200 `{"status":"ok"}`
-- [ ] `/ehfs/fittowork/api/docs` menampilkan Swagger UI lengkap
-- [ ] Login mengembalikan `access_token`
+- [ ] `/ehfs/api/health` → 200 `{"status":"ok"}`
+- [ ] `/ehfs/docs` menampilkan Swagger UI lengkap
+- [ ] Login mengarahkan ke `/ehfs/select-module` dan memilih modul ke `/ehfs/fittowork`
 - [ ] Data Rekap / Pekerja tampil
 - [ ] Tombol **Export** mengunduh Excel sesuai filter
 - [ ] `logs/error_log` bersih dari warning PHP

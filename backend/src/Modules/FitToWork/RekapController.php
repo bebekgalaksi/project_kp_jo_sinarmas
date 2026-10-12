@@ -11,14 +11,52 @@ use App\Utils\SimpleXlsx;
 use PDO;
 
 class RekapController {
+    private static function normalizeDate(?string $value): ?string {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+        $value = trim($value);
+
+        // 1. Serial number Excel
+        if (is_numeric($value) && (float)$value > 1000 && (float)$value < 100000) {
+            $unix = ((float)$value - 25569) * 86400;
+            return gmdate('Y-m-d', (int)$unix);
+        }
+
+        // 2. Format Tanggal/Bulan/Tahun (prioritas utama: DD/MM/YYYY, D/M/YYYY)
+        if (preg_match('/^(\d{1,2})[\/\-\.\s](\d{1,2})[\/\-\.\s](\d{2,4})$/', $value, $m)) {
+            $day = (int)$m[1];
+            $month = (int)$m[2];
+            $year = (int)$m[3];
+            if ($year < 100) {
+                $year += ($year > 50 ? 1900 : 2000);
+            }
+            if (checkdate($month, $day, $year)) {
+                return sprintf('%04d-%02d-%02d', $year, $month, $day);
+            }
+        }
+
+        // 3. Format ISO Tahun-Bulan-Tanggal (YYYY-MM-DD atau YYYY/MM/DD)
+        if (preg_match('/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/', $value, $m)) {
+            $year = (int)$m[1];
+            $month = (int)$m[2];
+            $day = (int)$m[3];
+            if (checkdate($month, $day, $year)) {
+                return sprintf('%04d-%02d-%02d', $year, $month, $day);
+            }
+        }
+
+        return null;
+    }
+
     public static function listRekap(Request $request): void {
         $user = Middleware::authenticate($request);
         Middleware::requireFtwMedisOrEhfs($user);
 
         $areaKerja = $request->getQuery('area_kerja');
         $statusKondisi = $request->getQuery('status_kondisi');
-        $tanggalDari = $request->getQuery('tanggal_dari');
-        $tanggalSampai = $request->getQuery('tanggal_sampai');
+        $tanggalDari = self::normalizeDate($request->getQuery('tanggal_dari'));
+        $tanggalSampai = self::normalizeDate($request->getQuery('tanggal_sampai'));
         $search = $request->getQuery('search');
         $asalNama = $request->getQuery('asal_nama');
         $vendorNama = $request->getQuery('vendor_nama');
@@ -26,7 +64,7 @@ class RekapController {
 
         $sql = "
             SELECT 
-                p.pekerja_id, p.nama_pekerja, p.submitted_at,
+                p.pekerja_id, p.nama_pekerja, p.tanggal_lahir, p.umur, p.submitted_at,
                 COALESCE(ar.pekerjaan_id, CASE WHEN h.kesehatan_id IS NULL THEN lastar.pekerjaan_id END) AS pekerjaan_id,
                 COALESCE(ar.nama_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_pekerjaan END) AS nama_pekerjaan,
                 COALESCE(ar.deskripsi_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN lastar.deskripsi_pekerjaan END) AS deskripsi_pekerjaan,
@@ -149,6 +187,8 @@ class RekapController {
                 'pekerja_id' => (int)$r['pekerja_id'],
                 'kesehatan_id' => isset($r['kesehatan_id']) && $r['kesehatan_id'] !== null ? (int)$r['kesehatan_id'] : null,
                 'nama_pekerja' => $r['nama_pekerja'],
+                'tanggal_lahir' => $r['tanggal_lahir'] ?? null,
+                'umur' => isset($r['umur']) && $r['umur'] !== null ? (int)$r['umur'] : null,
                 'jenis_pekerjaan' => $r['jenis_pekerjaan'] ?? null,
                 'area_kerja' => $r['area_kerja'] ?? null,
                 'nama_pekerjaan' => $r['nama_pekerjaan'] ?? null,
@@ -189,8 +229,8 @@ class RekapController {
         $user = Middleware::authenticate($request);
         Middleware::requireFtwMedisOrEhfs($user);
 
-        $tanggalDari = $request->getQuery('tanggal_dari');
-        $tanggalSampai = $request->getQuery('tanggal_sampai');
+        $tanggalDari = self::normalizeDate($request->getQuery('tanggal_dari'));
+        $tanggalSampai = self::normalizeDate($request->getQuery('tanggal_sampai'));
 
         $where = "1=1";
         $params = [];
@@ -259,13 +299,15 @@ class RekapController {
         $asalNama = $request->getQuery('asal_nama');
         $vendorNama = $request->getQuery('vendor_nama');
         $karyawanTipe = $request->getQuery('karyawan_tipe');
-        $tanggalDari = $request->getQuery('tanggal_dari');
-        $tanggalSampai = $request->getQuery('tanggal_sampai');
+        $tanggalDari = self::normalizeDate($request->getQuery('tanggal_dari'));
+        $tanggalSampai = self::normalizeDate($request->getQuery('tanggal_sampai'));
         $search = $request->getQuery('search');
 
         $sql = "
-            SELECT
+            SELECT 
                 p.nama_pekerja,
+                p.tanggal_lahir,
+                p.umur,
                 COALESCE(ar.nama_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_pekerjaan END) AS nama_pekerjaan,
                 COALESCE(ar.area_kerja, CASE WHEN h.kesehatan_id IS NULL THEN lastar.area_kerja END) AS area_kerja,
                 COALESCE(ar.nama_safety, CASE WHEN h.kesehatan_id IS NULL THEN lastar.nama_safety END) AS nama_safety,
@@ -353,12 +395,15 @@ class RekapController {
      * Format nilai-nilai mentah hasil query export menjadi string siap tampil.
      * Dipakai bersama oleh exportRekap dan exportRekapKartu agar konsisten.
      *
-     * @return array{romberg:string,status_dilengkapi:string,tanggal:string}
+     * @return array{romberg:string,status_dilengkapi:string,tanggal:string,tanggal_lahir:string}
      */
     private static function formatExportValues(array $r): array {
         $tanggal = $r['kesehatan_submitted_at']
             ? date('d/m/Y H:i', strtotime($r['kesehatan_submitted_at']))
             : 'Belum Diperiksa';
+        $tanggalLahir = !empty($r['tanggal_lahir'])
+            ? date('d/m/Y', strtotime($r['tanggal_lahir']))
+            : '-';
         $romberg = $r['romberg_test'] !== null && $r['romberg_test'] !== ''
             ? (is_numeric($r['romberg_test']) ? ($r['romberg_test'] ? 'Positif' : 'Negatif') : $r['romberg_test'])
             : '';
@@ -368,6 +413,7 @@ class RekapController {
             'romberg' => $romberg,
             'status_dilengkapi' => $statusDilengkapi,
             'tanggal' => $tanggal,
+            'tanggal_lahir' => $tanggalLahir,
         ];
     }
 
@@ -389,6 +435,8 @@ class RekapController {
         $headers = [
             'No',
             'Nama Pekerja',
+            'Tanggal Lahir',
+            'Umur',
             'Jenis Pekerjaan',
             'Nama Pekerjaan',
             'Area Kerja',
@@ -421,6 +469,8 @@ class RekapController {
             $dataRows[] = [
                 $no++,
                 $r['nama_pekerja'],
+                $fmt['tanggal_lahir'],
+                isset($r['umur']) && $r['umur'] !== null ? (int)$r['umur'] : '',
                 $r['jenis_pekerjaan'] ?? '',
                 $r['nama_pekerjaan'] ?? '',
                 $r['area_kerja'] ?? '',
@@ -447,25 +497,27 @@ class RekapController {
         $exportColWidths = [
             1 => 6,    // No
             2 => 24,   // Nama Pekerja
-            3 => 18,   // Jenis Pekerjaan
-            4 => 24,   // Nama Pekerjaan
-            5 => 18,   // Area Kerja
-            6 => 18,   // Asal
-            7 => 24,   // Vendor
-            8 => 18,   // Tipe Karyawan
-            9 => 20,   // Safety EHFS
-            10 => 20,  // Safety Vendor
-            11 => 14,  // Status Kondisi
-            12 => 14,  // Tekanan Darah
-            13 => 12,  // Suhu
-            14 => 16,  // Nadi
-            15 => 12,  // SpO2
-            16 => 14,  // Romberg Test
-            17 => 30,  // Penyakit Sekarang
-            18 => 30,  // Riwayat Penyakit
-            19 => 20,  // Petugas Medis
-            20 => 16,  // Status Dilengkapi
-            21 => 18,  // Tanggal Diperiksa
+            3 => 15,   // Tanggal Lahir
+            4 => 8,    // Umur
+            5 => 18,   // Jenis Pekerjaan
+            6 => 22,   // Nama Pekerjaan
+            7 => 20,   // Area Kerja
+            8 => 14,   // Asal
+            9 => 22,   // Vendor
+            10 => 18,  // Tipe Karyawan
+            11 => 18,  // Safety (EHFS)
+            12 => 18,  // Safety Vendor
+            13 => 14,  // Status Kondisi
+            14 => 16,  // Tekanan Darah
+            15 => 12,  // Suhu
+            16 => 16,  // Nadi
+            17 => 12,  // SpO2
+            18 => 14,  // Romberg Test
+            19 => 30,  // Penyakit Sekarang
+            20 => 30,  // Riwayat Penyakit
+            21 => 20,  // Petugas Medis
+            22 => 16,  // Status Dilengkapi
+            23 => 18,  // Tanggal Diperiksa
         ];
         SimpleXlsx::createXlsx($tempFile, $headers, $dataRows, 'Rekap Kondisi Pekerja', $exportColWidths);
         $binary = file_get_contents($tempFile);
@@ -521,6 +573,8 @@ class RekapController {
                 'title' => $no++ . '. ' . ($r['nama_pekerja'] ?? ''),
                 'status' => strtoupper($status),
                 'fields' => [
+                    ['Tanggal Lahir', $fmt['tanggal_lahir']],
+                    ['Umur', isset($r['umur']) && $r['umur'] !== null ? $r['umur'] . ' tahun' : '-'],
                     ['Asal', $dash($r['asal_nama'] ?? null)],
                     ['Vendor', $dash($r['vendor_nama'] ?? null)],
                     ['Tipe Karyawan', $dash($r['karyawan_tipe'] ?? null)],

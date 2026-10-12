@@ -34,11 +34,15 @@ if ($method === 'OPTIONS') {
 $request = new Request();
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
-// The app can be deployed under a subpath (e.g. /fittowork). Strip that
+// The app can be deployed under a subpath (e.g. /ehfs or /ehfs/fittowork). Strip that
 // base path so route matching always sees the canonical '/api/...' paths.
 // Configure via APP_BASE_PATH in .env (empty = served from domain root).
 $basePath = rtrim((string) Env::get('APP_BASE_PATH', ''), '/');
-if ($basePath !== '' && str_starts_with($uri, $basePath)) {
+if (str_starts_with($uri, '/ehfs/fittowork')) {
+    $uri = substr($uri, strlen('/ehfs/fittowork'));
+} elseif (str_starts_with($uri, '/ehfs')) {
+    $uri = substr($uri, strlen('/ehfs'));
+} elseif ($basePath !== '' && str_starts_with($uri, $basePath)) {
     $uri = substr($uri, strlen($basePath));
 }
 
@@ -143,7 +147,7 @@ try {
     if ($method === 'POST' && $uri === '/api/fittowork/kesehatan') {
         KesehatanController::createKesehatan($request);
     }
-    if (preg_match('#^/api/fittowork/kesehatan/pekerja/(\d+)$#', $uri, $m)) {
+    if (preg_match('#^/api/fittowork/kesehatan/(?:pekerja|riwayat)/(\d+)$#', $uri, $m)) {
         if ($method === 'GET') KesehatanController::getByPekerja($request, (int)$m[1]);
     }
     if (preg_match('#^/api/fittowork/kesehatan/(\d+)$#', $uri, $m)) {
@@ -188,7 +192,7 @@ try {
     if ($method === 'GET' && $uri === '/api/fittowork/rekap/export') {
         RekapController::exportRekap($request);
     }
-    if ($method === 'GET' && $uri === '/api/fittowork/rekap/export-kartu') {
+    if ($method === 'GET' && ($uri === '/api/fittowork/rekap/export-kartu' || $uri === '/api/fittowork/rekap/export/kartu')) {
         RekapController::exportRekapKartu($request);
     }
     if ($method === 'GET' && $uri === '/api/fittowork/rekap/summary') {

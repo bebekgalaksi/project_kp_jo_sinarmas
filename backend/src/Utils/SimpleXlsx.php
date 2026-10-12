@@ -685,10 +685,11 @@ class SimpleXlsx {
             . '</border>'
             . '</borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="3">'
+            . '<cellXfs count="4">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             . '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+            . '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
             . '</cellXfs>'
             . '</styleSheet>';
         $zip->addFromString('xl/styles.xml', $styles);
@@ -722,13 +723,15 @@ class SimpleXlsx {
         }
         $mainSheet .= '</row>';
 
-        // Blank data rows (row 2 .. dataRows+1), style 2 borders
+        // Blank data rows (row 2 .. dataRows+1)
         for ($i = 0; $i < $dataRows; $i++) {
             $rowNum = $i + 2;
             $mainSheet .= '<row r="' . $rowNum . '" ht="22" customHeight="1">';
             for ($colIdx = 0; $colIdx < $maxCol; $colIdx++) {
                 $cellRef = $colLetter($colIdx) . $rowNum;
-                $mainSheet .= '<c r="' . $cellRef . '" s="2"/>';
+                $isDateCol = stripos((string)($headers[$colIdx] ?? ''), 'tanggal') !== false;
+                $styleId = $isDateCol ? 3 : 2;
+                $mainSheet .= '<c r="' . $cellRef . '" s="' . $styleId . '"/>';
             }
             $mainSheet .= '</row>';
         }

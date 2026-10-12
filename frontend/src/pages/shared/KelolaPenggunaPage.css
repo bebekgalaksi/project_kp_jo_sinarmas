@@ -45,7 +45,8 @@
 }
 
 .kp-header-logo {
-  height: 22px;
+  height: 42px;
+  max-height: 44px;
   width: auto;
   object-fit: contain;
   margin-bottom: 0.25rem;
