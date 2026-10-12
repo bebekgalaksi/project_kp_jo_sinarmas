@@ -1,24 +1,26 @@
 # Deployment: Antrean Data Kesehatan Pekerja
 
 Tanggal: 2026-09-22
-Status: **Berhasil diterapkan & terverifikasi**
+Status: **Berhasil diterapkan &amp; terverifikasi**
 
 ## Ringkasan
 
 Fitur **Antrean Data Kesehatan Pekerja** (reset harian + import Excel ber-scope
 Karyawan/Vendor) telah di-deploy ke server produksi.
 
-| Item | Nilai |
-|---|---|
-| Server | `10.168.241.78` (Windows) |
-| SSH user | `deploy` |
-| Web root | `C:\server\Apache24\htdocs\ehfs\fittowork\` |
-| Backend root | `C:\server\Apache24\htdocs\ehfs\fittowork\backend\` |
-| Apache | `C:\server\Apache24\` |
-| PHP | 8.5.10 (CLI), `php.exe` |
-| Database | MSSQL `localhost:1433`, DB `fittowork_db` |
-| DB user | `fittowork_user` |
-| sqlcmd | `C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE` |
+
+| Item         | Nilai                                                                             |
+| ------------ | --------------------------------------------------------------------------------- |
+| Server       | `10.168.241.78` (Windows)                                                         |
+| SSH user     | `deploy`                                                                          |
+| Web root     | `C:\server\Apache24\htdocs\ehfs\fittowork\`                                       |
+| Backend root | `C:\server\Apache24\htdocs\ehfs\fittowork\backend\`                               |
+| Apache       | `C:\server\Apache24\`                                                             |
+| PHP          | 8.5.10 (CLI), `php.exe`                                                           |
+| Database     | MSSQL `localhost:1433`, DB `fittowork_db`                                         |
+| DB user      | `fittowork_user`                                                                  |
+| sqlcmd       | `C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQLCMD.EXE` |
+
 
 ### Peta arsitektur deploy
 
@@ -44,22 +46,27 @@ di-copy langsung ke web root.
 ## Perubahan yang Di-deploy
 
 ### Backend
-| File | Aksi |
-|---|---|
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | **baru** |
-| `backend/src/Modules/FitToWork/KesehatanController.php` | diubah (hook antrean) |
-| `backend/src/Modules/FitToWork/PekerjaController.php` | diubah (cleanup antrean) |
-| `backend/src/Core/Constants.php` | diubah (konstanta antrean) |
-| `backend/public/index.php` | diubah (5 rute baru) |
-| `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql` | **baru** |
+
+
+| File                                                           | Aksi                       |
+| -------------------------------------------------------------- | -------------------------- |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | **baru**                   |
+| `backend/src/Modules/FitToWork/KesehatanController.php`        | diubah (hook antrean)      |
+| `backend/src/Modules/FitToWork/PekerjaController.php`          | diubah (cleanup antrean)   |
+| `backend/src/Core/Constants.php`                               | diubah (konstanta antrean) |
+| `backend/public/index.php`                                     | diubah (5 rute baru)       |
+| `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql`      | **baru**                   |
+
 
 ### Database
+
 - Tabel `ftw_antrean_kesehatan` (9 kolom)
 - `UX_ftw_antrean_active` — filtered unique index `(pekerja_id, tanggal_antrean) WHERE status_antrean='menunggu'`
 - `IX_ftw_antrean_tanggal_status`, `IX_ftw_antrean_pekerja_id`
 - `FK_ftw_antrean_pekerja_id`, `FK_ftw_antrean_kesehatan_id`
 
 ### Frontend
+
 - `index.html` + `assets/index-<hash>.js/.css` (build baru)
 - Bundle lama (`index-Ba38NF1e.js`, `index-CzuA4o71.css`) dihapus
 
@@ -160,17 +167,19 @@ Invoke-RestMethod 'http://localhost/ehfs/fittowork/api/fittowork/antrean?page=1&
 
 ## Hasil Verifikasi (2026-09-22)
 
-| Uji | Hasil |
-|---|---|
-| Migrasi DB | `Created table ftw_antrean_kesehatan` — sukses |
-| Tabel + 5 index/FK + 9 kolom | Terverifikasi via `sys.indexes`/`sys.foreign_keys`/`sys.columns` |
-| `GET /api/health` | 200 `{"status":"ok",...}` |
-| Endpoint baru tanpa token | 401 (rute terdaftar, controller ter-autoload) |
-| Login `PPKK` | OK |
-| `GET /antrean/scope-options` | OK — `karyawan=0`, `vendor=2` (hanya yang punya pekerja) |
-| `GET /antrean?page=1&size=20` | OK — `total=0`, `tanggal=2026-09-22` (default hari ini) |
-| `GET /antrean/template?scope_type=vendor&scope_id=6` | OK — 8103 byte, `Content-Type` xlsx |
-| Frontend `index.html` | 200, mereferensikan bundle baru |
+
+| Uji                                                  | Hasil                                                            |
+| ---------------------------------------------------- | ---------------------------------------------------------------- |
+| Migrasi DB                                           | `Created table ftw_antrean_kesehatan` — sukses                   |
+| Tabel + 5 index/FK + 9 kolom                         | Terverifikasi via `sys.indexes`/`sys.foreign_keys`/`sys.columns` |
+| `GET /api/health`                                    | 200 `{"status":"ok",...}`                                        |
+| Endpoint baru tanpa token                            | 401 (rute terdaftar, controller ter-autoload)                    |
+| Login `PPKK`                                         | OK                                                               |
+| `GET /antrean/scope-options`                         | OK — `karyawan=0`, `vendor=2` (hanya yang punya pekerja)         |
+| `GET /antrean?page=1&size=20`                        | OK — `total=0`, `tanggal=2026-09-22` (default hari ini)          |
+| `GET /antrean/template?scope_type=vendor&scope_id=6` | OK — 8103 byte, `Content-Type` xlsx                              |
+| Frontend `index.html`                                | 200, mereferensikan bundle baru                                  |
+
 
 ## Rollback
 
@@ -195,14 +204,14 @@ DROP TABLE dbo.ftw_antrean_kesehatan;
 ## Catatan Operasional
 
 - **Tanpa cron**: reset harian murni berbasis kolom `tanggal_antrean`; tampilan
-  "hari ini" = `WHERE tanggal_antrean = CAST(today AS date)`.
+"hari ini" = `WHERE tanggal_antrean = CAST(today AS date)`.
 - **Opcache**: perubahan PHP langsung terbaca tanpa restart Apache (terverifikasi
-  oleh respons endpoint baru). Bila ragu, restart `Apache24` via
-  `C:\server\Apache24\bin\httpd.exe -k restart`.
+oleh respons endpoint baru). Bila ragu, restart `Apache24` via
+`C:\server\Apache24\bin\httpd.exe -k restart`.
 - **Kredensial**: password DB dan JWT ada di `backend/.env` (gitignored). Jangan
-  menimpa `.env` saat deploy — file ini berbeda dari repo lokal.
+menimpa `.env` saat deploy — file ini berbeda dari repo lokal.
 - **Akun seed**: `PPKK`/`111`, `EHFS`/`ehfs` berfungsi; akun `master` di server
-  ini menggunakan password berbeda dari dump contoh.
+ini menggunakan password berbeda dari dump contoh.
 
 ## Revisi 2026-09-22 (post-deploy): Area Kerja dihapus + fix fgetcsv
 
@@ -210,13 +219,15 @@ Revisi diterapkan langsung ke server setelah deploy awal.
 
 ### Perubahan
 
-| Item | Sebelum | Sesudah |
-|---|---|---|
-| Kunci pencocokan import | Nama + **Area Kerja** + scope | Nama + scope |
-| Kolom template | Nama Pekerja, **Area Kerja**, Tanggal Rencana | Nama Pekerja, Tanggal Rencana |
-| `fgetcsv()` | tanpa `$escape` (deprecated di PHP 8.5) | `fgetcsv($h, 4096, $delim, '"', '\\')` |
 
-Perilaku duplikat tidak berubah: bila satu nama cocok >1 pekerja, **semua**
+| Item                    | Sebelum                                       | Sesudah                                |
+| ----------------------- | --------------------------------------------- | -------------------------------------- |
+| Kunci pencocokan import | Nama + **Area Kerja** + scope                 | Nama + scope                           |
+| Kolom template          | Nama Pekerja, **Area Kerja**, Tanggal Rencana | Nama Pekerja, Tanggal Rencana          |
+| `fgetcsv()`             | tanpa `$escape` (deprecated di PHP 8.5)       | `fgetcsv($h, 4096, $delim, '"', '\\')` |
+
+
+Perilaku duplikat tidak berubah: bila satu nama cocok &gt;1 pekerja, **semua**
 dimasukkan antrean dengan warning.
 
 `SimpleXlsx.php` pada server sebelumnya memicu deprecation PHP 8.5 yang outputnya
@@ -225,21 +236,25 @@ Diperbaiki dengan meneruskan parameter `$escape` eksplisit.
 
 ### File yang di-deploy ulang
 
-| File | Backup |
-|---|---|
+
+| File                                                           | Backup                                                                           |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | `deploy_backup\20260922_predeploy\AntreanKesehatanController.php.pre_arearemove` |
-| `backend/src/Utils/SimpleXlsx.php` | `deploy_backup\20260922_predeploy\SimpleXlsx.php.pre_fgetcsv` |
+| `backend/src/Utils/SimpleXlsx.php`                             | `deploy_backup\20260922_predeploy\SimpleXlsx.php.pre_fgetcsv`                    |
+
 
 ### Verifikasi revisi
 
-| Uji | Hasil |
-|---|---|
-| Header template (inspeksi `sheet1.xml` via ZipArchive) | `Nama Pekerja`, `Tanggal Rencana` — **tanpa** Area Kerja |
-| `Area Kerja` di template | tidak ditemukan (OK) |
-| Defined name dropdown | `Daftar_A => 'Daftar'!$A$1:$A$5` (Nama Pekerja) |
-| Import CSV (nama tidak dikenal, non-destruktif) | `{"success":true,"queued":0,"errors":["...pekerja tidak ditemukan untuk Vendor terpilih."]}` |
-| Output deprecation PHP | hilang — JSON bersih |
-| File deployed | `AntreanKesehatanController.php` 22.146 byte; `SimpleXlsx.php` 28.418 byte |
+
+| Uji                                                    | Hasil                                                                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Header template (inspeksi `sheet1.xml` via ZipArchive) | `Nama Pekerja`, `Tanggal Rencana` — **tanpa** Area Kerja                                     |
+| `Area Kerja` di template                               | tidak ditemukan (OK)                                                                         |
+| Defined name dropdown                                  | `Daftar_A => 'Daftar'!$A$1:$A$5` (Nama Pekerja)                                              |
+| Import CSV (nama tidak dikenal, non-destruktif)        | `{"success":true,"queued":0,"errors":["...pekerja tidak ditemukan untuk Vendor terpilih."]}` |
+| Output deprecation PHP                                 | hilang — JSON bersih                                                                         |
+| File deployed                                          | `AntreanKesehatanController.php` 22.146 byte; `SimpleXlsx.php` 28.418 byte                   |
+
 
 Catatan: pengujian import memakai nama fiktif agar **tidak** menambah baris
 antrean pada data produksi nyata.
@@ -262,29 +277,33 @@ menjadi **`[nama_scope]_[YYYY-MM-DD].xlsx`**.
 - Scope Karyawan → `tipe_karyawan` (contoh: `Process & Production_2026-09-23.xlsx`).
 - Tanggal = tanggal unduh (hari ini), format `Y-m-d`.
 - Nama di-sanitasi dari karakter ilegal Windows (`\ / : * ? " < > |` + kontrol);
-  bila kosong → `Antrean`.
+bila kosong → `Antrean`.
 - Header mengirim `filename="..."` (ASCII) dan `filename*=UTF-8''...` (lengkap);
-  frontend membaca `Content-Disposition` alih-alih hardcode.
+frontend membaca `Content-Disposition` alih-alih hardcode.
 
 ### File yang di-deploy ulang
 
-| File | Backup |
-|---|---|
+
+| File                                                           | Backup                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | `deploy_backup\20260922_predeploy\AntreanKesehatanController.php.pre_filename` |
-| `frontend/dist/assets/index-DpYb0g7x.js` → `assets/` | bundle lama `index-oPqehNL8.js` dihapus |
-| `frontend/dist/index.html` | (referensi bundle diperbarui) |
+| `frontend/dist/assets/index-DpYb0g7x.js` → `assets/`           | bundle lama `index-oPqehNL8.js` dihapus                                        |
+| `frontend/dist/index.html`                                     | (referensi bundle diperbarui)                                                  |
+
 
 ### Verifikasi revisi
 
-| Uji | Hasil |
-|---|---|
-| Vendor `ISS Indonesia` | `filename="ISS Indonesia_2026-09-23.xlsx"` ✓ |
-| Vendor `ZTE - XL SMART` | `filename="ZTE - XL SMART_2026-09-23.xlsx"` ✓ |
+
+| Uji                                  | Hasil                                                         |
+| ------------------------------------ | ------------------------------------------------------------- |
+| Vendor `ISS Indonesia`               | `filename="ISS Indonesia_2026-09-23.xlsx"` ✓                  |
+| Vendor `ZTE - XL SMART`              | `filename="ZTE - XL SMART_2026-09-23.xlsx"` ✓                 |
 | Sanitasi karakter ilegal (unit test) | 7/7 PASS — `PT A/B "C": D*E?F<G>H|I` → `PT A B C D E F G H I` |
-| `&` dipertahankan | `Process & Production` → `Process & Production` ✓ |
-| Nama kosong | → `Antrean` ✓ |
-| `index.html` | mereferensikan `index-DpYb0g7x.js` ✓ |
-| Aset lama dihapus | hanya `index-Bb2dEwiG.css` + `index-DpYb0g7x.js` tersisa ✓ |
+| `&` dipertahankan                    | `Process & Production` → `Process & Production` ✓             |
+| Nama kosong                          | → `Antrean` ✓                                                 |
+| `index.html`                         | mereferensikan `index-DpYb0g7x.js` ✓                          |
+| Aset lama dihapus                    | hanya `index-Bb2dEwiG.css` + `index-DpYb0g7x.js` tersisa ✓    |
+
 
 ### Rollback revisi
 
@@ -305,21 +324,25 @@ Nama file unduhan template **Import Pekerja** diubah dari
 
 ### File yang di-deploy ulang
 
-| File | Backup |
-|---|---|
+
+| File                                                  | Backup                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------- |
 | `backend/src/Modules/FitToWork/PekerjaController.php` | `deploy_backup\20260922_predeploy\PekerjaController.php.pre_tplname` |
-| `frontend/dist/assets/index-BaXuhMQS.js` → `assets/` | bundle lama `index-DpYb0g7x.js` dihapus |
-| `frontend/dist/index.html` | (referensi bundle diperbarui) |
+| `frontend/dist/assets/index-BaXuhMQS.js` → `assets/`  | bundle lama `index-DpYb0g7x.js` dihapus                              |
+| `frontend/dist/index.html`                            | (referensi bundle diperbarui)                                        |
+
 
 ### Verifikasi revisi
 
-| Uji | Hasil |
-|---|---|
-| `GET /pekerja/template` | `filename="Template_Import_Pekerja_2026-09-23.xlsx"`, 14.566 byte ✓ |
-| Header template (10 kolom) | Nama Pekerja … Nama Safety — utuh ✓ |
-| Dropdown data validation | 5 buah — utuh ✓ |
-| `index.html` | mereferensikan `index-BaXuhMQS.js` ✓ |
-| Aset lama dihapus | hanya `index-Bb2dEwiG.css` + `index-BaXuhMQS.js` tersisa ✓ |
+
+| Uji                        | Hasil                                                               |
+| -------------------------- | ------------------------------------------------------------------- |
+| `GET /pekerja/template`    | `filename="Template_Import_Pekerja_2026-09-23.xlsx"`, 14.566 byte ✓ |
+| Header template (10 kolom) | Nama Pekerja … Nama Safety — utuh ✓                                 |
+| Dropdown data validation   | 5 buah — utuh ✓                                                     |
+| `index.html`               | mereferensikan `index-BaXuhMQS.js` ✓                                |
+| Aset lama dihapus          | hanya `index-Bb2dEwiG.css` + `index-BaXuhMQS.js` tersisa ✓          |
+
 
 ### Rollback revisi
 
@@ -337,32 +360,36 @@ Bila pengguna memilih tanggal tertentu (bukan "All"), tanggal itu ikut menjadi
 filter export.
 
 - Semantik tanggal sama dengan `listRekap`: pakai tanggal pemeriksaan bila ada,
-  jika belum diperiksa pakai tanggal input pekerja.
+jika belum diperiksa pakai tanggal input pekerja.
 - Perubahan hanya di `exportRekap` (membaca `tanggal_dari`/`tanggal_sampai`) dan
-  `RekapPage.handleExport` (konversi label tanggal sidebar → `YYYY-MM-DD`).
+`RekapPage.handleExport` (konversi label tanggal sidebar → `YYYY-MM-DD`).
 - Tidak ada UI baru; filter memakai pilihan tanggal sidebar yang sudah ada.
 
 ### File yang di-deploy ulang
 
-| File | Backup |
-|---|---|
-| `backend/src/Modules/FitToWork/RekapController.php` | `deploy_backup\20260922_predeploy\RekapController.php.pre_exportdate` |
-| `frontend/dist/assets/index-CQCuBrkf.js` → `assets/` | bundle lama `index-BaXuhMQS.js` dihapus |
-| `frontend/dist/index.html` | (referensi bundle diperbarui) |
+
+| File                                                 | Backup                                                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `backend/src/Modules/FitToWork/RekapController.php`  | `deploy_backup\20260922_predeploy\RekapController.php.pre_exportdate` |
+| `frontend/dist/assets/index-CQCuBrkf.js` → `assets/` | bundle lama `index-BaXuhMQS.js` dihapus                               |
+| `frontend/dist/index.html`                           | (referensi bundle diperbarui)                                         |
+
 
 ### Verifikasi revisi
 
 Sebaran tanggal di DB: `2026-09-16`=4, `2026-09-17`=1, `2026-09-22`=1 (total 6).
 
-| Uji export | Baris data | Sesuai DB |
-|---|---|---|
-| Tanpa filter | 6 | ✓ |
-| `tanggal=2026-09-16` | 4 | ✓ |
-| `tanggal=2026-09-17` | 1 | ✓ |
-| `tanggal=2026-09-22` | 1 | ✓ |
-| `tanggal=2026-09-23` (tidak ada data) | 0 | ✓ |
-| `tanggal=1990-01-01` (di luar rentang) | 0 | ✓ |
-| `tanggal=2026-09-16` + `status_kondisi=FIT` | 1 (dari 4) | ✓ |
+
+| Uji export                                  | Baris data | Sesuai DB |
+| ------------------------------------------- | ---------- | --------- |
+| Tanpa filter                                | 6          | ✓         |
+| `tanggal=2026-09-16`                        | 4          | ✓         |
+| `tanggal=2026-09-17`                        | 1          | ✓         |
+| `tanggal=2026-09-22`                        | 1          | ✓         |
+| `tanggal=2026-09-23` (tidak ada data)       | 0          | ✓         |
+| `tanggal=1990-01-01` (di luar rentang)      | 0          | ✓         |
+| `tanggal=2026-09-16` + `status_kondisi=FIT` | 1 (dari 4) | ✓         |
+
 
 Konversi label tanggal sidebar (`RekapPage`) diuji terpisah: 7/7 kasus PASS
 (termasuk `All`, `Belum Diperiksa`, dan input tidak valid → `null`).
@@ -379,28 +406,32 @@ copy /Y "$B\RekapController.php.pre_exportdate" "$R\backend\src\Modules\FitToWor
 ## Revisi 2026-09-22 (lanjutan 4): nama file export Rekap
 
 Nama file unduhan export Rekap diubah dari `rekap_kondisi_pekerja.xlsx` menjadi
-**`Rekap_Kondisi_Pekerja_[YYYY-MM-DD_HHMM].xlsx`** (tanggal & jam export).
+**`Rekap_Kondisi_Pekerja_[YYYY-MM-DD_HHMM].xlsx`** (tanggal &amp; jam export).
 
 - Contoh: `Rekap_Kondisi_Pekerja_2026-09-23_1003.xlsx`.
 - Frontend membaca `Content-Disposition` dari server (tidak hardcode lagi).
 
 ### File yang di-deploy ulang
 
-| File | Backup |
-|---|---|
-| `backend/src/Modules/FitToWork/RekapController.php` | `deploy_backup\20260922_predeploy\RekapController.php.pre_expname` |
-| `frontend/dist/assets/index-D56RsmNX.js` → `assets/` | bundle lama `index-CQCuBrkf.js` dihapus |
-| `frontend/dist/index.html` | (referensi bundle diperbarui) |
+
+| File                                                 | Backup                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------ |
+| `backend/src/Modules/FitToWork/RekapController.php`  | `deploy_backup\20260922_predeploy\RekapController.php.pre_expname` |
+| `frontend/dist/assets/index-D56RsmNX.js` → `assets/` | bundle lama `index-CQCuBrkf.js` dihapus                            |
+| `frontend/dist/index.html`                           | (referensi bundle diperbarui)                                      |
+
 
 ### Verifikasi revisi
 
-| Uji | Hasil |
-|---|---|
-| `GET /rekap/export` | `filename="Rekap_Kondisi_Pekerja_2026-09-23_1003.xlsx"` ✓ |
-| Isi export tanpa filter | 6 baris, file xlsx valid ✓ |
-| Isi export `tanggal=2026-09-16` | 4 baris (sesuai DB) ✓ |
-| `index.html` | mereferensikan `index-D56RsmNX.js` ✓ |
-| Aset lama dihapus | hanya `index-Bb2dEwiG.css` + `index-D56RsmNX.js` tersisa ✓ |
+
+| Uji                             | Hasil                                                      |
+| ------------------------------- | ---------------------------------------------------------- |
+| `GET /rekap/export`             | `filename="Rekap_Kondisi_Pekerja_2026-09-23_1003.xlsx"` ✓  |
+| Isi export tanpa filter         | 6 baris, file xlsx valid ✓                                 |
+| Isi export `tanggal=2026-09-16` | 4 baris (sesuai DB) ✓                                      |
+| `index.html`                    | mereferensikan `index-D56RsmNX.js` ✓                       |
+| Aset lama dihapus               | hanya `index-Bb2dEwiG.css` + `index-D56RsmNX.js` tersisa ✓ |
+
 
 ### Rollback revisi
 
@@ -418,39 +449,45 @@ dev5 (bundle `index-D56RsmNX.js` / `Bb2dEwiG.css`).
 
 ### Perubahan yang di-deploy
 
-| Area | Perubahan |
-|---|---|
-| Frontend | Design system terpadu: header layout, stat cards, action buttons, pagination di seluruh halaman |
-| Backend | `AntreanKesehatanController::createAntrean` (**baru**) — tambah pekerja manual ke antrean |
-| Backend | `AntreanKesehatanController::resetAntrean` (**baru**) — batalkan semua antrean `menunggu` per tanggal |
-| Backend | `public/index.php` — rute `POST /api/fittowork/antrean` & `DELETE /api/fittowork/antrean/reset` |
-| Backend | `Core/Middleware.php` — token juga diterima via query `?token=` (fallback header Bearer) |
+
+| Area     | Perubahan                                                                                             |
+| -------- | ----------------------------------------------------------------------------------------------------- |
+| Frontend | Design system terpadu: header layout, stat cards, action buttons, pagination di seluruh halaman       |
+| Backend  | `AntreanKesehatanController::createAntrean` (**baru**) — tambah pekerja manual ke antrean             |
+| Backend  | `AntreanKesehatanController::resetAntrean` (**baru**) — batalkan semua antrean `menunggu` per tanggal |
+| Backend  | `public/index.php` — rute `POST /api/fittowork/antrean` &amp; `DELETE /api/fittowork/antrean/reset`   |
+| Backend  | `Core/Middleware.php` — token juga diterima via query `?token=` (fallback header Bearer)              |
+
 
 > **Tanpa migrasi DB.** Skema `ftw_antrean_kesehatan` (9 kolom) sudah ada sejak
 > deploy 2026-09-22; endpoint dev8 hanya memakai kolom yang sudah ada.
 
 ### File yang di-deploy ulang
 
-| File | Ukuran (dev8) |
-|---|---|
-| `backend/public/index.php` | 9.649 byte |
-| `backend/src/Core/Middleware.php` | 4.883 byte |
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 27.196 byte |
+
+| File                                                                                  | Ukuran (dev8)         |
+| ------------------------------------------------------------------------------------- | --------------------- |
+| `backend/public/index.php`                                                            | 9.649 byte            |
+| `backend/src/Core/Middleware.php`                                                     | 4.883 byte            |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php`                        | 27.196 byte           |
 | `frontend/dist/index.html` + `assets/index-BvGEaZpN.js` + `assets/index-CphYzDrB.css` | 418.493 / 89.439 byte |
+
 
 Bundle lama (`index-Bb2dEwiG.css`, `index-D56RsmNX.js`) dihapus. `.env` server
 **tidak** disentimpa.
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20260925_predeploy\`:
 
-| Backup | Isi |
-|---|---|
-| `index.php` (9.374) | `backend\public\index.php` dev5 |
-| `Middleware.php` (4.712) | `backend\src\Core\Middleware.php` dev5 |
-| `AntreanKesehatanController.php` (24.057) | dev5 |
-| `index.html.frontend` + `assets\` (Bb2dEwiG.css, D56RsmNX.js) | frontend dev5 |
+
+| Backup                                                        | Isi                                    |
+| ------------------------------------------------------------- | -------------------------------------- |
+| `index.php` (9.374)                                           | `backend\public\index.php` dev5        |
+| `Middleware.php` (4.712)                                      | `backend\src\Core\Middleware.php` dev5 |
+| `AntreanKesehatanController.php` (24.057)                     | dev5                                   |
+| `index.html.frontend` + `assets\` (Bb2dEwiG.css, D56RsmNX.js) | frontend dev5                          |
+
 
 ```powershell
 $R = "C:\server\Apache24\htdocs\ehfs\fittowork"
@@ -464,21 +501,23 @@ copy /Y "$B\assets\*"                             "$R\assets\"
 
 ### Hasil verifikasi (2026-09-25)
 
-| Uji | Hasil |
-|---|---|
-| `GET /` , `/login`, `/ftw/pekerja` (SPA deep link) | 200 |
-| Aset statis (logo, ikon menu, `icons.svg`) | 200 |
-| Aset tidak ada (`/assets/nope.js`) | 404 (bukan HTML) |
-| `GET /api/health` | 200 `{"status":"ok"}` |
-| Endpoint antrean tanpa token (GET/POST/`DELETE /reset`) | 401 — rute terdaftar & controller ter-autoload |
-| Login `PPKK` | OK, `access_token` 280 char |
-| Token via query `?token=` (perubahan Middleware dev8) | 200 |
-| Token query invalid | 401 |
-| `DELETE /api/fittowork/antrean/reset` (endpoint baru) | 200 — `affected=0` (tanggal 2026-09-25) |
-| `POST /api/fittowork/antrean` `pekerja_id=999999999` (endpoint baru) | 404 — tanpa baris tersisip |
-| `index.html` referensi bundle | `index-BvGEaZpN.js` + `index-CphYzDrB.css` |
-| Baris `ftw_antrean_kesehatan` sebelum/sesudah | 5 → 5 (data produksi tidak terpolusi) |
-| `logs/error_log` & Apache `error.log` | tidak ada warning/error |
+
+| Uji                                                                  | Hasil                                              |
+| -------------------------------------------------------------------- | -------------------------------------------------- |
+| `GET /` , `/login`, `/ftw/pekerja` (SPA deep link)                   | 200                                                |
+| Aset statis (logo, ikon menu, `icons.svg`)                           | 200                                                |
+| Aset tidak ada (`/assets/nope.js`)                                   | 404 (bukan HTML)                                   |
+| `GET /api/health`                                                    | 200 `{"status":"ok"}`                              |
+| Endpoint antrean tanpa token (GET/POST/`DELETE /reset`)              | 401 — rute terdaftar &amp; controller ter-autoload |
+| Login `PPKK`                                                         | OK, `access_token` 280 char                        |
+| Token via query `?token=` (perubahan Middleware dev8)                | 200                                                |
+| Token query invalid                                                  | 401                                                |
+| `DELETE /api/fittowork/antrean/reset` (endpoint baru)                | 200 — `affected=0` (tanggal 2026-09-25)            |
+| `POST /api/fittowork/antrean` `pekerja_id=999999999` (endpoint baru) | 404 — tanpa baris tersisip                         |
+| `index.html` referensi bundle                                        | `index-BvGEaZpN.js` + `index-CphYzDrB.css`         |
+| Baris `ftw_antrean_kesehatan` sebelum/sesudah                        | 5 → 5 (data produksi tidak terpolusi)              |
+| `logs/error_log` &amp; Apache `error.log`                            | tidak ada warning/error                            |
+
 
 Catatan: tanpa restart Apache — opcache membaca perubahan PHP (terverifikasi
 oleh respons endpoint baru). Bila browser masih memuat bundle lama, hard refresh
@@ -491,25 +530,29 @@ Server sebelumnya menjalankan deploy dev8 pertama (bundle `index-BvGEaZpN.js`).
 
 ### Perubahan yang di-deploy
 
-| Area | Perubahan |
-|---|---|
-| Backend | `AntreanKesehatanController::listAntrean` — search mencakup `nama_vendor`, `tipe_karyawan`, `nama_asal`, `area_kerja`; JOIN `ftw_asal`/`ftw_karyawan`/`ftw_vendor` |
+
+| Area     | Perubahan                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | `AntreanKesehatanController::listAntrean` — search mencakup `nama_vendor`, `tipe_karyawan`, `nama_asal`, `area_kerja`; JOIN `ftw_asal`/`ftw_karyawan`/`ftw_vendor`  |
 | Frontend | Kolom "Asal" menampilkan nama vendor/departemen spesifik + sub-baris asal; modal tambah antrean pakai daftar pilih kustom + auto-select bila hasil filter 1 pekerja |
-| Frontend | `KelolaPenggunaPage` — pertahankan role user saat edit (dukung array `roles`, `superadmin`) |
-| DB | Migrasi baru `2026-09-23_restore_master_superadmin.sql`; migrasi `2026-09-22` ikut menambah blok pulih role master |
+| Frontend | `KelolaPenggunaPage` — pertahankan role user saat edit (dukung array `roles`, `superadmin`)                                                                         |
+| DB       | Migrasi baru `2026-09-23_restore_master_superadmin.sql`; migrasi `2026-09-22` ikut menambah blok pulih role master                                                  |
+
 
 > Tidak ada perubahan tabel. Semua kolom/tabel JOIN (`ftw_asal`, `ftw_karyawan`,
 > `ftw_vendor`) sudah ada di server.
 
 ### File yang di-deploy ulang
 
-| File | Ukuran |
-|---|---|
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 27.648 byte |
-| `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql` | 4.313 byte |
-| `backend/migrations/2026-09-23_restore_master_superadmin.sql` | 5.429 byte |
-| `frontend/dist/index.html` + `assets/index-C0T-_8Rk.js` | 420.927 byte |
-| `assets/index-CphYzDrB.css` | 89.439 byte (tidak berubah, di-upload ulang) |
+
+| File                                                           | Ukuran                                       |
+| -------------------------------------------------------------- | -------------------------------------------- |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 27.648 byte                                  |
+| `backend/migrations/2026-09-22_ftw_antrean_kesehatan.sql`      | 4.313 byte                                   |
+| `backend/migrations/2026-09-23_restore_master_superadmin.sql`  | 5.429 byte                                   |
+| `frontend/dist/index.html` + `assets/index-C0T-_8Rk.js`        | 420.927 byte                                 |
+| `assets/index-CphYzDrB.css`                                    | 89.439 byte (tidak berubah, di-upload ulang) |
+
 
 Bundle lama (`index-BvGEaZpN.js`) dihapus. `.env` server tidak disentuh.
 
@@ -522,10 +565,10 @@ $SQL = "C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\180\Tools\Binn\SQL
 & $SQL -S localhost -U fittowork_user -P <password> -C -d fittowork_db -i "$R\backend\migrations\2026-09-22_ftw_antrean_kesehatan.sql" -b
 ```
 
-Keduanya idempoten, exit code 0. Hasil: akun `master` (user_id=1) → aktif +
+Keduanya idempoten, exit code 0. Hasil: akun `master` (user\_id=1) → aktif +
 role `superadmin`; total superadmin = 1; tabel `ftw_antrean_kesehatan` tetap 9 kolom.
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20260925_2_predeploy\`: `AntreanKesehatanController.php`
 (27.196), `2026-09-22_ftw_antrean_kesehatan.sql` (3.799), `index.html.frontend`,
@@ -543,19 +586,21 @@ copy /Y "$B\assets\index-BvGEaZpN.js" "$R\assets\"
 
 ### Hasil verifikasi (2026-09-25)
 
-| Uji | Hasil |
-|---|---|
-| `/`, `/login`, `/api/health` | 200 |
-| Login `PPKK` | OK |
-| Search `ISS` @2026-09-22 | `total=3` (match via JOIN vendor) |
-| Search `Process` / `ZZZNOMATCH` | 0 (benar) |
-| Payload list memuat field baru | `nama_vendor`, `tipe_karyawan`, `nama_asal`, `asal_nama`, `vendor_nama`, `karyawan_tipe` |
-| Login `master` password salah | 401 (bukan 500) |
-| Migrasi 2026-09-23 | exit 0, master → superadmin, 1 superadmin |
-| Migrasi 2026-09-22 (idempoten) | exit 0, tabel 9 kolom utuh |
-| `index.html` referensi bundle | `index-C0T-_8Rk.js`, HTTP 200 (420.927 byte) |
-| Apache error log | hanya notice startup rutin, tanpa PHP error |
-| Data produksi | tidak terpolusi (0 baris probe deploy) |
+
+| Uji                             | Hasil                                                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/`, `/login`, `/api/health`    | 200                                                                                      |
+| Login `PPKK`                    | OK                                                                                       |
+| Search `ISS` @2026-09-22        | `total=3` (match via JOIN vendor)                                                        |
+| Search `Process` / `ZZZNOMATCH` | 0 (benar)                                                                                |
+| Payload list memuat field baru  | `nama_vendor`, `tipe_karyawan`, `nama_asal`, `asal_nama`, `vendor_nama`, `karyawan_tipe` |
+| Login `master` password salah   | 401 (bukan 500)                                                                          |
+| Migrasi 2026-09-23              | exit 0, master → superadmin, 1 superadmin                                                |
+| Migrasi 2026-09-22 (idempoten)  | exit 0, tabel 9 kolom utuh                                                               |
+| `index.html` referensi bundle   | `index-C0T-_8Rk.js`, HTTP 200 (420.927 byte)                                             |
+| Apache error log                | hanya notice startup rutin, tanpa PHP error                                              |
+| Data produksi                   | tidak terpolusi (0 baris probe deploy)                                                   |
+
 
 ## Deploy dev8 — 2026-10-06 (tanggal lahir + auto umur + input manual Excel)
 
@@ -565,24 +610,28 @@ server). Server sebelumnya menjalankan bundle `index-BmwWDzCk.js` (deploy
 
 ### Perubahan yang di-deploy
 
-| Area | Perubahan |
-|---|---|
-| DB | Kolom baru `ftw_pekerja.tanggal_lahir` (`date NULL`) — **wajib migrasi** |
-| Backend | `PekerjaController::normalizeDate()` — normalisasi tanggal (serial Excel, `Y-m-d`, `d/m/Y`, dll.) + auto-hitung umur saat `umur` kosong |
-| Backend | `PekerjaController` — `tanggal_lahir` ikut di list/create/update/import; template import jadi 5 kolom (`Nama Pekerja, Umur, Tanggal Lahir, Nama Vendor\|Tipe Karyawan, Nama Safety`); vendor/karyawan/jenis pekerjaan tak dikenal di-*auto-create*; `resolveAsalIds` jadi `public` |
-| Backend | `AntreanKesehatanController` — template antrean 6 kolom (`Nama, Tanggal, Nama Pekerjaan, Deskripsi Pekerjaan, Area Kerja, Nama Safety`); pekerja tak ada di scope di-*auto-create*; update pekerjaan/area/safety pekerja yang sudah ada; normalisasi tanggal diperluas |
-| Backend | `SimpleXlsx` — `createImportTemplate(Binary)` terima `$sheetTitle`; lebar kolom otomatis dari panjang header; dropdown `showErrorMessage="0"` agar boleh ketik manual |
-| Frontend | Form & detail pekerja menampilkan `Tanggal Lahir`; auto-hitung `umur` dari input tanggal; Nama Safety jadi `datalist` (pilih/ketik manual); teks bantuan template diperbarui |
+
+| Area     | Perubahan                                                                                                                                                                                                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DB       | Kolom baru `ftw_pekerja.tanggal_lahir` (`date NULL`) — **wajib migrasi**                                                                                                                                                                                                          |
+| Backend  | `PekerjaController::normalizeDate()` — normalisasi tanggal (serial Excel, `Y-m-d`, `d/m/Y`, dll.) + auto-hitung umur saat `umur` kosong                                                                                                                                           |
+| Backend  | `PekerjaController` — `tanggal_lahir` ikut di list/create/update/import; template import jadi 5 kolom (`Nama Pekerja, Umur, Tanggal Lahir, Nama Vendor|Tipe Karyawan, Nama Safety`); vendor/karyawan/jenis pekerjaan tak dikenal di-*auto-create*; `resolveAsalIds` jadi `public` |
+| Backend  | `AntreanKesehatanController` — template antrean 6 kolom (`Nama, Tanggal, Nama Pekerjaan, Deskripsi Pekerjaan, Area Kerja, Nama Safety`); pekerja tak ada di scope di-*auto-create*; update pekerjaan/area/safety pekerja yang sudah ada; normalisasi tanggal diperluas            |
+| Backend  | `SimpleXlsx` — `createImportTemplate(Binary)` terima `$sheetTitle`; lebar kolom otomatis dari panjang header; dropdown `showErrorMessage="0"` agar boleh ketik manual                                                                                                             |
+| Frontend | Form &amp; detail pekerja menampilkan `Tanggal Lahir`; auto-hitung `umur` dari input tanggal; Nama Safety jadi `datalist` (pilih/ketik manual); teks bantuan template diperbarui                                                                                                  |
+
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 33.746 | `6A6B1FAB5650F345919724B3A6BBFB86` |
-| `backend/src/Modules/FitToWork/PekerjaController.php` | 32.859 | `9506F946EE0856E2746D1CC970264AE1` |
-| `backend/src/Utils/SimpleXlsx.php` | 47.011 | `1C418F379EE9A7755A4E878DBE2691EC` |
-| `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql` | 906 | `E01862AEDE74E2B9E5BD001B2BBB929F` |
+
+| File                                                                    | Ukuran                 | MD5                                     |
+| ----------------------------------------------------------------------- | ---------------------- | --------------------------------------- |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php`          | 33.746                 | `6A6B1FAB5650F345919724B3A6BBFB86`      |
+| `backend/src/Modules/FitToWork/PekerjaController.php`                   | 32.859                 | `9506F946EE0856E2746D1CC970264AE1`      |
+| `backend/src/Utils/SimpleXlsx.php`                                      | 47.011                 | `1C418F379EE9A7755A4E878DBE2691EC`      |
+| `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql`           | 906                    | `E01862AEDE74E2B9E5BD001B2BBB929F`      |
 | `index.html` + `assets/index-BtliUIpR.js` + `assets/index-jtkS5BQ0.css` | 557 / 424.934 / 89.498 | `2EB7EE0C…` / `3E10D0F1…` / `ECC11121…` |
+
 
 Bundle lama `assets/index-BmwWDzCk.js` dihapus. `.env` server **tidak** disentuh
 (`env_lastwrite` tetap 2026-09-21).
@@ -603,16 +652,18 @@ $R = "C:\server\Apache24\htdocs\ehfs\fittowork"
 Hasil: `OK: kolom ftw_pekerja.tanggal_lahir ditambahkan.` exit 0; verifikasi
 `COL_LENGTH` → `PRESENT`.
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261006_predeploy\`:
 
-| Backup | Isi |
-|---|---|
-| `AntreanKesehatanController.php` (27.648) | versi `cb74616` |
-| `PekerjaController.php` (29.693) | versi `cb74616` |
-| `SimpleXlsx.php` (46.599) | versi `cb74616` |
+
+| Backup                                                                                                    | Isi                 |
+| --------------------------------------------------------------------------------------------------------- | ------------------- |
+| `AntreanKesehatanController.php` (27.648)                                                                 | versi `cb74616`     |
+| `PekerjaController.php` (29.693)                                                                          | versi `cb74616`     |
+| `SimpleXlsx.php` (46.599)                                                                                 | versi `cb74616`     |
 | `index.html.frontend` (557) + `assets\index-BmwWDzCk.js` (424.157) + `assets\index-jtkS5BQ0.css` (89.498) | frontend sebelumnya |
+
 
 ```powershell
 $R = "C:\server\Apache24\htdocs\ehfs\fittowork"
@@ -634,22 +685,24 @@ ALTER TABLE dbo.ftw_pekerja DROP COLUMN tanggal_lahir;
 
 ### Hasil verifikasi (2026-10-06)
 
-| Uji | Hasil |
-|---|---|
-| `GET /`, `/login`, `/ftw/pekerja` | 200 |
-| Aset statis (logo, `icons.svg`) | 200 |
-| Aset tidak ada (`/assets/nope.js`) | 404 (bukan HTML) |
-| `GET /api/health`, `/api/docs` | 200 |
-| `index.html` referensi bundle | `index-BtliUIpR.js` + `index-jtkS5BQ0.css` ✓ |
-| Login `PPKK` | OK, `access_token` 280 char |
-| Payload list pekerja | memuat field `tanggal_lahir` ✓ |
-| Template Pekerja Vendor/Karyawan | sheet `Template Vendor` / `Template Karyawan`, header `Nama Pekerja \| Umur \| Tanggal Lahir \| Nama Vendor\|Tipe Karyawan \| Nama Safety …`, 2 dataValidation |
-| Template Antrean Vendor/Karyawan | sheet `Template Antrean`, 6 header, 4 dataValidation |
-| `POST /pekerja` dengan `tanggal_lahir=2000-05-15` (umur kosong) | `umur=26` otomatis ✓ (probe dihapus) |
-| `PUT /pekerja` `tanggal_lahir=1990-12-01` | `umur=35` otomatis ✓ (probe dihapus) |
-| `POST /pekerja/import` CSV header baru | `imported:1`, `tanggal_lahir=1995-03-20`, `umur=31`, vendor `ISS Indonesia` ✓ (probe dihapus) |
-| Data produksi sebelum/sesudah | `ftw_pekerja` 10 → 10, `ftw_antrean_kesehatan` 8 → 8; 0 baris probe |
-| Apache `error_log` | hanya notice startup rutin, tanpa PHP error |
+
+| Uji                                                             | Hasil                                                                                                                                                     |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`, `/login`, `/ftw/pekerja`                               | 200                                                                                                                                                       |
+| Aset statis (logo, `icons.svg`)                                 | 200                                                                                                                                                       |
+| Aset tidak ada (`/assets/nope.js`)                              | 404 (bukan HTML)                                                                                                                                          |
+| `GET /api/health`, `/api/docs`                                  | 200                                                                                                                                                       |
+| `index.html` referensi bundle                                   | `index-BtliUIpR.js` + `index-jtkS5BQ0.css` ✓                                                                                                              |
+| Login `PPKK`                                                    | OK, `access_token` 280 char                                                                                                                               |
+| Payload list pekerja                                            | memuat field `tanggal_lahir` ✓                                                                                                                            |
+| Template Pekerja Vendor/Karyawan                                | sheet `Template Vendor` / `Template Karyawan`, header `Nama Pekerja | Umur | Tanggal Lahir | Nama Vendor|Tipe Karyawan | Nama Safety …`, 2 dataValidation |
+| Template Antrean Vendor/Karyawan                                | sheet `Template Antrean`, 6 header, 4 dataValidation                                                                                                      |
+| `POST /pekerja` dengan `tanggal_lahir=2000-05-15` (umur kosong) | `umur=26` otomatis ✓ (probe dihapus)                                                                                                                      |
+| `PUT /pekerja` `tanggal_lahir=1990-12-01`                       | `umur=35` otomatis ✓ (probe dihapus)                                                                                                                      |
+| `POST /pekerja/import` CSV header baru                          | `imported:1`, `tanggal_lahir=1995-03-20`, `umur=31`, vendor `ISS Indonesia` ✓ (probe dihapus)                                                             |
+| Data produksi sebelum/sesudah                                   | `ftw_pekerja` 10 → 10, `ftw_antrean_kesehatan` 8 → 8; 0 baris probe                                                                                       |
+| Apache `error_log`                                              | hanya notice startup rutin, tanpa PHP error                                                                                                               |
+
 
 Tanpa restart Apache — opcache membaca perubahan PHP. Bila browser masih memuat
 bundle lama, hard refresh (Ctrl+F5).
@@ -661,40 +714,43 @@ Server sebelumnya menjalankan bundle `index-BtliUIpR.js`.
 
 ### Perubahan yang di-deploy
 
-| Area | Perubahan |
-|---|---|
-| DB | Kolom baru `ftw_pekerja.nama_safety_vendor` (`nvarchar(150) NULL`) — **wajib migrasi** |
-| Backend | `LookupController::getAreaKerja()` (**baru**) + rute `GET /api/fittowork/lookup/area`; `getAllLookups` menambah `area_kerja` |
-| Backend | `PekerjaController` — `nama_safety_vendor` ikut list/create/update/import; template import jadi 8 kolom (vendor) / 7 kolom (karyawan) dengan `Nama Safety (EHFS)` + `Nama Safety Vendor`; `jenis pekerjaan` dihapus dari mapping; template lama tetap toleran |
-| Backend | `AntreanKesehatanController` — template antrean 7 kolom (`Nama Safety (EHFS)` + `Nama Safety Vendor`); dropdown `Nama Pekerjaan` dihapus; `nama_safety`/`nama_safety_vendor` ikut payload list + auto-create/update pekerja |
-| Backend | `RekapController` — `nama_safety` + `nama_safety_vendor` ikut payload list & export |
-| Frontend | `DataPekerjaPage` — kolom `SAFETY (EHFS)` + `SAFETY VENDOR`; form: Nama Pekerjaan (teks), Area Kerja (dropdown), Nama Safety EHFS (dropdown), Nama Safety Vendor (teks); `jenis pekerjaan`/`deskripsi` dihapus dari form |
-| Frontend | `DataKesehatanPage` — kolom `JENIS PEKERJAAN` → `NAMA PEKERJAAN`; `RekapPage` detail menampilkan Safety EHFS + Safety Vendor; `api.js` + `getAreaKerja()` |
+
+| Area     | Perubahan                                                                                                                                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DB       | Kolom baru `ftw_pekerja.nama_safety_vendor` (`nvarchar(150) NULL`) — **wajib migrasi**                                                                                                                                                                        |
+| Backend  | `LookupController::getAreaKerja()` (**baru**) + rute `GET /api/fittowork/lookup/area`; `getAllLookups` menambah `area_kerja`                                                                                                                                  |
+| Backend  | `PekerjaController` — `nama_safety_vendor` ikut list/create/update/import; template import jadi 8 kolom (vendor) / 7 kolom (karyawan) dengan `Nama Safety (EHFS)` + `Nama Safety Vendor`; `jenis pekerjaan` dihapus dari mapping; template lama tetap toleran |
+| Backend  | `AntreanKesehatanController` — template antrean 7 kolom (`Nama Safety (EHFS)` + `Nama Safety Vendor`); dropdown `Nama Pekerjaan` dihapus; `nama_safety`/`nama_safety_vendor` ikut payload list + auto-create/update pekerja                                   |
+| Backend  | `RekapController` — `nama_safety` + `nama_safety_vendor` ikut payload list &amp; export                                                                                                                                                                       |
+| Frontend | `DataPekerjaPage` — kolom `SAFETY (EHFS)` + `SAFETY VENDOR`; form: Nama Pekerjaan (teks), Area Kerja (dropdown), Nama Safety EHFS (dropdown), Nama Safety Vendor (teks); `jenis pekerjaan`/`deskripsi` dihapus dari form                                      |
+| Frontend | `DataKesehatanPage` — kolom `JENIS PEKERJAAN` → `NAMA PEKERJAAN`; `RekapPage` detail menampilkan Safety EHFS + Safety Vendor; `api.js` + `getAreaKerja()`                                                                                                     |
+
 
 > `DataKesehatanPage` memakai `listPekerja` (bukan `/kesehatan`), sehingga field
 > `nama_pekerjaan` tersedia di payload — tidak ada gap data.
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
-| `backend/public/index.php` | 9.911 | `C20827594E7CD2100431B7F859FF7292` |
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 34.294 | `BB8452FCDD2DD792265729CFB9AD91F3` |
-| `backend/src/Modules/FitToWork/LookupController.php` | 8.364 | `5E44135A04325B546808D014B1F14D0A` |
-| `backend/src/Modules/FitToWork/PekerjaController.php` | 33.829 | `494C43637F0D3FBAD40D35F50C2A3F41` |
-| `backend/src/Modules/FitToWork/RekapController.php` | 21.353 | `C27AE609259343FD664CA7270925A538` |
-| `backend/migrations/2026-10-06_split_safety_columns.sql` | 669 | `62AC4EE3FEA4FA7506877993F3B498B1` |
+
+| File                                                                    | Ukuran                 | MD5                                     |
+| ----------------------------------------------------------------------- | ---------------------- | --------------------------------------- |
+| `backend/public/index.php`                                              | 9.911                  | `C20827594E7CD2100431B7F859FF7292`      |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php`          | 34.294                 | `BB8452FCDD2DD792265729CFB9AD91F3`      |
+| `backend/src/Modules/FitToWork/LookupController.php`                    | 8.364                  | `5E44135A04325B546808D014B1F14D0A`      |
+| `backend/src/Modules/FitToWork/PekerjaController.php`                   | 33.829                 | `494C43637F0D3FBAD40D35F50C2A3F41`      |
+| `backend/src/Modules/FitToWork/RekapController.php`                     | 21.353                 | `C27AE609259343FD664CA7270925A538`      |
+| `backend/migrations/2026-10-06_split_safety_columns.sql`                | 669                    | `62AC4EE3FEA4FA7506877993F3B498B1`      |
 | `index.html` + `assets/index-m4QHHsDp.js` + `assets/index-jtkS5BQ0.css` | 557 / 425.266 / 89.498 | `3512B972…` / `C8E3212F…` / `ECC11121…` |
+
 
 Bundle lama `assets/index-BtliUIpR.js` dihapus. `.env` server tidak disentuh.
 
 ### Migrasi DB
 
 `backend/migrations/2026-10-06_split_safety_columns.sql` (idempoten), dijalankan
-via `sqlcmd` sebagai `fittowork_user`. Hasil: `Added nama_safety_vendor column to
-ftw_pekerja`, exit 0; re-run → `Column nama_safety_vendor already exists`, exit 0.
+via `sqlcmd` sebagai `fittowork_user`. Hasil: `Added nama_safety_vendor column to ftw_pekerja`, exit 0; re-run → `Column nama_safety_vendor already exists`, exit 0.
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261006_2_predeploy\`: `index.php` (9.785),
 `AntreanKesehatanController.php` (33.746), `LookupController.php` (7.040),
@@ -720,22 +776,24 @@ di-rollback. Bila perlu dibersihkan: `ALTER TABLE dbo.ftw_pekerja DROP COLUMN na
 
 ### Hasil verifikasi (2026-10-06)
 
-| Uji | Hasil |
-|---|---|
-| `GET /`, `/login`, `/ftw/pekerja`, `/api/health`, `/api/docs` | 200 |
-| Aset baru 200; aset tidak ada → 404 (bukan HTML) | ✓ |
-| `index.html` referensi bundle | `index-m4QHHsDp.js` + `index-jtkS5BQ0.css` ✓ |
-| `GET /lookup/area` (rute baru) | 200, 16 opsi |
-| `GET /lookup/all` memuat `area_kerja` | ✓ (16 opsi) |
-| Payload pekerja | memuat `nama_safety_vendor` ✓ |
-| Template Pekerja Vendor | 8 header termasuk `Nama Safety (EHFS) \| Nama Safety Vendor`, sheet `Template Vendor`, 3 dropdown |
-| Template Pekerja Karyawan | 7 header, sheet `Template Karyawan`, 3 dropdown |
-| Template Antrean | 7 header (`Nama Safety (EHFS) \| Nama Safety Vendor`), sheet `Template Antrean`, 3 dropdown |
-| `POST /pekerja` + `PUT` `nama_safety_vendor` | tersimpan & ter-update ✓ (probe dihapus) |
-| `GET /rekap` | payload + baris memuat `nama_safety` & `nama_safety_vendor` ✓ |
-| `POST /pekerja/import` CSV 8 kolom | `imported:1`, pekerjaan/area/safety/safety_vendor terisi ✓ (probe dihapus) |
-| Data produksi | 0 baris probe; `ftw_pekerja` naik karena **penggunaan nyata** (bukan probe) |
-| Apache `error_log` | hanya notice startup rutin, tanpa PHP error |
+
+| Uji                                                           | Hasil                                                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /`, `/login`, `/ftw/pekerja`, `/api/health`, `/api/docs` | 200                                                                                              |
+| Aset baru 200; aset tidak ada → 404 (bukan HTML)              | ✓                                                                                                |
+| `index.html` referensi bundle                                 | `index-m4QHHsDp.js` + `index-jtkS5BQ0.css` ✓                                                     |
+| `GET /lookup/area` (rute baru)                                | 200, 16 opsi                                                                                     |
+| `GET /lookup/all` memuat `area_kerja`                         | ✓ (16 opsi)                                                                                      |
+| Payload pekerja                                               | memuat `nama_safety_vendor` ✓                                                                    |
+| Template Pekerja Vendor                                       | 8 header termasuk `Nama Safety (EHFS) | Nama Safety Vendor`, sheet `Template Vendor`, 3 dropdown |
+| Template Pekerja Karyawan                                     | 7 header, sheet `Template Karyawan`, 3 dropdown                                                  |
+| Template Antrean                                              | 7 header (`Nama Safety (EHFS) | Nama Safety Vendor`), sheet `Template Antrean`, 3 dropdown       |
+| `POST /pekerja` + `PUT` `nama_safety_vendor`                  | tersimpan &amp; ter-update ✓ (probe dihapus)                                                     |
+| `GET /rekap`                                                  | payload + baris memuat `nama_safety` &amp; `nama_safety_vendor` ✓                                |
+| `POST /pekerja/import` CSV 8 kolom                            | `imported:1`, pekerjaan/area/safety/safety\_vendor terisi ✓ (probe dihapus)                      |
+| Data produksi                                                 | 0 baris probe; `ftw_pekerja` naik karena **penggunaan nyata** (bukan probe)                      |
+| Apache `error_log`                                            | hanya notice startup rutin, tanpa PHP error                                                      |
+
 
 ## Deploy dev8 — 2026-10-06 #3 (restore jenis pekerjaan + free text)
 
@@ -744,13 +802,15 @@ Deploy commit `c5801dd` (di atas `7fe304f`). Server sebelumnya menjalankan bundl
 
 ### Perubahan yang di-deploy
 
-| Area | Perubahan |
-|---|---|
-| Backend | `PekerjaController` — `createPekerja`/`updatePekerja` mengembalikan baris lengkap hasil JOIN (`jenis_pekerjaan`, `asal_nama`, `tipe_karyawan`, `vendor_nama`); template import Pekerja jadi 10 kolom (vendor) / 9 kolom (karyawan) dengan dropdown `Jenis Pekerjaan` (Lembur/Ketinggian/Ruang Terbatas) + `Nama Safety (EHFS)`; `Nama Pekerjaan`/`Area Kerja`/`Deskripsi` teks bebas |
-| Backend | `AntreanKesehatanController` — template antrean 8 kolom; dropdown `Nama Pekerja`, `Jenis Pekerjaan` (3 opsi), `Nama Safety (EHFS)`; import me-resolve `jenis_pekerjaan` → `pekerjaan_id` (exact + substring), ikut auto-create/update pekerja |
-| Backend | `RekapController` — JOIN `ftw_pekerjaan`, tambah `jenis_pekerjaan` di list & export; export Rekap 21 kolom (Jenis Pekerjaan, Safety EHFS, Safety Vendor) |
-| Frontend | `DataPekerjaPage` — dropdown `JENIS PEKERJAAN` (3 opsi, fallback lokal), `NAMA PEKERJAAN` & `AREA KERJA` jadi teks bebas, kolom & detail menampilkan Jenis Pekerjaan |
-| Frontend | `DataKesehatanPage` — kolom `JENIS PEKERJAAN`; `RekapPage` detail menampilkan Jenis Pekerjaan |
+
+| Area     | Perubahan                                                                                                                                                                                                                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Backend  | `PekerjaController` — `createPekerja`/`updatePekerja` mengembalikan baris lengkap hasil JOIN (`jenis_pekerjaan`, `asal_nama`, `tipe_karyawan`, `vendor_nama`); template import Pekerja jadi 10 kolom (vendor) / 9 kolom (karyawan) dengan dropdown `Jenis Pekerjaan` (Lembur/Ketinggian/Ruang Terbatas) + `Nama Safety (EHFS)`; `Nama Pekerjaan`/`Area Kerja`/`Deskripsi` teks bebas |
+| Backend  | `AntreanKesehatanController` — template antrean 8 kolom; dropdown `Nama Pekerja`, `Jenis Pekerjaan` (3 opsi), `Nama Safety (EHFS)`; import me-resolve `jenis_pekerjaan` → `pekerjaan_id` (exact + substring), ikut auto-create/update pekerja                                                                                                                                        |
+| Backend  | `RekapController` — JOIN `ftw_pekerjaan`, tambah `jenis_pekerjaan` di list &amp; export; export Rekap 21 kolom (Jenis Pekerjaan, Safety EHFS, Safety Vendor)                                                                                                                                                                                                                         |
+| Frontend | `DataPekerjaPage` — dropdown `JENIS PEKERJAAN` (3 opsi, fallback lokal), `NAMA PEKERJAAN` &amp; `AREA KERJA` jadi teks bebas, kolom &amp; detail menampilkan Jenis Pekerjaan                                                                                                                                                                                                         |
+| Frontend | `DataKesehatanPage` — kolom `JENIS PEKERJAAN`; `RekapPage` detail menampilkan Jenis Pekerjaan                                                                                                                                                                                                                                                                                        |
+
 
 > **Tanpa migrasi DB.** Tabel master `ftw_pekerjaan` sudah berisi tepat 3 baris
 > (`Ketinggian`, `Ruang Terbatas`, `Lembur`); kolom `ftw_pekerja.pekerjaan_id`
@@ -758,18 +818,20 @@ Deploy commit `c5801dd` (di atas `7fe304f`). Server sebelumnya menjalankan bundl
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
-| `backend/src/Modules/FitToWork/PekerjaController.php` | 35.176 | `1B9C62F50598E8FEEDF909D716252485` |
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 35.692 | `F0488836760D553BFF2DD5346E716625` |
-| `backend/src/Modules/FitToWork/RekapController.php` | 22.024 | `4797D752412BC4875BC21802474CFB8A` |
+
+| File                                                                    | Ukuran                 | MD5                                     |
+| ----------------------------------------------------------------------- | ---------------------- | --------------------------------------- |
+| `backend/src/Modules/FitToWork/PekerjaController.php`                   | 35.176                 | `1B9C62F50598E8FEEDF909D716252485`      |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php`          | 35.692                 | `F0488836760D553BFF2DD5346E716625`      |
+| `backend/src/Modules/FitToWork/RekapController.php`                     | 22.024                 | `4797D752412BC4875BC21802474CFB8A`      |
 | `index.html` + `assets/index-M11aAu7d.js` + `assets/index-jtkS5BQ0.css` | 557 / 426.983 / 89.498 | `4BF959BE…` / `AB6CDA66…` / `ECC11121…` |
+
 
 Bundle lama `assets/index-m4QHHsDp.js` dihapus. `.env` server tidak disentuh.
 `backend/test_all_apis.php` diubah di commit ini tetapi tidak di-deploy (bukan
 bagian aplikasi; tidak web-exposed).
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261006_3_predeploy\`: `PekerjaController.php`
 (33.829), `AntreanKesehatanController.php` (34.294), `RekapController.php`
@@ -789,18 +851,20 @@ copy /Y "$B\assets\index-m4QHHsDp.js"       "$R\assets\"
 
 ### Hasil verifikasi (2026-10-06)
 
-| Uji | Hasil |
-|---|---|
-| `GET /`, `/login`, `/ftw/pekerja`, `/api/health` | 200; aset baru 200; aset hilang → 404 |
-| `index.html` referensi bundle | `index-M11aAu7d.js` ✓ |
-| Template Pekerja Vendor | 10 header + dropdown D (Vendor), E (Jenis Pekerjaan), I (Safety EHFS) |
-| Template Pekerja Karyawan | 9 header + dropdown D, E, I |
-| Template Antrean | 8 header + dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS) |
-| Isi dropdown Jenis Pekerjaan | `Lembur, Ketinggian, Ruang Terbatas` ✓ |
-| Import pekerja CSV (Jenis Pekerjaan=Ketinggian, area teks bebas) | `imported:1`, `jenis=Ketinggian`, `pekerjaan_id=1` ✓ (probe dihapus) |
-| Import antrean CSV (Jenis Pekerjaan=Lembur, scope vendor) | `queued:1`, baris menampilkan `jenis=Lembur` ✓ (probe + antrean dihapus) |
-| Data produksi | 0 baris probe; `ftw_pekerja`=12, `ftw_antrean`=10, `ftw_pekerjaan`=3 (tidak berubah) |
-| Apache `error_log` | tanpa PHP warning/error |
+
+| Uji                                                              | Hasil                                                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `GET /`, `/login`, `/ftw/pekerja`, `/api/health`                 | 200; aset baru 200; aset hilang → 404                                                |
+| `index.html` referensi bundle                                    | `index-M11aAu7d.js` ✓                                                                |
+| Template Pekerja Vendor                                          | 10 header + dropdown D (Vendor), E (Jenis Pekerjaan), I (Safety EHFS)                |
+| Template Pekerja Karyawan                                        | 9 header + dropdown D, E, I                                                          |
+| Template Antrean                                                 | 8 header + dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS)                   |
+| Isi dropdown Jenis Pekerjaan                                     | `Lembur, Ketinggian, Ruang Terbatas` ✓                                               |
+| Import pekerja CSV (Jenis Pekerjaan=Ketinggian, area teks bebas) | `imported:1`, `jenis=Ketinggian`, `pekerjaan_id=1` ✓ (probe dihapus)                 |
+| Import antrean CSV (Jenis Pekerjaan=Lembur, scope vendor)        | `queued:1`, baris menampilkan `jenis=Lembur` ✓ (probe + antrean dihapus)             |
+| Data produksi                                                    | 0 baris probe; `ftw_pekerja`=12, `ftw_antrean`=10, `ftw_pekerjaan`=3 (tidak berubah) |
+| Apache `error_log`                                               | tanpa PHP warning/error                                                              |
+
 
 ## Deploy dev8 — 2026-10-07 #4 (refactor template pekerja 5 kolom + antrean 7 kolom)
 
@@ -809,20 +873,22 @@ Deploy commit `1368509` (di atas `c5801dd`). Server sebelumnya menjalankan bundl
 
 ### Perubahan yang di-deploy
 
-| Area | Perubahan |
-|---|---|
-| Backend | `PekerjaController` — template import Pekerja disederhanakan jadi **5 kolom**: `Nama`, `Tanggal Lahir (Cth Tanggal/Bulan/Tahun)`, `Umur`, `Nama Vendor`/`Tipe Karyawan`, `Nama Safety Vendor`; dropdown hanya di kolom D (Vendor/Tipe Karyawan); kolom safety EHFS & jenis pekerjaan dihapus dari template |
-| Backend | `AntreanKesehatanController` — template antrean jadi **7 kolom**: `Nama`, `Tanggal Kerja (kosongin auto hari ini)`, `Jenis Pekerjaan`, `Nama Pekerjaan`, `Deskripsi Pekerjaan`, `Area Kerja`, `Nama Safety (EHFS)`; dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS); urutan jenis jadi `Ketinggian, Ruang Terbatas, Lembur`; opsi safety = `EHFS` (default) + akun safety DB; `nama_safety` otomatis `EHFS` bila kosong |
-| Frontend | `DataPekerjaPage` — form & tabel disederhanakan (tanggal lahir, umur, asal, vendor/tipe, safety vendor); payload create/update tidak lagi mengirim `pekerjaan_id`/`nama_pekerjaan`/`area_kerja`/`nama_safety` |
-| Frontend | `DataKesehatanPage` — teks bantuan template antrean diperbarui (7 kolom) |
+
+| Area     | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | `PekerjaController` — template import Pekerja disederhanakan jadi **5 kolom**: `Nama`, `Tanggal Lahir (Cth Tanggal/Bulan/Tahun)`, `Umur`, `Nama Vendor`/`Tipe Karyawan`, `Nama Safety Vendor`; dropdown hanya di kolom D (Vendor/Tipe Karyawan); kolom safety EHFS &amp; jenis pekerjaan dihapus dari template                                                                                                                  |
+| Backend  | `AntreanKesehatanController` — template antrean jadi **7 kolom**: `Nama`, `Tanggal Kerja (kosongin auto hari ini)`, `Jenis Pekerjaan`, `Nama Pekerjaan`, `Deskripsi Pekerjaan`, `Area Kerja`, `Nama Safety (EHFS)`; dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS); urutan jenis jadi `Ketinggian, Ruang Terbatas, Lembur`; opsi safety = `EHFS` (default) + akun safety DB; `nama_safety` otomatis `EHFS` bila kosong |
+| Frontend | `DataPekerjaPage` — form &amp; tabel disederhanakan (tanggal lahir, umur, asal, vendor/tipe, safety vendor); payload create/update tidak lagi mengirim `pekerjaan_id`/`nama_pekerjaan`/`area_kerja`/`nama_safety`                                                                                                                                                                                                               |
+| Frontend | `DataKesehatanPage` — teks bantuan template antrean diperbarui (7 kolom)                                                                                                                                                                                                                                                                                                                                                        |
+
 
 > **Tanpa migrasi DB.** Tidak ada file `.sql` di commit ini.
 
-### ⚠️ Bug ditemukan & diperbaiki saat verifikasi
+### ⚠️ Bug ditemukan &amp; diperbaiki saat verifikasi
 
 Commit `1368509` menghapus kolom `Nama Safety Vendor` dari template antrean, tetapi
 jalur auto-create pekerja di `AntreanKesehatanController` masih membaca
-`$data['nama_safety_vendor']` **tanpa guard `?? null`** (baris ~657). Akibatnya, saat
+`$data['nama_safety_vendor']` **tanpa guard `?? null`** (baris \~657). Akibatnya, saat
 mengimpor antrean dengan **nama pekerja baru** (auto-create), PHP mengeluarkan
 `Warning: Undefined array key "nama_safety_vendor"` yang tercetak **sebelum** body JSON,
 sehingga `res.json()` di frontend gagal (`Unexpected token '<'`).
@@ -842,16 +908,18 @@ tanpa PHP warning. Perbaikan ini **belum di-commit ke git** (lihat catatan akhir
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
-| `backend/src/Modules/FitToWork/PekerjaController.php` | 34.454 | `31E4153DD4EC58BC15D2628BCE9B4013` |
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 36.718 | `A7B1A87963246C19115179DEDC4B9378` (setelah fix) |
-| `index.html` + `assets/index-DeAngdzX.js` + `assets/index-jtkS5BQ0.css` | 557 / 424.401 / 89.498 | `39F25425…` / `60A9D486…` / `ECC11121…` |
+
+| File                                                                    | Ukuran                 | MD5                                              |
+| ----------------------------------------------------------------------- | ---------------------- | ------------------------------------------------ |
+| `backend/src/Modules/FitToWork/PekerjaController.php`                   | 34.454                 | `31E4153DD4EC58BC15D2628BCE9B4013`               |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php`          | 36.718                 | `A7B1A87963246C19115179DEDC4B9378` (setelah fix) |
+| `index.html` + `assets/index-DeAngdzX.js` + `assets/index-jtkS5BQ0.css` | 557 / 424.401 / 89.498 | `39F25425…` / `60A9D486…` / `ECC11121…`          |
+
 
 Bundle lama `assets/index-M11aAu7d.js` dihapus. `.env` server tidak disentuh.
 `RekapController.php` tidak berubah pada commit ini (tetap versi deploy #3).
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261007_predeploy\`:
 `PekerjaController.php` (35.176), `AntreanKesehatanController.php` (35.692),
@@ -875,29 +943,31 @@ copy /Y "$B\assets\index-M11aAu7d.js"       "$R\assets\"
 
 ### Hasil verifikasi (2026-10-07)
 
-| Uji | Hasil |
-|---|---|
-| `GET /`, `/login`, `/ftw/pekerja`, `/api/health` | 200; aset baru 200; aset hilang → 404 |
-| `index.html` referensi bundle | `index-DeAngdzX.js` ✓ |
-| Template Pekerja Vendor | 5 header (`Nama | Tanggal Lahir (Cth Tanggal/Bulan/Tahun) | Umur | Nama Vendor | Nama Safety Vendor`) + dropdown D (Vendor) |
-| Template Pekerja Karyawan | 5 header + dropdown D (Tipe Karyawan) |
-| Template Antrean | 7 header + dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS) |
-| Isi dropdown Jenis Pekerjaan | `Ketinggian, Ruang Terbatas, Lembur` ✓ |
-| Dropdown Safety EHFS | `EHFS` (default) + akun safety DB ✓ |
-| Import pekerja CSV 5-kolom (tgl lahir `15/03/1993`, umur kosong) | `imported:1`, `tgl_lahir=1993-03-15`, `umur=33` (auto) ✓ (probe dihapus) |
-| Import antrean CSV 7-kolom (safety kosong → `EHFS`; pekerja baru) | respons JSON bersih, `queued:1`, `safety=EHFS` ✓ (probe + antrean dihapus) |
-| Data produksi | 0 baris probe; `ftw_pekerja`=12, `ftw_antrean`=10, `ftw_pekerjaan`=3 (tidak berubah) |
-| Apache `error_log` | 0 warning setelah fix (1 warning pra-fix pada 08:17:28) |
 
-### Tindak lanjut
+| Uji                                                               | Hasil                                                                                                                       |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`, `/login`, `/ftw/pekerja`, `/api/health`                  | 200; aset baru 200; aset hilang → 404                                                                                       |
+| `index.html` referensi bundle                                     | `index-DeAngdzX.js` ✓                                                                                                       |
+| Template Pekerja Vendor                                           | 5 header (`Nama | Tanggal Lahir (Cth Tanggal/Bulan/Tahun) | Umur | Nama Vendor | Nama Safety Vendor`) + dropdown D (Vendor) |
+| Template Pekerja Karyawan                                         | 5 header + dropdown D (Tipe Karyawan)                                                                                       |
+| Template Antrean                                                  | 7 header + dropdown A (Nama), C (Jenis Pekerjaan), G (Safety EHFS)                                                          |
+| Isi dropdown Jenis Pekerjaan                                      | `Ketinggian, Ruang Terbatas, Lembur` ✓                                                                                      |
+| Dropdown Safety EHFS                                              | `EHFS` (default) + akun safety DB ✓                                                                                         |
+| Import pekerja CSV 5-kolom (tgl lahir `15/03/1993`, umur kosong)  | `imported:1`, `tgl_lahir=1993-03-15`, `umur=33` (auto) ✓ (probe dihapus)                                                    |
+| Import antrean CSV 7-kolom (safety kosong → `EHFS`; pekerja baru) | respons JSON bersih, `queued:1`, `safety=EHFS` ✓ (probe + antrean dihapus)                                                  |
+| Data produksi                                                     | 0 baris probe; `ftw_pekerja`=12, `ftw_antrean`=10, `ftw_pekerjaan`=3 (tidak berubah)                                        |
+| Apache `error_log`                                                | 0 warning setelah fix (1 warning pra-fix pada 08:17:28)                                                                     |
+
+
+### Nasi gorengTindak lanjut
 
 - Fix `nama_safety_vendor` **perlu di-commit** ke `dev8` agar tidak hilang saat
-  build/deploy berikutnya dari commit `1368509`.
+build/deploy berikutnya dari commit `1368509`.
 - `DataPekerjaPage` payload tidak lagi mengirim `nama_safety` saat create; backend
-  memakai `$user['nama_lengkap']` sebagai fallback — perlu konfirmasi apakah ini
-  memang disengaja (fitur "safety = akun yang menginput").
+memakai `$user['nama_lengkap']` sebagai fallback — perlu konfirmasi apakah ini
+memang disengaja (fitur "safety = akun yang menginput").
 - Sisa state `pekerjaanList`/`safetyUsersList`/`areaKerjaList` di `DataPekerjaPage`
-  tidak lagi dipakai untuk form (dead code ringan), tidak mengganggu.
+tidak lagi dipakai untuk form (dead code ringan), tidak mengganggu.
 
 ## Deploy dev8 — 2026-10-07 #5 (Tambah Antrean: lengkapi data pekerja)
 
@@ -906,23 +976,27 @@ dengan import Excel, agar data pekerja terpilih tidak lagi tidak lengkap.
 
 ### Perubahan
 
-| Area | Perubahan |
-|---|---|
-| Backend | `AntreanKesehatanController::createAntrean` — menerima & mewajibkan `jenis_pekerjaan`, `nama_pekerjaan`, `deskripsi_pekerjaan`, `area_kerja`, `nama_safety`; resolve `jenis_pekerjaan` → `pekerjaan_id` via master `ftw_pekerjaan` (pola sama dengan import); `UPDATE ftw_pekerja` + `INSERT ftw_antrean_kesehatan` dibungkus transaksi; cek duplikat antrean aktif dipertahankan |
-| Frontend | `DataKesehatanPage` — modal Tambah Antrian menampilkan 5 field wajib (Jenis Pekerjaan select, Nama/Deskripsi/Area Kerja teks, Nama Safety (EHFS) select default `EHFS`), opsi dari `getAllLookups`, prefill dari pekerja terpilih, validasi klien, kirim 5 field di payload |
+
+| Area     | Perubahan                                                                                                                                                                                                                                                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | `AntreanKesehatanController::createAntrean` — menerima &amp; mewajibkan `jenis_pekerjaan`, `nama_pekerjaan`, `deskripsi_pekerjaan`, `area_kerja`, `nama_safety`; resolve `jenis_pekerjaan` → `pekerjaan_id` via master `ftw_pekerjaan` (pola sama dengan import); `UPDATE ftw_pekerja` + `INSERT ftw_antrean_kesehatan` dibungkus transaksi; cek duplikat antrean aktif dipertahankan |
+| Frontend | `DataKesehatanPage` — modal Tambah Antrian menampilkan 5 field wajib (Jenis Pekerjaan select, Nama/Deskripsi/Area Kerja teks, Nama Safety (EHFS) select default `EHFS`), opsi dari `getAllLookups`, prefill dari pekerja terpilih, validasi klien, kirim 5 field di payload                                                                                                           |
+
 
 > **Tanpa migrasi DB.** Kolom `ftw_pekerja.pekerjaan_id/nama_pekerjaan/deskripsi_pekerjaan/area_kerja/nama_safety` sudah ada.
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 39.017 | `0B9130B11992FC43D4172611C43BF950` |
+
+| File                                                                    | Ukuran                 | MD5                                     |
+| ----------------------------------------------------------------------- | ---------------------- | --------------------------------------- |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php`          | 39.017                 | `0B9130B11992FC43D4172611C43BF950`      |
 | `index.html` + `assets/index-xgT3Bwwd.js` + `assets/index-jtkS5BQ0.css` | 557 / 428.207 / 89.498 | `8485E9AB…` / `19164D3B…` / `ECC11121…` |
+
 
 Bundle lama `assets/index-DeAngdzX.js` dihapus. `php -l` pada server: **No syntax errors**.
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261007_2_predeploy\`: `AntreanKesehatanController.php`
 (36.718), `index.html.frontend`, `assets\index-DeAngdzX.js` (424.401),
@@ -939,24 +1013,26 @@ copy /Y "$B\assets\index-DeAngdzX.js"       "$R\assets\"
 
 ### Hasil verifikasi (2026-10-07)
 
-| Uji | Hasil |
-|---|---|
-| `GET /`, `/ftw/kesehatan`, `/api/health` | 200; aset baru 200; aset hilang → 404; `index.html` → `index-xgT3Bwwd.js` ✓ |
-| `php -l` server | No syntax errors ✓ |
-| Tambah Antrean tanpa 5 field | `422` "Jenis Pekerjaan wajib diisi." ✓ |
-| Tambah Antrean lengkap | `201`; `ftw_pekerja` ter-update: `pekerjaan_id=1`, `jenis=Ketinggian`, `nama_pekerjaan=Inspeksi Atap Uji`, `deskripsi=Deskripsi uji tambah`, `area=Boiler Uji`, `safety=EHFS` ✓ |
-| Baris antrean hasil tambah | `jenis=Ketinggian`, `nama_kerja=Inspeksi Atap Uji`, `area=Boiler Uji`, `safety=EHFS` ✓ |
-| Duplikat pekerja+tanggal sama | `409` konflik ✓ |
-| Jenis Pekerjaan tak dikenal | `422` "…tidak dikenal." ✓ |
-| Data produksi | 0 baris probe (`probe_pekerja`/`probe_antrean`/`probe_master` = 0) ✓ |
-| Apache `error_log` | tidak ada PHP error baru (hanya warning lama pra-fix 08:17:28) ✓ |
+
+| Uji                                      | Hasil                                                                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /`, `/ftw/kesehatan`, `/api/health` | 200; aset baru 200; aset hilang → 404; `index.html` → `index-xgT3Bwwd.js` ✓                                                                                                     |
+| `php -l` server                          | No syntax errors ✓                                                                                                                                                              |
+| Tambah Antrean tanpa 5 field             | `422` "Jenis Pekerjaan wajib diisi." ✓                                                                                                                                          |
+| Tambah Antrean lengkap                   | `201`; `ftw_pekerja` ter-update: `pekerjaan_id=1`, `jenis=Ketinggian`, `nama_pekerjaan=Inspeksi Atap Uji`, `deskripsi=Deskripsi uji tambah`, `area=Boiler Uji`, `safety=EHFS` ✓ |
+| Baris antrean hasil tambah               | `jenis=Ketinggian`, `nama_kerja=Inspeksi Atap Uji`, `area=Boiler Uji`, `safety=EHFS` ✓                                                                                          |
+| Duplikat pekerja+tanggal sama            | `409` konflik ✓                                                                                                                                                                 |
+| Jenis Pekerjaan tak dikenal              | `422` "…tidak dikenal." ✓                                                                                                                                                       |
+| Data produksi                            | 0 baris probe (`probe_pekerja`/`probe_antrean`/`probe_master` = 0) ✓                                                                                                            |
+| Apache `error_log`                       | tidak ada PHP error baru (hanya warning lama pra-fix 08:17:28) ✓                                                                                                                |
+
 
 ### Catatan
 
 - `createAntrean` kini **mewajibkan** 5 field; pemanggil lama yang tidak mengirimnya
-  akan menerima `422`. Satu-satunya pemanggil adalah modal Tambah Antrian (sudah diperbarui).
+akan menerima `422`. Satu-satunya pemanggil adalah modal Tambah Antrian (sudah diperbarui).
 - `ftw_pekerja` diperbarui untuk pekerja terpilih; ini disengaja agar data pekerja
-  yang tadinya kosong ikut terisi saat menambah antrean.
+yang tadinya kosong ikut terisi saat menambah antrean.
 
 ## Deploy dev8 — 2026-10-07 #6 (deteksi duplikat pekerja: Nama + Tanggal Lahir)
 
@@ -965,26 +1041,30 @@ Fitur baru (commit `293673b`): tolak **data pekerja duplikat** dengan kunci
 
 ### Perubahan yang di-deploy
 
-| Area | Perubahan |
-|---|---|
+
+| Area    | Perubahan                                                                                                                                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend | `PekerjaController::findDuplicatePekerja()` (**baru**) — cari pekerja duplikat: nama dinormalisasi `LOWER(LTRIM(RTRIM()))`, `tanggal_lahir` sama, scope prioritas `vendor_id` → `karyawan_id` → `asal_id` → tanpa scope; tanggal lahir kosong **tidak** dianggap duplikat |
-| Backend | `importPekerja` — tiap baris dicek ke DB **dan** antar-baris dalam file (`$seenKeys`); baris duplikat ditolak dengan pesan error per baris, baris lain tetap masuk |
-| Backend | `createPekerja` — duplikat → `409 ERR_CONFLICT` |
-| Backend | `updatePekerja` — cek duplikat bila nama/tanggal lahir/scope diubah (kecuali dirinya sendiri) → `409` |
+| Backend | `importPekerja` — tiap baris dicek ke DB **dan** antar-baris dalam file (`$seenKeys`); baris duplikat ditolak dengan pesan error per baris, baris lain tetap masuk                                                                                                        |
+| Backend | `createPekerja` — duplikat → `409 ERR_CONFLICT`                                                                                                                                                                                                                           |
+| Backend | `updatePekerja` — cek duplikat bila nama/tanggal lahir/scope diubah (kecuali dirinya sendiri) → `409`                                                                                                                                                                     |
+
 
 > **Tanpa migrasi DB.** Kolom `nama_pekerja`, `tanggal_lahir`, `vendor_id`,
 > `karyawan_id`, `asal_id` sudah ada.
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
+
+| File                                                  | Ukuran | MD5                                |
+| ----------------------------------------------------- | ------ | ---------------------------------- |
 | `backend/src/Modules/FitToWork/PekerjaController.php` | 40.133 | `96BF9BB0C56C6B16F362F9FA5F113F2E` |
+
 
 Hanya 1 file backend; **tanpa** perubahan frontend. `.env` server tidak disentuh.
 `php -l` pada server: **No syntax errors** (exit 0).
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261007_3_predeploy\`:
 `PekerjaController.php` (34.454, MD5 `31E4153DD4EC58BC15D2628BCE9B4013` — versi deploy #4).
@@ -999,19 +1079,21 @@ copy /Y "$B\PekerjaController.php" "$R\backend\src\Modules\FitToWork\PekerjaCont
 
 Uji memakai data probe `ZZ_PROBE_*` (dihapus setelah uji; `probe_pekerja=0`).
 
-| Uji | Hasil |
-|---|---|
-| Import baris baru | `imported:1` ✓ |
-| Import nama+DOB+scope sama | `imported:0`, error "Duplikat - sudah ada pekerja dengan nama & tanggal lahir sama pada scope ini." ✓ |
-| Import nama sama, DOB beda | `imported:1` ✓ |
-| Import nama sama, DOB **kosong** | `imported:1` (tidak dianggap duplikat) ✓ |
-| Import nama+DOB sama, **scope beda** | `imported:1` ✓ |
-| Import file berisi 2 baris identik | `imported:1` + 1 error duplikat ✓ |
-| `POST /pekerja` duplikat | `409 ERR_CONFLICT` ✓ |
-| `POST /pekerja` DOB beda | `201` ✓ |
-| `PUT /pekerja` membuat bentrok | `409 ERR_CONFLICT` ✓ |
-| Data produksi sebelum/sesudah | `ftw_pekerja` 15 → 15; 0 baris probe ✓ |
-| Apache `error_log` | tanpa PHP error baru (hanya warning lama pra-fix `08:17:28`) ✓ |
+
+| Uji                                  | Hasil                                                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Import baris baru                    | `imported:1` ✓                                                                                            |
+| Import nama+DOB+scope sama           | `imported:0`, error "Duplikat - sudah ada pekerja dengan nama &amp; tanggal lahir sama pada scope ini." ✓ |
+| Import nama sama, DOB beda           | `imported:1` ✓                                                                                            |
+| Import nama sama, DOB **kosong**     | `imported:1` (tidak dianggap duplikat) ✓                                                                  |
+| Import nama+DOB sama, **scope beda** | `imported:1` ✓                                                                                            |
+| Import file berisi 2 baris identik   | `imported:1` + 1 error duplikat ✓                                                                         |
+| `POST /pekerja` duplikat             | `409 ERR_CONFLICT` ✓                                                                                      |
+| `POST /pekerja` DOB beda             | `201` ✓                                                                                                   |
+| `PUT /pekerja` membuat bentrok       | `409 ERR_CONFLICT` ✓                                                                                      |
+| Data produksi sebelum/sesudah        | `ftw_pekerja` 15 → 15; 0 baris probe ✓                                                                    |
+| Apache `error_log`                   | tanpa PHP error baru (hanya warning lama pra-fix `08:17:28`) ✓                                            |
+
 
 Tanpa restart Apache — opcache membaca perubahan PHP.
 
@@ -1029,24 +1111,28 @@ fallback generik.
 
 ### Perubahan
 
-| Area | Perubahan |
-|---|---|
+
+| Area     | Perubahan                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | `api.js` — `createPekerja`, `updatePekerja`, `deletePekerja` membaca `data?.error?.message` (pola sama dengan `importPekerja`/template/vendor/karyawan) |
+
 
 > Tanpa perubahan backend, **tanpa migrasi DB**. Import Excel sudah menampilkan
 > rincian error duplikat sejak deploy #6; perbaikan ini menyamakan jalur input manual.
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
-| `index.html` | 557 | `DFF24CBFAEB257018252D051B14849BC` |
+
+| File                       | Ukuran  | MD5                                |
+| -------------------------- | ------- | ---------------------------------- |
+| `index.html`               | 557     | `DFF24CBFAEB257018252D051B14849BC` |
 | `assets/index-CjVlVUXb.js` | 428.289 | `33C4C5A818C581F40C770C8B1820D0C7` |
+
 
 CSS tidak berubah (`index-jtkS5BQ0.css`, `ECC11121...`, di-upload ulang tidak perlu).
 Bundle lama `assets/index-xgT3Bwwd.js` dihapus. `.env` server tidak disentuh.
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261007_4_predeploy\`: `index.html.frontend`
 (557, `8485E9AB...`), `assets\index-xgT3Bwwd.js` (428.207, `19164D3B...`),
@@ -1063,16 +1149,18 @@ copy /Y "$B\assets\index-jtkS5BQ0.css"      "$R\assets\"
 
 ### Hasil verifikasi (2026-10-07)
 
-| Uji | Hasil |
-|---|---|
-| `GET /`, `/ftw/pekerja` | 200 ✓ |
-| `GET /assets/index-CjVlVUXb.js` | 200 ✓ |
-| `GET /assets/index-xgT3Bwwd.js` (lama) | 404 ✓ |
-| `GET /assets/nope.js` | 404 (bukan HTML) ✓ |
-| `GET /api/health` | 200 ✓ |
-| `index.html` yang disajikan | mereferensikan `index-CjVlVUXb.js` + `index-jtkS5BQ0.css` ✓ |
-| Bundle tersaji memuat pola fix | `error?.message` ×17 ✓ |
-| Apache `error_log` | tanpa PHP error baru (hanya warning lama `08:17:28`) ✓ |
+
+| Uji                                    | Hasil                                                       |
+| -------------------------------------- | ----------------------------------------------------------- |
+| `GET /`, `/ftw/pekerja`                | 200 ✓                                                       |
+| `GET /assets/index-CjVlVUXb.js`        | 200 ✓                                                       |
+| `GET /assets/index-xgT3Bwwd.js` (lama) | 404 ✓                                                       |
+| `GET /assets/nope.js`                  | 404 (bukan HTML) ✓                                          |
+| `GET /api/health`                      | 200 ✓                                                       |
+| `index.html` yang disajikan            | mereferensikan `index-CjVlVUXb.js` + `index-jtkS5BQ0.css` ✓ |
+| Bundle tersaji memuat pola fix         | `error?.message` ×17 ✓                                      |
+| Apache `error_log`                     | tanpa PHP error baru (hanya warning lama `08:17:28`) ✓      |
+
 
 Tanpa restart Apache. Bila browser masih memuat bundle lama, hard refresh (Ctrl+F5).
 
@@ -1083,26 +1171,30 @@ jelas karena toast muncul di belakang kartu modal.
 
 ### Perubahan
 
-| Area | Perubahan |
-|---|---|
+
+| Area     | Perubahan                                                                                                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | `DataPekerjaPage` — banner error **inline di dalam modal** (`role="alert"`) sebagai elemen pertama `.dp-modal-body`; muncul saat validasi gagal / API error (mis. duplikat), tetap terlihat sampai ditutup atau submit ulang; modal-body auto-scroll ke atas saat banner muncul |
-| Frontend | `DataPekerjaPage.css` — style `.dp-form-error` (latar `#fef2f2`, aksen kiri `#dc2626`, ikon alert, tombol tutup) + varian mobile |
-| Frontend | Toast sudut tetap dipakai untuk aksi level halaman (muat/hapus/import/master-data) |
+| Frontend | `DataPekerjaPage.css` — style `.dp-form-error` (latar `#fef2f2`, aksen kiri `#dc2626`, ikon alert, tombol tutup) + varian mobile                                                                                                                                                |
+| Frontend | Toast sudut tetap dipakai untuk aksi level halaman (muat/hapus/import/master-data)                                                                                                                                                                                              |
+
 
 > Tanpa perubahan backend, **tanpa migrasi DB**. Pesan server (mis. konflik duplikat)
 > kini tampil sebagai teks utama banner.
 
 ### File yang di-deploy
 
-| File | Ukuran | MD5 |
-|---|---|---|
-| `index.html` | 557 | `EE553B61C0F6602849154979EB5F9436` |
-| `assets/index-Lc3dg6do.js` | 429.314 | `986D511A146AA01CEA2CC6A8BD5F2996` |
-| `assets/index-Cr_wuc2B.css` | 90.446 | `1B263066EF1A9B79DCF6AD297A110029` |
+
+| File                        | Ukuran  | MD5                                |
+| --------------------------- | ------- | ---------------------------------- |
+| `index.html`                | 557     | `EE553B61C0F6602849154979EB5F9436` |
+| `assets/index-Lc3dg6do.js`  | 429.314 | `986D511A146AA01CEA2CC6A8BD5F2996` |
+| `assets/index-Cr_wuc2B.css` | 90.446  | `1B263066EF1A9B79DCF6AD297A110029` |
+
 
 Bundle lama `index-CjVlVUXb.js` + `index-jtkS5BQ0.css` dihapus. `.env` server tidak disentuh.
 
-### Backup & rollback
+### Backup &amp; rollback
 
 Backup di `backend\deploy_backup\20261007_5_predeploy\`: `index.html.frontend`
 (`DFF24CBF...`), `assets\index-CjVlVUXb.js` (`33C4C5A8...`), `assets\index-jtkS5BQ0.css` (`ECC11121...`).
@@ -1118,176 +1210,24 @@ copy /Y "$B\assets\index-jtkS5BQ0.css" "$R\assets\"
 
 ### Hasil verifikasi (2026-10-07)
 
-| Uji | Hasil |
-|---|---|
-| `GET /`, `/ftw/pekerja`, bundle JS & CSS baru, `/api/health` | 200 ✓ |
-| Bundle/aset lama & aset tidak ada | 404 ✓ |
-| `index.html` disajikan | mereferensikan `index-Lc3dg6do.js` + `index-Cr_wuc2B.css` ✓ |
-| Bundle tersaji memuat banner inline | `dp-form-error` (css ×7, js ×3) ✓ |
-| Integritas file (MD5 lokal = server) | ✓ |
-| Apache `error_log` | tanpa PHP error baru (hanya warning lama `08:17:28`) ✓ |
+
+| Uji                                                              | Hasil                                                       |
+| ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| `GET /`, `/ftw/pekerja`, bundle JS &amp; CSS baru, `/api/health` | 200 ✓                                                       |
+| Bundle/aset lama &amp; aset tidak ada                            | 404 ✓                                                       |
+| `index.html` disajikan                                           | mereferensikan `index-Lc3dg6do.js` + `index-Cr_wuc2B.css` ✓ |
+| Bundle tersaji memuat banner inline                              | `dp-form-error` (css ×7, js ×3) ✓                           |
+| Integritas file (MD5 lokal = server)                             | ✓                                                           |
+| Apache `error_log`                                               | tanpa PHP error baru (hanya warning lama `08:17:28`) ✓      |
+
 
 Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle lama.
 
 ### Catatan tindak lanjut
 
 - `DataKesehatanPage` memakai pola serupa dengan masalah lebih berat: `.dk-toast`
-  `z-index:200` sedangkan `.dk-overlay` `z-index:1000`, sehingga toast di sana
-  sepenuhnya tertutup modal. Disarankan menerapkan banner inline yang sama.
-
-## Deploy dev8 — 2026-10-07 #9 (snapshot penugasan antrean)
-
-Memindahkan **penugasan** (pekerjaan / area kerja / safety) dari master
-`ftw_pekerja` menjadi **snapshot per baris antrean** (`ftw_antrean_kesehatan`),
-agar Rekap menampilkan penugasan **pada saat pemeriksaan** (akurasi laporan
-historis). `ftw_pekerja` kini menyimpan **identitas + `nama_safety_vendor`** saja.
-
-### Perubahan yang di-deploy
-
-| Area | Perubahan |
-|---|---|
-| Backend | `AntreanKesehatanController` — tulis/baca snapshot penugasan pada baris antrean; `PekerjaController` — master identitas + `nama_safety_vendor` saja (kolom penugasan dibuang); `LookupController` — opsi area kerja bersumber dari snapshot antrean; `RekapController` — join snapshot `ar ON ar.kesehatan_id = h.kesehatan_id`, fallback `OUTER APPLY` **hanya** untuk pekerja tanpa pemeriksaan (`h.kesehatan_id IS NULL`) |
-| Database | Tambah 6 kolom snapshot ke `ftw_antrean_kesehatan` (`pekerjaan_id`, `nama_pekerjaan`, `deskripsi_pekerjaan`, `area_kerja`, `nama_safety`, `nama_safety_vendor`), backfill best-effort, lalu **drop** kolom penugasan `ftw_pekerja` (`pekerjaan_id`, `nama_pekerjaan`, `deskripsi_pekerjaan`, `area_kerja`, `nama_safety`) — **`nama_safety_vendor` dipertahankan** |
-| Frontend | `DataPekerjaPage` — buang penugasan, pertahankan safety vendor; `DataKesehatanPage` — antrean sebagai sumber penugasan, bersihkan prefill/filter lama |
-
-> **Urutan deploy wajib: backup → jalankan migrasi → upload PHP + bundle.**
-> Berbeda dari rencana §7 ("upload PHP dulu lalu migrasi"): PHP baru
-> mereferensikan kolom snapshot yang belum ada → 500 bila urutan dibalik.
-
-### File yang di-deploy
-
-| File | Ukuran | MD5 |
-|---|---|---|
-| `backend/migrations/2026-10-07_ftw_antrean_penugasan_snapshot.sql` | 3.337 | `228D97589EFAD0F4546E356BC2C5A5EB` |
-| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | 37.682 | `4BC6C3188B261FFD1E95A20840357F6E` |
-| `backend/src/Modules/FitToWork/PekerjaController.php` | 35.809 | `8D8EBC5EDEE51D5E1D97077401FAF37B` |
-| `backend/src/Modules/FitToWork/LookupController.php` | 8.383 | `3958284A9302629189D62874E9CD4451` |
-| `backend/src/Modules/FitToWork/RekapController.php` | 24.872 | `CA23A6FAF3D236AF6D629D534018D218` |
-| `index.html` | 557 | `ECC06D6B15D416DC1485E49304EB8C69` |
-| `assets/index-BEreelAf.js` | 427.400 | `9A3DFA0D1C79E3D1C6D55DDF0906909C` |
-| `assets/index-RN1c8WZb.css` | 90.283 | `048A463F76750324E10C2051E9A25FC1` |
-
-Bundle lama `index-Lc3dg6do.js` + `index-Cr_wuc2B.css` dihapus. `.env` server tidak disentuh.
-
-### Migrasi DB dijalankan
-
-`sqlcmd` pada `fittowork_db` (server `deploy@10.251.90.78`), hasil verifikasi:
-`drop_pekerja_area = OK`, `add_antrean_area = OK`, `keep_safety_vendor = OK`.
-Migrasi idempoten (guard `COL_LENGTH`, dynamic SQL backfill, `USE [fittowork_db]`).
-
-### Backup & rollback
-
-**File** di `backend\deploy_backup\20261007_6_predeploy\`:
-
-| File backup | Ukuran | MD5 |
-|---|---|---|
-| `AntreanKesehatanController.php` | 39.017 | `0B9130B11992FC43D4172611C43BF950` |
-| `PekerjaController.php` | 40.133 | `96BF9BB0C56C6B16F362F9FA5F113F2E` |
-| `LookupController.php` | 8.364 | `5E44135A04325B546808D014B1F14D0A` |
-| `RekapController.php` | 22.024 | `4797D752412BC4875BC21802474CFB8A` |
-| `index.html.frontend` | 557 | `EE553B61C0F6602849154979EB5F9436` |
-| `index-Lc3dg6do.js` | 429.314 | `986D511A146AA01CEA2CC6A8BD5F2996` |
-| `index-Cr_wuc2B.css` | 90.446 | `1B263066EF1A9B79DCF6AD297A110029` |
-
-**Database** — snapshot sebelum migrasi destruktif:
-
-| Tabel snapshot | Baris |
-|---|---|
-| `dbo.ftw_pekerja_bak_20261007` | 16 |
-| `dbo.ftw_antrean_kesehatan_bak_20261007` | 15 |
-| `dbo.ftw_kesehatan_bak_20261007` | 3 |
-
-> Keputusan: tabel snapshot DB **disimpan dulu** (volume kecil, masih berguna
-> untuk rollback). Dicatat sebagai follow-up, belum di-drop.
-
-```powershell
-$R = "C:\server\Apache24\htdocs\ehfs\fittowork"
-$B = "$R\backend\deploy_backup\20261007_6_predeploy"
-copy /Y "$B\AntreanKesehatanController.php" "$R\backend\src\Modules\FitToWork\"
-copy /Y "$B\PekerjaController.php"          "$R\backend\src\Modules\FitToWork\"
-copy /Y "$B\LookupController.php"           "$R\backend\src\Modules\FitToWork\"
-copy /Y "$B\RekapController.php"            "$R\backend\src\Modules\FitToWork\"
-copy /Y "$B\index.html.frontend"            "$R\index.html"
-copy /Y "$B\index-Lc3dg6do.js"              "$R\assets\"
-copy /Y "$B\index-Cr_wuc2B.css"             "$R\assets\"
-# Hapus bundle baru index-BEreelAf.js + index-RN1c8WZb.css
-```
-
-Rollback DB (mengembalikan kolom penugasan `ftw_pekerja` + menghapus kolom
-snapshot `ftw_antrean_kesehatan`) dilakukan dengan menyalin balik dari tabel
-`*_bak_20261007` sesuai `dump.sql` sebelum-deploy.
-
-### Hasil verifikasi (2026-10-08)
-
-| Uji | Hasil |
-|---|---|
-| Row count tidak berubah: `ftw_pekerja`=16, `ftw_antrean_kesehatan`=15, `ftw_kesehatan`=3 | ✓ |
-| Skema `ftw_pekerja` | 10 kolom; kolom penugasan hilang, `nama_safety_vendor` ada ✓ |
-| Skema `ftw_antrean_kesehatan` | 15 kolom; 6 kolom snapshot ada ✓ |
-| Data snapshot antrean terisi (mis. `nama_pekerjaan`/`area_kerja`/`nama_safety`) | ✓ |
-| Integritas file (MD5 lokal = server, 4 PHP + migrasi + 3 aset) | ✓ |
-| `GET /`, `/api/health`, bundle JS & CSS baru | 200 ✓ |
-| Bundle/aset lama (`index-Lc3dg6do.js`, `index-Cr_wuc2B.css`, dll.) | 404 ✓ |
-| `index.html` disajikan | mereferensikan `index-BEreelAf.js` + `index-RN1c8WZb.css` ✓ |
-| `php -l` di server (4 file) | bersih ✓ |
-| Apache `error_log` | tanpa PHP error baru pasca-deploy (terakhir pra-deploy `10/07 08:17`) ✓ |
-
-Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle lama.
-
-### Catatan tindak lanjut
-
-- Tabel snapshot `*_bak_20261007` masih ada di produksi; hapus setelah masa
-  observasi aman.
-- Minor terdefer (dari review akhir): unique index pada
-  `ftw_antrean_kesehatan.kesehatan_id` (invariant 1:1), index pendukung join
-  `kesehatan_id`, dan `deskripsi_pekerjaan` yang di-SELECT namun tak di-emit.
-
-## Deploy dev8 — 2026-10-09 #10 (tandai variabel penyebab UNFIT)
-
-Menandai **variabel yang menyebabkan status UNFIT** di dua tempat: **form input
-kesehatan** (banner + badge per field) dan **modal detail Rekap** (baris
-penyebab). Murni perubahan **frontend** — tanpa perubahan backend, DB, atau
-ambang batas.
-
-### Perubahan yang di-deploy
-
-| Area | Perubahan |
-|---|---|
-| Frontend | Baru `src/pages/fittowork/unfitReasons.js` — helper bersama `getUnfitReasons` / `calculateStatus` (satu sumber kebenaran; ambang batas disalin persis dari logika lama). `DataKesehatanPage` memakai helper (banner `Status UNFIT` + `Penyebab: …`, badge `penyebab unfit` per field). `RekapPage` menandai baris penyebab di modal detail (aman untuk data lama `null`). CSS penanda di kedua file CSS. |
-
-Copy tetap: judul banner `Status UNFIT`, isi `Penyebab: ` + nama variabel
-dipisah koma, label field `penyebab unfit`.
-
-### File yang di-deploy
-
-| File | Ukuran | MD5 |
-|---|---|---|
-| `index.html` | 557 | `A25B2B74D38B554B5EE517CAF1E2F55C` |
-| `assets/index-7dS9YF5F.js` | 431.102 | `A0F4DB9697FFB82CD4DFE546474D93CD` |
-| `assets/index-ay2F0p6g.css` | 92.320 | `04046A8A408AA0D00371CEB52B435744` |
-
-Bundle lama `index-BEreelAf.js` + `index-RN1c8WZb.css` dihapus. `.env` server
-tidak disentuh.
-
-### Backup & rollback
-
-**File** di `backend\deploy_backup\20261009_1_predeploy_ui\`:
-`index.html.frontend`, `index-BEreelAf.js`, `index-RN1c8WZb.css`.
-
-Rollback: salin balik ketiga file ke lokasi semula, lalu hapus bundle baru.
-
-### Hasil verifikasi
-
-| Uji | Hasil |
-|---|---|
-| Integritas file (MD5 lokal = server, index.html + 2 aset) | ✓ |
-| `GET /`, `/api/health`, bundle JS & CSS baru | 200 ✓ |
-| Bundle/aset lama (`index-BEreelAf.js`, `index-RN1c8WZb.css`) | 404 ✓ |
-| `index.html` disajikan | mereferensikan `index-7dS9YF5F.js` + `index-ay2F0p6g.css` ✓ |
-| Build & lint lokal (`vite build`, `oxlint`) | bersih ✓ |
-| Uji logika helper (13 kasus: single/multi-cause, Romberg boolean, data lama `null`) | 13/13 lulus ✓ |
-
-Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle lama.
+`z-index:200` sedangkan `.dk-overlay` `z-index:1000`, sehingga toast di sana
+sepenuhnya tertutup modal. Disarankan menerapkan banner inline yang sama.
 
 ## Referensi
 
@@ -1297,6 +1237,4 @@ Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle la
 - Migrasi role: `backend/migrations/2026-09-23_restore_master_superadmin.sql`
 - Migrasi tanggal lahir: `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql`
 - Migrasi split safety: `backend/migrations/2026-10-06_split_safety_columns.sql`
-- Desain snapshot penugasan: `docs/superpowers/specs/2026-10-07-antrean-penugasan-snapshot-design.md`
-- Rencana snapshot penugasan: `docs/superpowers/plans/2026-10-07-antrean-penugasan-snapshot.md`
-- Migrasi snapshot penugasan: `backend/migrations/2026-10-07_ftw_antrean_penugasan_snapshot.sql`
+
