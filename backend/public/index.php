@@ -198,6 +198,9 @@ try {
     if ($method === 'GET' && $uri === '/api/fittowork/rekap/summary') {
         RekapController::rekapSummary($request);
     }
+    if ($method === 'GET' && $uri === '/api/fittowork/rekap/dates') {
+        RekapController::rekapDates($request);
+    }
 
     // 8. Fit to Work - Master Data (Vendor & Tipe Karyawan)
     if ($method === 'GET' && $uri === '/api/fittowork/master/vendor') {

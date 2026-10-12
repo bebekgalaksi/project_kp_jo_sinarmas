@@ -109,15 +109,17 @@ class RekapController {
             $params[] = strtoupper(trim($statusKondisi));
         }
         if ($tanggalDari) {
-            // SARGable: COALESCE + CAST membuat index tidak terpakai.
-            // Bandingkan tiap kolom secara langsung dengan range tanggal.
-            $sql .= " AND (h.submitted_at >= CAST(? AS date) OR (h.submitted_at IS NULL AND p.submitted_at >= CAST(? AS date)))";
-            $params[] = $tanggalDari;
+            // Filter tanggal WAJIB memakai semantik zona yang sama dengan bucket
+            // harian (rekapDates/grouping): tanggal pada offset kolom itu sendiri,
+            // yaitu CAST(<datetimeoffset> AS date) — identik dengan
+            // CONVERT(varchar(10), ..., 23). Memakai CAST(? AS date) membuat batas
+            // jatuh di tengah malam UTC, sehingga pemeriksaan pagi (00.00–06.59 WIB)
+            // gugur dari tanggalnya sendiri dan jumlah filter ≠ jumlah bucket.
+            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) >= CAST(? AS date)";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $sql .= " AND (h.submitted_at < DATEADD(day, 1, CAST(? AS date)) OR (h.submitted_at IS NULL AND p.submitted_at < DATEADD(day, 1, CAST(? AS date))))";
-            $params[] = $tanggalSampai;
+            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) <= CAST(? AS date)";
             $params[] = $tanggalSampai;
         }
         if ($search) {
@@ -285,6 +287,101 @@ class RekapController {
     }
 
     /**
+     * Daftar tanggal (bucket harian) untuk sidebar filter.
+     *
+     * Dihitung dari SELURUH dataset yang cocok filter — bukan hanya halaman
+     * aktif — sehingga jumlah tiap tanggal konsisten dengan filter tanggal yang
+     * dipakai listRekap/export (basis tanggal pemeriksaan, fallback tanggal
+     * input pekerja bila belum diperiksa).
+     *
+     * @return array<int, array{tanggal:string,total:int}>
+     */
+    public static function rekapDates(Request $request): void {
+        $user = Middleware::authenticate($request);
+        Middleware::requireFtwMedisOrEhfs($user);
+
+        $statusKondisi = $request->getQuery('status_kondisi');
+        $areaKerja = $request->getQuery('area_kerja');
+        $asalNama = $request->getQuery('asal_nama');
+        $vendorNama = $request->getQuery('vendor_nama');
+        $karyawanTipe = $request->getQuery('karyawan_tipe');
+        $search = $request->getQuery('search');
+
+        // Ekspresi tanggal yang sama dipakai untuk GROUP BY dan filter tanggal
+        // (listRekap memakai CAST(... AS date) pada kolom yang sama).
+        $dateExpr = "CONVERT(varchar(10), COALESCE(h.submitted_at, p.submitted_at), 23)";
+
+        $sql = "
+            SELECT {$dateExpr} AS tanggal, COUNT_BIG(*) AS total
+            FROM ftw_pekerja p
+            LEFT JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
+            LEFT JOIN ftw_antrean_kesehatan ar ON ar.kesehatan_id = h.kesehatan_id
+            OUTER APPLY (
+                SELECT TOP 1 a2.pekerjaan_id, a2.area_kerja
+                FROM ftw_antrean_kesehatan a2
+                WHERE a2.pekerja_id = p.pekerja_id
+                ORDER BY a2.tanggal_antrean DESC, a2.antrean_id DESC
+            ) lastar
+            LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
+            LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
+            LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
+            WHERE 1=1
+        ";
+
+        $params = [];
+        if ($areaKerja) {
+            $sql .= " AND COALESCE(ar.area_kerja, CASE WHEN h.kesehatan_id IS NULL THEN lastar.area_kerja END) LIKE ?";
+            $params[] = "%{$areaKerja}%";
+        }
+        if ($statusKondisi) {
+            $normalized = strtoupper(trim($statusKondisi));
+            if ($normalized === 'BELUM_DIPERIKSA') {
+                // Status client-only: belum punya hasil pemeriksaan.
+                $sql .= " AND (h.status_kondisi IS NULL OR LTRIM(RTRIM(h.status_kondisi)) = '')";
+            } else {
+                $sql .= " AND h.status_kondisi = ?";
+                $params[] = $normalized;
+            }
+        }
+        if ($asalNama) {
+            $sql .= " AND a.nama_asal = ?";
+            $params[] = $asalNama;
+        }
+        if ($vendorNama) {
+            $sql .= " AND v.nama_vendor = ?";
+            $params[] = $vendorNama;
+        }
+        if ($karyawanTipe) {
+            $sql .= " AND k.tipe_karyawan = ?";
+            $params[] = $karyawanTipe;
+        }
+        if ($search) {
+            $sql .= " AND p.nama_pekerja LIKE ?";
+            $params[] = "%{$search}%";
+        }
+
+        $sql .= " GROUP BY {$dateExpr} ORDER BY tanggal DESC";
+
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll();
+
+        $data = [];
+        foreach ($rows as $r) {
+            if ($r['tanggal'] === null || $r['tanggal'] === '') {
+                continue;
+            }
+            $data[] = [
+                'tanggal' => $r['tanggal'],
+                'total' => (int)$r['total'],
+            ];
+        }
+
+        Response::json($data);
+    }
+
+    /**
      * Bangun SQL + params untuk export rekap (dipakai exportRekap & exportRekapKartu).
      *
      * Filter mengikuti listRekap, dengan satu catatan penting: status khusus
@@ -372,13 +469,13 @@ class RekapController {
         // Filter tanggal mengikuti listRekap: pakai tanggal pemeriksaan bila ada,
         // jika belum diperiksa pakai tanggal input pekerja.
         if ($tanggalDari) {
-            $sql .= " AND (h.submitted_at >= CAST(? AS date) OR (h.submitted_at IS NULL AND p.submitted_at >= CAST(? AS date)))";
-            $params[] = $tanggalDari;
+            // Sama seperti listRekap: semantik zona mengikuti bucket harian
+            // (CAST(<datetimeoffset> AS date)) agar list & export selalu sinkron.
+            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) >= CAST(? AS date)";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $sql .= " AND (h.submitted_at < DATEADD(day, 1, CAST(? AS date)) OR (h.submitted_at IS NULL AND p.submitted_at < DATEADD(day, 1, CAST(? AS date))))";
-            $params[] = $tanggalSampai;
+            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) <= CAST(? AS date)";
             $params[] = $tanggalSampai;
         }
         if ($search) {

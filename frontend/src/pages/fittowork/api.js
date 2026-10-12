@@ -459,6 +459,17 @@ export async function getRekapSummary(params = {}) {
   return res.json();
 }
 
+// Daftar tanggal (bucket harian) dari SELURUH dataset yang cocok filter,
+// dipakai sidebar filter tanggal agar tidak terbatas pada halaman aktif.
+export async function getRekapDates(params = {}) {
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== '' && v !== 'all'))
+  ).toString();
+  const res = await apiFetch(`/api/fittowork/rekap/dates${qs ? `?${qs}` : ''}`);
+  if (!res.ok) throw new Error('Gagal mengambil daftar tanggal rekap.');
+  return res.json(); // [{ tanggal: 'YYYY-MM-DD', total: number }]
+}
+
 export async function getRekapByPekerja(pekerjaId) {
   const res = await apiFetch(`/api/fittowork/rekap/${pekerjaId}`);
   if (!res.ok) throw new Error('Data rekap pekerja tidak ditemukan.');

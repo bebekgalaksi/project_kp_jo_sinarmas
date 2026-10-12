@@ -8,94 +8,12 @@
   flex-direction: column;
 }
 
-.rekap-top-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 2.5rem;
-  background: #ffffff;
-  border-bottom: 1px solid #e8edf3;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-}
-
-.rekap-brand {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: #f97316;
-}
-
-.rekap-header-right {
-  display: flex;
-  align-items: center;
-  gap: 1.2rem;
-}
-
-.rekap-user-name {
-  font-size: 0.82rem;
-  color: #64748b;
-  font-weight: 500;
-}
-
-.rekap-signout-btn {
-  background: none;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 6px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #64748b;
-  padding: 0.35rem 0.8rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.rekap-signout-btn:hover {
-  border-color: #f97316;
-  color: #f97316;
-}
-
 .rekap-main {
   padding: 1.5rem clamp(1.2rem, 2.5vw, 2.5rem);
   max-width: 1720px;
   margin: 0 auto;
   width: 100%;
   flex: 1;
-}
-
-.rekap-page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.rekap-back-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: none;
-  border: none;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #64748b;
-  cursor: pointer;
-  padding: 0.4rem 0;
-  transition: color 0.2s;
-  margin-bottom: 1rem;
-}
-
-.rekap-back-btn:hover {
-  color: #f97316;
-}
-
-.rekap-back-btn svg {
-  width: 16px;
-  height: 16px;
 }
 
 .rekap-page-title {
@@ -145,30 +63,6 @@
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
 }
 
-/* Tombol Terapkan Filter */
-.rekap-apply-btn {
-  flex: 0 0 auto;
-  padding: 0.65rem 1.1rem;
-  background: #f97316;
-  border: none;
-  border-radius: 8px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #ffffff;
-  cursor: pointer;
-  transition: background 0.2s, transform 0.05s;
-  white-space: nowrap;
-}
-
-.rekap-apply-btn:hover {
-  background: #ea580c;
-}
-
-.rekap-apply-btn:active {
-  transform: translateY(1px);
-}
-
 /* Tombol Reset di toolbar */
 .rekap-reset-toolbar-btn {
   flex: 0 0 auto;
@@ -191,30 +85,35 @@
   background: #fef2f2;
 }
 
-/* Tombol Export Excel */
-.rekap-export-btn-group {
-  display: flex;
-  gap: 0.5rem;
-  flex: 0 0 auto;
-}
-
+/* Tombol Export (hijau) — dipakai di app-subpage-actions */
 .rekap-export-btn {
-  flex: 0 0 auto;
-  padding: 0.6rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.15rem;
   background: #16a34a;
-  border: none;
+  border: 1.5px solid #16a34a;
   border-radius: 8px;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.875rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: #ffffff;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s ease;
   white-space: nowrap;
+}
+
+.rekap-export-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .rekap-export-btn:hover:not(:disabled) {
   background: #15803d;
+  border-color: #15803d;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.22);
+  transform: translateY(-1px);
 }
 
 .rekap-export-btn:disabled {
@@ -486,7 +385,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
   padding: 1rem;
 }
 
@@ -512,7 +410,7 @@
   background: #ffffff;
 }
 
-.rekap-modal-header h2 {
+.rekap-modal-title {
   margin: 0;
   font-size: 1.15rem;
   font-weight: 700;
@@ -547,6 +445,16 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+}
+
+.rekap-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.8rem;
+  padding: 1rem 1.6rem;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+  flex-shrink: 0;
 }
 
 .rekap-detail-group {
@@ -618,20 +526,15 @@
   }
 
 
-  .rekap-apply-btn,
   .rekap-reset-toolbar-btn {
     width: 100%;
     text-align: center;
   }
 
-  .rekap-export-btn-group {
-    flex-direction: column;
-    width: 100%;
-  }
-
   .rekap-export-btn {
     width: 100%;
     text-align: center;
+    justify-content: center;
   }
 
   .rekap-search-wrap {
