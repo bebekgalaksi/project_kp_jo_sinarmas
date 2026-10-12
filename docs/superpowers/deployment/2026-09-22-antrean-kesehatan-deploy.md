@@ -1229,6 +1229,105 @@ Tanpa restart Apache. Hard refresh (Ctrl+F5) bila browser masih memuat bundle la
 `z-index:200` sedangkan `.dk-overlay` `z-index:1000`, sehingga toast di sana
 sepenuhnya tertutup modal. Disarankan menerapkan banner inline yang sama.
 
+## Deploy dev8 — 2026-10-12 #11 (restrukturisasi /ehfs/fittowork/ → /ehfs/)
+
+Memindahkan akar aplikasi dari `/ehfs/fittowork/` ke `/ehfs/`, memindahkan
+backend PHP ke `htdocs/ehfs/backend/`, memperbarui `httpd.conf`, dan menambah
+halaman **Panduan** serta aset SVG. **Tanpa migrasi DB.** Ini deploy pertama
+yang mengubah konfigurasi Apache + **restart Apache**.
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Layout web | Frontend pindah ke `htdocs/ehfs/`; backend pindah dari `htdocs/ehfs/fittowork/backend/` ke `htdocs/ehfs/backend/`; folder `fittowork/` lama dihapus dari webroot |
+| Apache | Blok Fit to Work di `httpd.conf` diganti: redirect `/`→`/ehfs/`, `/ehfs`→`/ehfs/`, legacy `/ehfs/fittowork/login` & `/select-module`; SPA `<Directory>` untuk `htdocs/ehfs` (`RewriteBase /ehfs/`); `Alias /ehfs/api` + legacy `Alias /ehfs/fittowork/api`; **blok proteksi `backend/` (`Require all denied`)**; LoadFile PHP dipertahankan (ICU 77) |
+| Backend | `public/index.php` — strip base `/ehfs`/`/ehfs/fittowork`, route baru `/kesehatan/riwayat/{id}` + `/rekap/export/kartu`; `AntreanKesehatanController`/`PekerjaController`/`RekapController` — parsing tanggal DD/MM/YYYY & format Indonesia + normalisasi filter tanggal; `SimpleXlsx`; `.env` `APP_BASE_PATH=/ehfs` |
+| Frontend | Vite `base: '/ehfs/'`; routing baru (`/select-module`, `/fittowork/*`, `/panduan`); halaman `PanduanPage` + `panduan_shots/`; aset dikonversi ke SVG; 401 redirect aman di `/login` |
+
+### File yang di-deploy
+
+| File | MD5 (server) |
+|---|---|
+| `index.html` | `05CD3C7A29AFFF0056C0A7D13EE31C22` |
+| `assets/index-DsfgIdw0.js` | `B287CF051AFE185E3A46CC247E3B5DEA` |
+| `assets/index-Q0n6z8gL.css` | `4AAF65968428ACB1586707CF78C73939` |
+| `backend/public/index.php` | `F36F09E21EAD7130735721361A395DC3` |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | `6B38F801B41A6B7AABAF4AB1A1E71EFE` |
+| `backend/src/Modules/FitToWork/PekerjaController.php` | `0A52FEDF85CFDF4BE2D166424A8A5793` |
+| `backend/src/Modules/FitToWork/RekapController.php` | `CCB79DE65593F15C019399211D9D427B` |
+| `backend/src/Utils/SimpleXlsx.php` | `2AF4A57D7FCB5A5B98706571E5DDDA2A` |
+| `backend/.env` | `APP_BASE_PATH=/ehfs` (nilai lain tidak diubah) |
+
+Plus seluruh aset `htdocs/ehfs/*.svg|*.png`, `panduan_shots/` (45 file).
+`php -l` bersih untuk 5 file PHP yang diubah.
+
+### Perubahan `httpd.conf`
+
+Backup: `conf/httpd.conf.bak_20261012`. Validasi `httpd -t` **Syntax OK** sebelum
+dan sesudah pemasangan. Perubahan inti:
+
+- `<Directory "C:/server/Apache24/htdocs/ehfs">` menggantikan blok `.../fittowork`
+  (SPA fallback + `RewriteBase /ehfs/`, `^api`/`^backend` dilewatkan, `^assets/` 404).
+- `<Directory ".../htdocs/ehfs/backend">` → `Require all denied` (menutup paparan
+  `.env`/`vendor` yang sebelumnya 200 OK).
+- `Alias /ehfs/api` dan `Alias /ehfs/fittowork/api` → `htdocs/ehfs/backend/public`.
+
+### Urutan eksekusi
+
+1. Backup `htdocs/ehfs` → `C:\server\backup\ehfs_pre_20261012.tar.gz`; backup `httpd.conf`.
+2. Pindah `backend/` ke `htdocs/ehfs/backend/`; update `.env` `APP_BASE_PATH=/ehfs`.
+3. Upload 6 file backend + verifikasi MD5 + `php -l`.
+4. Staging `dist/` → `htdocs/ehfs/`; pindahkan folder `fittowork/` lama ke staging.
+5. Pasang `httpd.conf` baru (`httpd -t` OK) → **restart Apache**.
+6. Verifikasi HTTP + E2E headless (login → select-module → semua halaman FTW).
+
+### Hasil verifikasi
+
+| Uji | Hasil |
+|---|---|
+| Redirect `/`→`/ehfs/` (302), `/ehfs`→`/ehfs/` (301) | ✓ |
+| SPA + deep link `/ehfs/`, `/login`, `/select-module`, `/fittowork`, `/fittowork/pekerja`, `/fittowork/panduan` | 200 ✓ |
+| API `/ehfs/api/health`, `/ehfs/fittowork/api/health`, `/ehfs/api/docs` | 200 ✓ |
+| Aset SVG/PNG baru + `panduan_shots/` | 200 ✓ |
+| **Proteksi backend** `/ehfs/backend/.env`, `vendor/autoload.php`, `src/...php` | **403** ✓ (sebelumnya 200) |
+| Legacy `/ehfs/fittowork/login`, `/select-module` | 301 → `/ehfs/...` ✓ |
+| SPA fallback (`/ehfs/some/deep/route`) vs aset hilang (`/ehfs/assets/missing.js`) | 200 vs 404 ✓ |
+| Login + endpoint terautentikasi (`/auth/me`, `/fittowork/pekerja|kesehatan|rekap|lookup/all`) | 200 ✓ |
+| Route baru `/kesehatan/riwayat/{id}`, `/rekap/export` (xlsx) | 200 ✓ |
+| Filter tanggal DD/MM/YYYY (`?tanggal_dari=01/01/2026`) | 200 ✓ |
+| E2E headless (login → select-module → pekerja/kesehatan/rekap/panduan) | tanpa console error, tanpa request gagal ✓ |
+| Apache `error_log` | tanpa PHP warning/fatal ✓ |
+
+### Bug ditemukan & diperbaiki saat verifikasi
+
+Favicon memakai href **relatif** (`./sinarmas_icon.svg`). Setelah akar pindah ke
+`/ehfs/`, route dalam (mis. `/ehfs/fittowork/pekerja`) me-resolve ke
+`/ehfs/fittowork/sinarmas_icon.svg` → **404**. Diperbaiki memakai `%BASE_URL%`
+(Vite) di `index.html` + `index.html.template`; hanya `index.html` yang berubah
+(JS/CSS hash tetap), di-upload ulang dan diverifikasi. Commit `76ff0f4`.
+
+### Rollback
+
+File: pulihkan `C:\server\backup\ehfs_pre_20261012.tar.gz` ke `htdocs\` dan
+`httpd.conf.bak_20261012` ke `conf\httpd.conf`, lalu restart Apache.
+
+```cmd
+cd /d C:\server\Apache24\htdocs
+rmdir /S /Q ehfs
+tar -xzf C:\server\backup\ehfs_pre_20261012.tar.gz
+copy /Y C:\server\Apache24\conf\httpd.conf.bak_20261012 C:\server\Apache24\conf\httpd.conf
+C:\server\Apache24\bin\httpd.exe -t
+net stop Apache2.4 && net start Apache2.4
+```
+
+### Catatan tindak lanjut
+
+- `C:\server\staging\` (dist + folder `fittowork_old`) dapat dihapus setelah
+  masa observasi.
+- Parser tanggal di `RekapController` hanya menangani serial Excel, DD/MM/YYYY,
+  ISO, dan bulan teks (tidak ada `strtotime`); konsisten dengan controller lain.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
