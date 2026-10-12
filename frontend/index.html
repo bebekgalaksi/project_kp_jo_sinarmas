@@ -3,9 +3,10 @@
 
 <head>
   <meta charset="UTF-8" />
-  <!-- Relative href so Vite rewrites it against `base` (/ehfs/fittowork/). -->
-  <link rel="icon" type="image/svg+xml" href="./sinarmas_icon.svg" />
-  <link rel="alternate icon" type="image/png" href="./sinarmas_icon.png" />
+  <!-- Absolute base URL so the favicon resolves on deep routes (e.g.
+       /ehfs/fittowork/pekerja) and not just at the app root. -->
+  <link rel="icon" type="image/svg+xml" href="%BASE_URL%sinarmas_icon.svg" />
+  <link rel="alternate icon" type="image/png" href="%BASE_URL%sinarmas_icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EHFS Sinarmas</title>
 </head>
