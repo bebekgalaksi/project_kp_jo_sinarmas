@@ -1460,6 +1460,60 @@ copy /Y "...\20261013_predeploy\backend\public\index.php" "...\backend\public\in
 (`md5sum` lokal vs `certutil` server) — commit yang sama (`2989a10`) mengubah
 frontend **dan** backend, jadi hanya men-deploy `dist/` meninggalkan API tertinggal.
 
+## Deploy dev8 — 2026-10-13 #13 (status UNFIT saat Penyakit Sekarang & Riwayat Penyakit kosong)
+
+**Commit:** `81063e3` (branch `dev8`) · **Jenis:** frontend-only · **Server:** `deploy@10.251.90.78`
+
+### Perubahan
+
+Pada input pemeriksaan kesehatan, jika **Penyakit Sekarang** dan **Riwayat
+Penyakit Dahulu** sama-sama benar-benar kosong (tidak diisi), pemeriksaan
+dianggap tidak lengkap → status **UNFIT**, dengan penyebab
+*"Penyakit Sekarang & Riwayat Penyakit kosong"* pada banner.
+
+- `frontend/src/pages/fittowork/unfitReasons.js` — aturan 8 + helper `isEmptyStrict`.
+  Hanya `''`/whitespace yang dihitung kosong; `'-'`, `'Tidak ada'`, `'nihil'`,
+  `'n/a'` tetap dianggap **terisi**.
+- `frontend/src/pages/fittowork/DataKesehatanPage.jsx` — label banner baru.
+- `frontend/scripts/test-unfit-reasons.mjs` — regresi 19 kasus.
+- Tidak mengubah ambang batas vital, aturan lama (rule 6 & 7), maupun backend.
+
+### Artefak
+
+| File | MD5 |
+|---|---|
+| `index.html` | `69e4f25d2b69fb994b79d1877d6ee71d` |
+| `assets/index-6Cgy5M_R.js` | `34ed36d17c49621a084fe3b8008df1ce` |
+| `assets/index-CHO941wb.css` | `3e89c58e92fca7dcedfc5802e1035e41` (tidak berubah) |
+
+Bundle lama `index-BcEMpPPp.js` dihapus dari server.
+
+### Hasil verifikasi
+
+| Uji | Hasil |
+|---|---|
+| MD5 `index.html` + JS + CSS lokal vs server (`certutil`) | identik ✓ |
+| Drift backend (`RekapController.php`, `public/index.php`) | identik ✓ |
+| `GET /ehfs/` | 200 ✓ |
+| `GET /ehfs/assets/index-6Cgy5M_R.js` | 200, 450287 B ✓ |
+| `GET /ehfs/assets/index-BcEMpPPp.js` (lama) | 404 ✓ |
+| `GET /ehfs/backend/.env` | 403 ✓ |
+| Label baru ada di bundle yang disajikan | ✓ |
+| E2E produksi: normal + kedua kosong | UNFIT "Penyakit Sekarang & Riwayat Penyakit kosong" ✓ |
+| E2E produksi: kedua `'-'` | FIT ✓ |
+| E2E produksi: TD 170/110 + kedua kosong | UNFIT "Tekanan Darah, Penyakit Sekarang & Riwayat Penyakit kosong" ✓ |
+| E2E produksi: hanya satu kosong | FIT ✓ |
+| Error console/request saat E2E | 0 ✓ |
+
+### Rollback
+
+```cmd
+del "C:\server\Apache24\htdocs\ehfs\assets\index-6Cgy5M_R.js"
+copy /Y "C:\server\Apache24\htdocs\ehfs\deploy_backup\20261013_2\index.html" "C:\server\Apache24\htdocs\ehfs\index.html"
+copy /Y "C:\server\Apache24\htdocs\ehfs\deploy_backup\20261013_2\index-BcEMpPPp.js" "C:\server\Apache24\htdocs\ehfs\assets\index-BcEMpPPp.js"
+copy /Y "C:\server\Apache24\htdocs\ehfs\deploy_backup\20261013_2\index-CHO941wb.css" "C:\server\Apache24\htdocs\ehfs\assets\index-CHO941wb.css"
+```
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
