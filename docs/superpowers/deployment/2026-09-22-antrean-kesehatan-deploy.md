@@ -1328,6 +1328,88 @@ net stop Apache2.4 && net start Apache2.4
 - Parser tanggal di `RekapController` hanya menangani serial Excel, DD/MM/YYYY,
   ISO, dan bulan teks (tidak ada `strtotime`); konsisten dengan controller lain.
 
+## Deploy dev8 — 2026-10-13 #12 (perbaikan teks Panduan + label tombol + screenshot)
+
+Deploy commit `b228acf` (di atas `2989a10`). Server sebelumnya menjalankan bundle
+`index-DsfgIdw0.js` (deploy 2026-10-12). **Frontend-only — tanpa perubahan backend,
+tanpa migrasi DB, tanpa restart Apache.**
+
+> Catatan alamat server: dokumen ini lama memakai `10.168.241.78`; alamat aktif
+> adalah **`10.251.90.78`** (lihat juga plan 2026-10-07). SSH memakai user
+> `deploy` + password (dipegang operator; dijalankan via helper `SSH_ASKPASS`,
+> helper lama `/tmp/opencode/pssh.py` sudah tidak ada).
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Frontend | `PanduanPage.jsx` — teks akurasi: tombol aksi Data Kesehatan (`+ Input Baru` → `Input Kesehatan`), status setelah simpan (`Selesai` → `Sudah Cek` + badge FIT/UNFIT), istilah `Impor` → `Import`/`Import Antrean Kesehatan`, klaim dropdown template diperbaiki |
+| Frontend | `DataKesehatanPage.jsx` — label tombol aksi kini mengikuti status entri **hari ini** (`isSelesai`), bukan riwayat pemeriksaan all-time; visibilitas tombol `Riwayat` tetap all-time (`hasHistory = checkCount > 0`) |
+| Aset | 6 crop screenshot Panduan diregenerasi dari UI terkini |
+
+### File yang di-deploy
+
+| File | MD5 (lokal = server) |
+|---|---|
+| `index.html` | `ECF7351D6490F48D6BF99681732B43C5` |
+| `assets/index-BcEMpPPp.js` | `1E1754FA45A03219D619EECF90BF9DF4` |
+| `assets/index-CHO941wb.css` | `3E89C58E92FCA7DCEDFC5802E1035E41` |
+| `panduan_shots/crop_ppk_antrean.png` | `EC0033EA947F14CB7C65EA0655019E3E` |
+| `panduan_shots/crop_ppk_modal_skrining.png` | `73D7C71624EB6CC34714DA57D8072872` |
+| `panduan_shots/crop_ehfs_rekap.png` | `4FFA38FB2A4FB6DC2111F260D049B46D` |
+| `panduan_shots/crop_ehfs_modal_detail.png` | `FAAFE70E57C50F188A23C43A089E0D68` |
+| `panduan_shots/crop_vendor_modal_pekerja.png` | `7C596054A88FB5E945B0EDCE8EAC6960` |
+| `panduan_shots/crop_vendor_modal_antrean.png` | `B222E51ACFD180EB13F7614DB369C8F2` |
+
+Bundle lama `assets/index-DsfgIdw0.js` + `assets/index-Q0n6z8gL.css` dihapus.
+`.env` server tidak disentuh. `backend/public/index.php` tidak berubah
+(MD5 `F36F09E21EAD7130735721361A395DC3` — sama dengan deploy 2026-10-12).
+
+### Backup & rollback
+
+Backup: `C:\server\backup\ehfs_pre_20261013.tar.gz` (4.818.837 byte) +
+`backend\deploy_backup\20261013_predeploy\` (`index.html.frontend`,
+`index-DsfgIdw0.js`, `index-Q0n6z8gL.css`, `crop_ehfs_rekap.png.old`,
+`crop_ppk_antrean.png.old`).
+
+```cmd
+cd /d C:\server\Apache24\htdocs
+rmdir /S /Q ehfs
+tar -xzf C:\server\backup\ehfs_pre_20261013.tar.gz
+```
+
+### Hasil verifikasi (2026-10-13)
+
+| Uji | Hasil |
+|---|---|
+| Integritas 9 file (MD5 lokal = server) | ✓ semua cocok |
+| `GET /ehfs/`, `/login`, `/fittowork/panduan`, `/fittowork/pekerja` | 200 ✓ |
+| `/ehfs/api/health` | 200 ✓ |
+| Bundle baru JS/CSS | 200 ✓ |
+| Bundle lama (`index-DsfgIdw0.js`) | 404 ✓ |
+| Aset tidak ada (`/assets/nope.js`) | 404 (bukan HTML) ✓ |
+| Proteksi backend `/ehfs/backend/.env` | 403 ✓ |
+| `index.html` disajikan | mereferensikan `index-BcEMpPPp.js` + `index-CHO941wb.css` ✓ |
+| Bundle tersaji memuat string fix | `Input Kesehatan`, `Sudah Cek`, `Import Antrean Kesehatan` ada; `Impor Antrian` & `+ Input Baru` tidak ada ✓ |
+| Ternary label di bundle | `n?'Input Baru':'Input Kesehatan'` (mengikuti status) ✓ |
+| Login `PPKK` | OK ✓ |
+| Endpoint terautentikasi (`pekerja`, `kesehatan`, `rekap`, `antrean`, `lookup/all`, `auth/me`) | 200 ✓ |
+| Tanpa token → `rekap` | 401 ✓ |
+| Token via query `?token=` | 200 ✓ |
+| Route `kesehatan/riwayat/1` | 200 ✓ |
+| Export Rekap | 200, `Content-Type` xlsx ✓ |
+| E2E headless — Panduan: 6 crop image (semua tab PPK/EHFS/Vendor) | loaded=true, dimensi benar ✓ |
+| E2E headless — teks `Input Kesehatan` (PPK), `Import Antrean Kesehatan` (Vendor) | tampil ✓ |
+| E2E headless — Data Kesehatan @2026-10-09 (`selesai`) | badge `2x Cek` → tombol `Input Baru` (konsisten) ✓ |
+| E2E headless — console error / request gagal | 0 / 0 ✓ |
+| Apache `error_log` | hanya notice rutin + 403 `.env` probe; tanpa PHP warning/error ✓ |
+
+Catatan: Data Kesehatan default menampilkan **hari ini**; produksi belum memiliki
+antrean untuk 2026-10-13 sehingga tabel kosong. Label diperiksa pada tanggal yang
+punya data (2026-10-09).
+
+Tanpa restart Apache — hanya aset statis yang berubah.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
