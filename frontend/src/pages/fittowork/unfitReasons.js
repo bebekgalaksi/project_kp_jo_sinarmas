@@ -21,9 +21,14 @@ const isBlank = (val) => {
   );
 };
 
+// Kosong mutlak: hanya string kosong / whitespace saja.
+// Berbeda dari isBlank: '-', 'Tidak ada', 'nihil', dll dianggap TERISI.
+const isEmptyStrict = (val) => safeStr(val).trim() === '';
+
 // Kembalikan daftar key field yang menyebabkan status UNFIT,
 // berurutan sesuai urutan pemeriksaan:
-// tekanan_darah, romberg_test, suhu, nadi, spo2, penyakit_sekarang, riwayat_penyakit.
+// tekanan_darah, romberg_test, suhu, nadi, spo2, penyakit_sekarang,
+// riwayat_penyakit, penyakit_riwayat_kosong.
 export const getUnfitReasons = (form) => {
   const reasons = [];
   if (!form || typeof form !== 'object') return reasons;
@@ -76,6 +81,14 @@ export const getUnfitReasons = (form) => {
     const riwayat = safeStr(form.riwayat_penyakit).toLowerCase();
     if (riwayat && ['epilepsi', 'vertigo', 'jantung'].some((keyword) => riwayat.includes(keyword))) {
       reasons.push('riwayat_penyakit');
+    }
+
+    // 8. Penyakit Sekarang & Riwayat Penyakit Dahulu sama-sama kosong (tidak diisi).
+    // Pemeriksaan dianggap tidak lengkap -> UNFIT. Berbeda dengan aturan 6/7 yang
+    // memakai isBlank: di sini hanya kosong mutlak ('', whitespace) yang dihitung,
+    // sedangkan '-', 'Tidak ada', 'nihil', dll dianggap sudah diisi.
+    if (isEmptyStrict(form.penyakit_sekarang) && isEmptyStrict(form.riwayat_penyakit)) {
+      reasons.push('penyakit_riwayat_kosong');
     }
   } catch {
     // Nilai tidak terduga: jangan crash. Perlakukan seperti data gagal validasi.

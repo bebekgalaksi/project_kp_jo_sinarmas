@@ -28,7 +28,8 @@ const UNFIT_FIELD_LABELS = {
   nadi: 'Nadi',
   spo2: 'SpO2',
   penyakit_sekarang: 'Penyakit Sekarang',
-  riwayat_penyakit: 'Riwayat Penyakit'
+  riwayat_penyakit: 'Riwayat Penyakit',
+  penyakit_riwayat_kosong: 'Penyakit Sekarang & Riwayat Penyakit kosong'
 };
 
 const getCurrentDateTimeLocal = () => {
