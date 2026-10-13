@@ -181,7 +181,7 @@ export default function PanduanPage() {
                     <p className="mint-step-text">
                       Buka menu <strong>Data Kesehatan Pekerja</strong>. Temukan nama pekerja yang hadir dengan status{' '}
                       <span className="badge-status-waiting">Menunggu Diperiksa</span>, lalu klik tombol{' '}
-                      <span className="badge-btn-action">+ Input Baru</span>.
+                      <span className="badge-btn-action">Input Kesehatan</span> pada baris pekerja tersebut.
                     </p>
 
                     <div
@@ -233,7 +233,7 @@ export default function PanduanPage() {
                     <h3 className="mint-step-title">Simpan Pemeriksaan</h3>
                     <p className="mint-step-text">
                       Klik <strong>Simpan Pemeriksaan</strong>. Status pekerja pada antrean akan berubah menjadi{' '}
-                      <span className="badge-status-done">Selesai</span>, dan data langsung tersinkronisasi ke portal pengawasan EHFS.
+                      <span className="badge-status-done">Sudah Cek</span> disertai badge hasil <strong>FIT</strong> / <strong>UNFIT</strong>, dan data langsung tersinkronisasi ke portal pengawasan EHFS.
                     </p>
                   </div>
                 </div>
@@ -262,8 +262,8 @@ export default function PanduanPage() {
                   <div className="mint-step-content">
                     <h3 className="mint-step-title">Filter Pekerja Berstatus UNFIT</h3>
                     <p className="mint-step-text">
-                      Buka menu <strong>Rekap Kondisi Pekerja</strong>. Pada pilihan filter status di atas tabel, pilih opsi{' '}
-                      <strong>UNFIT</strong> lalu klik <strong>Terapkan Filter</strong>.
+                      Buka menu <strong>Rekap Kondisi Pekerja</strong>. Pada pilihan filter status di toolbar atas, pilih opsi{' '}
+                      <strong>UNFIT</strong> — daftar langsung tersaring otomatis (tanpa perlu klik tombol terapkan).
                     </p>
 
                     <div
@@ -324,7 +324,7 @@ export default function PanduanPage() {
                 <div>
                   <h2 className="doc-pane-title">Panduan Format Spreadsheet Vendor</h2>
                   <p className="doc-pane-desc">
-                    Spesifikasi kolom data untuk impor Excel: kolom yang wajib dipilih dari dropdown, diisi manual, atau dibiarkan kosong.
+                    Spesifikasi kolom data untuk impor Excel: kolom yang diisi manual, dipilih dari dropdown (opsional), atau boleh dibiarkan kosong.
                   </p>
                 </div>
               </div>
@@ -415,7 +415,7 @@ export default function PanduanPage() {
                             </td>
                             <td><span className="example-val">PT Swakarya Mandiri</span></td>
                             <td>
-                              <strong>Wajib memilih dari daftar dropdown di Excel.</strong> Jangan mengetik manual agar nama perusahaan sinkron dengan database sistem.
+                              <strong>Opsional — pilih dari dropdown di Excel, atau ketik manual.</strong> Nilai yang belum terdaftar otomatis ditambahkan ke database sistem, jadi tidak ada pilihan yang ditolak.
                             </td>
                           </tr>
                           <tr>
@@ -474,7 +474,7 @@ export default function PanduanPage() {
                             </td>
                             <td><span className="example-val">Karyawan Tetap</span></td>
                             <td>
-                              <strong>Wajib memilih dari daftar dropdown di Excel.</strong> Pilihan mencakup jenis/tipe karyawan yang terdaftar.
+                              <strong>Opsional — pilih dari dropdown di Excel, atau ketik manual.</strong> Pilihan mencakup jenis/tipe karyawan yang terdaftar; tipe baru otomatis ditambahkan ke sistem.
                             </td>
                           </tr>
                         </tbody>
@@ -499,7 +499,7 @@ export default function PanduanPage() {
                     <div className="action-card-text">
                       <h4>Cara Mengunduh Template Antrean:</h4>
                       <p>
-                        Masuk menu <strong>Data Kesehatan</strong> &rarr; klik tombol <strong>Impor Antrian</strong> &rarr; pilih nama <strong>Vendor</strong> Anda &rarr; klik <strong>Download Template</strong>.
+                        Masuk menu <strong>Data Kesehatan</strong> &rarr; klik tombol <strong>Import Antrian</strong> &rarr; pilih nama <strong>Vendor</strong> Anda &rarr; klik <strong>Download Template</strong>.
                       </p>
                     </div>
                     <div
@@ -606,7 +606,7 @@ export default function PanduanPage() {
                     <div className="doc-callout callout-blue" style={{ marginTop: '1.25rem' }}>
                       <InfoIcon />
                       <div>
-                        <strong>Proses Unggah:</strong> Simpan file, lalu unggah kembali melalui modal <strong>Impor Antrian</strong>. Seluruh pekerja di dalam file akan langsung masuk ke tabel antrean klinik hari ini.
+                        <strong>Proses Unggah:</strong> Simpan file, lalu unggah kembali melalui modal <strong>Import Antrean Kesehatan</strong>. Seluruh pekerja di dalam file akan langsung masuk ke tabel antrean klinik hari ini.
                       </div>
                     </div>
                   </div>

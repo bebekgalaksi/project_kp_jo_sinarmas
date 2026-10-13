@@ -734,7 +734,7 @@ export default function DataKesehatanPage() {
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              Impor Antrian
+              Import Antrian
             </button>
 
             <button
@@ -887,7 +887,10 @@ export default function DataKesehatanPage() {
                   {filtered.map((p, idx) => {
                     const isSelesai = p.status_antrean === 'selesai';
                     const checkCount = p.total_kesehatan ?? 0;
-                    const hasChecked = isSelesai || checkCount > 0;
+                    // Riwayat mengikuti riwayat pemeriksaan sepanjang waktu;
+                    // label tombol aksi mengikuti status entri antrean HARI INI
+                    // agar tidak bertentangan dengan kolom STATUS.
+                    const hasHistory = checkCount > 0;
 
                     return (
                       <tr key={p.antrean_id}>
@@ -958,10 +961,10 @@ export default function DataKesehatanPage() {
                                 <line x1="12" y1="5" x2="12" y2="19"></line>
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                               </svg>
-                              <span>{hasChecked ? 'Input Baru' : 'Input Kesehatan'}</span>
+                              <span>{isSelesai ? 'Input Baru' : 'Input Kesehatan'}</span>
                             </button>
 
-                            {hasChecked && (
+                            {hasHistory && (
                               <button
                                 className="dk-table-action-btn dk-btn-history"
                                 onClick={() => openHistory(p)}
