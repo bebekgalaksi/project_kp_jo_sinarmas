@@ -1410,6 +1410,56 @@ punya data (2026-10-09).
 
 Tanpa restart Apache — hanya aset statis yang berubah.
 
+### Hotfix 2026-10-13: backend `2989a10` belum ter-deploy (filter tanggal Rekap mati)
+
+**Gejala:** setelah deploy #12, sidebar filter tanggal di halaman **Rekap Kondisi
+Pekerja** kosong dan klik tanggal tidak memfilter daftar.
+
+**Akar masalah (bukan regresi deploy #12):** commit `2989a10` mengubah **backend**
+(`RekapController.php` +107 baris, `public/index.php` +3 baris) tetapi timestamp
+commit `2026-10-12 16:55`, sedangkan deploy terakhir saat itu (`#11`) berjalan
+`2026-10-12 15:23`. Jadi backend `2989a10` **tidak pernah** ter-deploy. Frontend
+baru (`b228acf`) memanggil `GET /api/fittowork/rekap/dates` (route + method baru
+untuk sidebar) yang di server masih **404**, dan `listRekap` versi lama
+**mengabaikan** `tanggal_dari`/`tanggal_sampai`.
+
+Bukti: server `public/index.php` MD5 `F36F09E2…` (= deploy #11), server
+`RekapController.php` MD5 `CCB79DE6…` (versi pra-`2989a10`); `GET /rekap/dates`
+→ `404 ERR_NOT_FOUND`.
+
+**Perbaikan:** upload 2 file backend dari commit `2989a10`.
+
+| File | MD5 (lokal = server) |
+|---|---|
+| `backend/src/Modules/FitToWork/RekapController.php` | `9ABE58D467C240EF70DF84E6F4965513` |
+| `backend/public/index.php` | `D8A2BB36AA59630AA59525DB2390CEAE` |
+
+`php -l` bersih untuk keduanya. `Config/Database.php` **tidak** diubah (di server
+berisi fallback nama DB berbeda; `.env` yang dipakai).
+
+**Verifikasi:**
+
+| Uji | Hasil |
+|---|---|
+| `GET /rekap/dates` (sebelumnya 404) | 200 — 11 bucket, jumlah total 26 = total tanpa filter ✓ |
+| `GET /rekap` tanpa filter | total 26 ✓ |
+| `GET /rekap?tanggal_dari=…&tanggal_sampai=…` (09/10) | total 1 ✓ |
+| `GET /rekap` (13/10) | total 4 ✓ |
+| `GET /rekap` (rentang Oktober) | total 19 ✓ |
+| Export + `export/kartu` dengan filter tanggal | 200, ukuran file berubah sesuai filter ✓ |
+| E2E headless halaman Rekap | sidebar 12 tombol (All + 11 tanggal); klik "9 Oktober 2026" → aktif & hanya menampilkan data tanggal itu; "All" → 26; 0 console error / 0 request gagal ✓ |
+
+Rollback hotfix (kembalikan 2 file dari `deploy_backup\20261013_predeploy\backend\`):
+
+```cmd
+copy /Y "...\20261013_predeploy\backend\src\Modules\FitToWork\RekapController.php" "...\backend\src\Modules\FitToWork\RekapController.php"
+copy /Y "...\20261013_predeploy\backend\public\index.php" "...\backend\public\index.php"
+```
+
+**Pelajaran:** deploy frontend-only harus disertai pengecekan drift backend
+(`md5sum` lokal vs `certutil` server) — commit yang sama (`2989a10`) mengubah
+frontend **dan** backend, jadi hanya men-deploy `dist/` meninggalkan API tertinggal.
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
