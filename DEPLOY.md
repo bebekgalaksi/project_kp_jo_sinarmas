@@ -51,8 +51,8 @@ C:\server\
 
 ## 3. Database
 
-1. Jalankan `dump.sql` (otomatis membuat database `fittowork_db`, tabel, seed data, serta setup login dan hak akses `fittowork_user`).
-2. **Ganti password** `fittowork_user` untuk produksi bila diperlukan.
+1. Buat database `fittowork_db` dan user database (dapat disiapkan oleh DBA/Administrator).
+2. Jalankan `dump.sql` untuk inisialisasi tabel, relasi, indeks, dan master data:
 
 ```cmd
 sqlcmd -S localhost -E -C -i dump.sql

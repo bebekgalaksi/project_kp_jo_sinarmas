@@ -20,8 +20,14 @@ DB_EXISTS=$(/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASS
 if [ "$DB_EXISTS" != "1" ]; then
   echo "Database fittowork_db not found. Initializing database..."
   /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASSWORD:-$DB_PASSWORD}" -C -i /mssql-server-setup-scripts.d/01_dump.sql
-  # Also sync fittowork_user password to DB_PASSWORD
-  /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASSWORD:-$DB_PASSWORD}" -C -Q "ALTER LOGIN [fittowork_user] WITH PASSWORD = N'${DB_PASSWORD}';"
+  # Setup login untuk docker environment
+  /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASSWORD:-$DB_PASSWORD}" -C -Q "
+    IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'${DB_USER}')
+      CREATE LOGIN [${DB_USER}] WITH PASSWORD = N'${DB_PASSWORD}', CHECK_POLICY = OFF, DEFAULT_DATABASE = [fittowork_db];
+    ELSE
+      ALTER LOGIN [${DB_USER}] WITH PASSWORD = N'${DB_PASSWORD}';
+    ALTER AUTHORIZATION ON DATABASE::[fittowork_db] TO [${DB_USER}];
+  "
   echo "Database initialized successfully!"
 else
   echo "Database fittowork_db already exists."
