@@ -51,14 +51,11 @@ C:\server\
 
 ## 3. Database
 
-1. Jalankan `dump.sql` (membuat database `fittowork_db` + tabel + seed data).
-2. Jalankan `set_owner_fittowork.sql` (membuat login `fittowork_user` dan
-   menjadikannya pemilik database; melepas `sa`).
-3. **Ganti password** `fittowork_user` untuk produksi.
+1. Jalankan `dump.sql` (otomatis membuat database `fittowork_db`, tabel, seed data, serta setup login dan hak akses `fittowork_user`).
+2. **Ganti password** `fittowork_user` untuk produksi bila diperlukan.
 
 ```cmd
 sqlcmd -S localhost -E -C -i dump.sql
-sqlcmd -S localhost -E -C -i set_owner_fittowork.sql
 ```
 
 ---

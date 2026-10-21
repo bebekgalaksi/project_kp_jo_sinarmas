@@ -20,7 +20,6 @@ DB_EXISTS=$(/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASS
 if [ "$DB_EXISTS" != "1" ]; then
   echo "Database fittowork_db not found. Initializing database..."
   /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASSWORD:-$DB_PASSWORD}" -C -i /mssql-server-setup-scripts.d/01_dump.sql
-  /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASSWORD:-$DB_PASSWORD}" -C -i /mssql-server-setup-scripts.d/02_set_owner_fittowork.sql
   # Also sync fittowork_user password to DB_PASSWORD
   /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${MSSQL_SA_PASSWORD:-$DB_PASSWORD}" -C -Q "ALTER LOGIN [fittowork_user] WITH PASSWORD = N'${DB_PASSWORD}';"
   echo "Database initialized successfully!"

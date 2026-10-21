@@ -10,7 +10,6 @@ services:
     volumes:
       - mssql_data:/var/opt/mssql/data
       - ./dump.sql:/mssql-server-setup-scripts.d/01_dump.sql:ro
-      - ./set_owner_fittowork.sql:/mssql-server-setup-scripts.d/02_set_owner_fittowork.sql:ro
       - ./deploy/init-db.sh:/init-db.sh:ro
     entrypoint: ["/bin/bash", "/init-db.sh"]
     restart: unless-stopped

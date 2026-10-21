@@ -369,3 +369,30 @@ GO
 
 -- Data for: ftw_kesehatan
 -- (kosong) Tidak ada data dump untuk tabel transaksional ini.
+
+-- =============================================================================
+-- Setup Login & Ownership Database: fittowork_user
+-- =============================================================================
+USE [master];
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'fittowork_user')
+BEGIN
+    CREATE LOGIN [fittowork_user]
+        WITH PASSWORD = N'EhfsJaya2026!',
+             CHECK_POLICY = OFF,
+             CHECK_EXPIRATION = OFF,
+             DEFAULT_DATABASE = [fittowork_db];
+END
+ELSE
+BEGIN
+    ALTER LOGIN [fittowork_user] WITH DEFAULT_DATABASE = [fittowork_db];
+END
+GO
+
+IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N'fittowork_db')
+BEGIN
+    ALTER AUTHORIZATION ON DATABASE::[fittowork_db] TO [fittowork_user];
+END
+GO
+
