@@ -369,3 +369,4 @@ GO
 
 -- Data for: ftw_kesehatan
 -- (kosong) Tidak ada data dump untuk tabel transaksional ini.
+

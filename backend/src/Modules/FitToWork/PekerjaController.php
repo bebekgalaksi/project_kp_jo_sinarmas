@@ -345,7 +345,7 @@ class PekerjaController {
                 nama_safety_vendor, submitted_at, status_upload
             )
             OUTPUT INSERTED.*
-            VALUES (?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00'), ?)
         ");
         $stmt->execute([
             $namaPekerja,
@@ -760,7 +760,7 @@ class PekerjaController {
                 nama_pekerja, umur, tanggal_lahir, asal_id, karyawan_id, vendor_id,
                 nama_safety_vendor, submitted_at, status_upload
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00'), ?)
         ";
         $insertStmt = $pdo->prepare($insertSql);
 

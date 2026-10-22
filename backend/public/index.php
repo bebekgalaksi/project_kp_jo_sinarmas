@@ -15,9 +15,13 @@ use App\Modules\FitToWork\RekapController;
 use App\Modules\FitToWork\MasterDataController;
 use Dotenv\Dotenv;
 use App\Core\Env;
+use App\Core\Constants;
 
 // Initialize & load environment variables via phpdotenv
 Env::load();
+
+// Set default timezone aplikasi ke WIB (Asia/Jakarta / GMT+7)
+date_default_timezone_set(Constants::APP_TIMEZONE);
 
 // Global CORS headers
 header('Access-Control-Allow-Origin: *');

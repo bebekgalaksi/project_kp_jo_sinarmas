@@ -612,7 +612,7 @@ class AntreanKesehatanController {
                 nama_pekerja, asal_id, karyawan_id, vendor_id,
                 nama_safety_vendor, submitted_at, status_upload
             )
-            VALUES (?, ?, ?, ?, ?, SYSDATETIMEOFFSET(), ?)
+            VALUES (?, ?, ?, ?, ?, SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00'), ?)
         ");
 
         // Query pencocokan pekerja per baris: nama + scope

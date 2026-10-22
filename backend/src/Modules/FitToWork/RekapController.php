@@ -495,12 +495,27 @@ class RekapController {
      * @return array{romberg:string,status_dilengkapi:string,tanggal:string,tanggal_lahir:string}
      */
     private static function formatExportValues(array $r): array {
-        $tanggal = $r['kesehatan_submitted_at']
-            ? date('d/m/Y H:i', strtotime($r['kesehatan_submitted_at']))
-            : 'Belum Diperiksa';
-        $tanggalLahir = !empty($r['tanggal_lahir'])
-            ? date('d/m/Y', strtotime($r['tanggal_lahir']))
-            : '-';
+        $tanggal = 'Belum Diperiksa';
+        if (!empty($r['kesehatan_submitted_at'])) {
+            try {
+                $dt = new \DateTime($r['kesehatan_submitted_at']);
+                $dt->setTimezone(new \DateTimeZone(Constants::APP_TIMEZONE));
+                $tanggal = $dt->format('d/m/Y H:i');
+            } catch (\Exception $e) {
+                $tanggal = 'Belum Diperiksa';
+            }
+        }
+
+        $tanggalLahir = '-';
+        if (!empty($r['tanggal_lahir'])) {
+            try {
+                $dt = new \DateTime($r['tanggal_lahir']);
+                $tanggalLahir = $dt->format('d/m/Y');
+            } catch (\Exception $e) {
+                $tanggalLahir = '-';
+            }
+        }
+
         $romberg = $r['romberg_test'] !== null && $r['romberg_test'] !== ''
             ? (is_numeric($r['romberg_test']) ? ($r['romberg_test'] ? 'Positif' : 'Negatif') : $r['romberg_test'])
             : '';
