@@ -88,3 +88,4 @@ backend/inspeksi_temuan/*
 .slim/
 opencode.json
 .ignore
+tools/
