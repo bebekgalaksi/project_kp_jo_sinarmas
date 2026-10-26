@@ -1514,6 +1514,95 @@ copy /Y "C:\server\Apache24\htdocs\ehfs\deploy_backup\20261013_2\index-BcEMpPPp.
 copy /Y "C:\server\Apache24\htdocs\ehfs\deploy_backup\20261013_2\index-CHO941wb.css" "C:\server\Apache24\htdocs\ehfs\assets\index-CHO941wb.css"
 ```
 
+## Deploy dev8 — 2026-10-22 #14 (sinkronisasi backend WIB + konsolidasi DB/docker)
+
+**Commit:** `3ba434e` (branch `dev8`, merge `e3f5d3f`) · **Jenis:** backend-only
+· **Server:** `deploy@10.126.237.78` · **Docker:** stack lokal `projek_1`
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `public/index.php` — `date_default_timezone_set(Constants::APP_TIMEZONE)` (`Asia/Jakarta`) di bootstrap |
+| Backend | `AntreanKesehatanController`, `PekerjaController` — `created_at`/`submitted_at` ditulis `SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00')` agar konsisten WIB |
+| Backend | `RekapController` — parsing `kesehatan_submitted_at`/`tanggal_lahir` via `DateTime` + `setTimezone(Asia/Jakarta)`, bukan `strtotime` (menghormati offset DB) |
+| DB / Docker | `docker-compose.yml` — mount `02_set_owner_fittowork.sql` dihapus (file sudah tidak ada); `deploy/init-db.sh` — setup login/user `DB_USER` + `ALTER AUTHORIZATION` inline |
+| Docs | Migrasi konsolidasi `2026-10-08_*` ikut disinkronkan ke server |
+
+> **Tanpa migrasi DB wajib** — skema server sudah di level `2026-10-08`
+> (kolom snapshot antrean + `tanggal_lahir` + `nama_safety_vendor` terverifikasi
+> via `sys.columns`). Tidak ada perubahan frontend; bundle tetap
+> `index-6Cgy5M_R.js` / `index-CHO941wb.css`.
+
+### File backend yang di-deploy
+
+| File | MD5 (lokal = server) |
+|---|---|
+| `backend/public/index.php` | `fc6397289a8196834a91ac554f3ae824` |
+| `backend/src/Modules/FitToWork/RekapController.php` | `63923396f3670fab28dd1bceaf0c73fe` |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | `3b73d631880333f29002ff85afb2d288` |
+| `backend/src/Modules/FitToWork/PekerjaController.php` | `0cfa500950d9b76b50427f5e6d2cf429` |
+
+Plus `backend/migrations/2026-10-08_backup_pra_migrasi.sql` &
+`2026-10-08_konsolidasi_migrasi_no_master.sql`. `.env` server tidak disentuh
+(`APP_BASE_PATH=/ehfs` dipertahankan). Tanpa restart Apache — opcache membaca
+perubahan PHP.
+
+### Backup & rollback
+
+Backup di `C:\server\Apache24\htdocs\ehfs\backend\deploy_backup\20261022_predeploy\`:
+`index.php` (10.302), `RekapController.php` (31.023), `AntreanKesehatanController.php`
+(39.600), `PekerjaController.php` (37.826) — semuanya versi deploy #13/`81063e3`.
+
+```cmd
+set R=C:\server\Apache24\htdocs\ehfs
+set B=%R%\backend\deploy_backup\20261022_predeploy
+copy /Y "%B%\index.php" "%R%\backend\public\index.php"
+copy /Y "%B%\RekapController.php" "%R%\backend\src\Modules\FitToWork\RekapController.php"
+copy /Y "%B%\AntreanKesehatanController.php" "%R%\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "%B%\PekerjaController.php" "%R%\backend\src\Modules\FitToWork\PekerjaController.php"
+```
+
+### Hasil verifikasi
+
+| Uji | Hasil |
+|---|---|
+| MD5 4 file backend lokal vs server (`certutil`) | identik ✓ |
+| `php -l` server untuk 4 file | No syntax errors ✓ |
+| `GET /ehfs/api/health`, `/ehfs/api/docs`, `/ehfs/` | 200 ✓ |
+| SPA deep link `/ehfs/fittowork/pekerja`; aset baru; aset hilang | 200 / 200 / 404 ✓ |
+| `/ehfs/backend/.env` | 403 ✓ |
+| Login `PPKK` | OK, token 280 char ✓ |
+| Endpoint `auth/me`, `pekerja`, `kesehatan`, `rekap`, `lookup/all`, `antrean` | 200 ✓ |
+| `GET /rekap/export` | `Rekap_Kondisi_Pekerja_2026-10-22_0857.xlsx`, 26 baris data, 25 kolom ✓ |
+| Offset waktu di DB (`DATEPART(TZOFFSET)`) | `+07:00` untuk `ftw_kesehatan` (7), `ftw_pekerja` (24), `ftw_antrean` (19) ✓ |
+| Waktu WIB baru (`POST /pekerja` probe) | `submitted_at = ... +07:00`, jam server 08:58 WIB ✓ |
+| Format tanggal export (kolom W) | `15/10/2026 08:20` WIB ✓ |
+| Data produksi sebelum/sesudah | `ftw_pekerja` 24 → 24, `ftw_antrean` 19 → 19; 0 baris probe ✓ |
+| Apache `error_log` | hanya notice startup + 1 `AH01630` (probe proteksi backend) ✓ |
+
+### Docker lokal (`docker compose`)
+
+| Item | Hasil |
+|---|---|
+| `docker compose up -d` dengan `docker-compose.yml` baru | OK — mount `set_owner_fittowork.sql` hilang tidak lagi memblokir ✓ |
+| `sinarmas_db` | healthy; `init-db.sh` versi baru jalan tanpa error ✓ |
+| `sinarmas_backend` | rebuilt + recreated, `php -l` 4 file OK, bind-mount `./backend:/app` ✓ |
+| `sinarmas_frontend` | butuh `frontend/ssl/{cert,key}.pem` (gitignored) → dibuat via `deploy/generate-ssl.sh`; lalu `Up` (8080/443) ✓ |
+| Smoke lokal | `/api/health`, `/api/docs`, `auth/me`, `pekerja`, `kesehatan`, `rekap`, `lookup/all`, `antrean` → 200 ✓ |
+| Frontend via nginx | `https://localhost/ehfs/` 200, `/ehfs/api/health` 200, `/` 302 → `/ehfs/` ✓ |
+| Uji waktu lokal (probe lalu dihapus) | `submitted_at +07:00`, 0 baris probe tersisa ✓ |
+
+### Catatan
+
+- Perbedaan `backend/src/Config/Database.php` lokal vs server adalah **intentional
+  drift** (default `fittowork_db`/`fittowork_user` vs `sinarmas_integrated`/`sqladmin`);
+  file ini tidak di-deploy.
+- `frontend/ssl/*.pem` gitignored — setiap clone baru perlu `deploy/generate-ssl.sh`
+  sebelum `docker compose up`.
+- Migrasi `2026-10-08_konsolidasi_*` **tidak dijalankan** di server (skema sudah
+  setara; dijalankan hanya bila menyiapkan server baru).
+
 ## Referensi
 
 - Desain: `docs/superpowers/specs/2026-09-22-antrean-kesehatan-design.md`
@@ -1523,3 +1612,141 @@ copy /Y "C:\server\Apache24\htdocs\ehfs\deploy_backup\20261013_2\index-CHO941wb.
 - Migrasi tanggal lahir: `backend/migrations/2026-10-06_ftw_pekerja_tanggal_lahir.sql`
 - Migrasi split safety: `backend/migrations/2026-10-06_split_safety_columns.sql`
 
+
+## Deploy dev8 — 2026-10-26 #15 (filter jenis pekerjaan rekap + safety vendor antrean)
+
+**Commit:** `221116e` (branch `dev8`) · fitur `43e121b` · **Jenis:** backend + frontend
+· **Server:** `deploy@10.126.237.78`
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `RekapController` — filter `jenis_pekerjaan` di `listRekap`, `summary`, `export`; tambah `LEFT JOIN ftw_pekerjaan pk/pk2` + `COALESCE(pk.jenis_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN pk2.jenis_pekerjaan END)` |
+| Backend | `AntreanKesehatanController` — template import: kolom `Nama Safety (EHFS)` (dropdown) → `Nama Safety Vendor` (manual); `nama_safety_vendor` wajib (422 bila kosong), `nama_safety` default `'EHFS'` |
+| Backend | `test_comprehensive_e2e.php` — uji validasi 422 + penyimpanan `nama_safety_vendor`/`nama_safety` |
+| Frontend | Build baru `index-OutAJr3U.js` + `index-BxEpzgsC.css`; Rekap (filter jenis pekerjaan, stat card interaktif), Data Kesehatan, Panduan |
+
+> **Tanpa migrasi DB** — `ftw_antrean_kesehatan.nama_safety_vendor`/`pekerjaan_id`
+> dan master `ftw_pekerjaan` (3 baris) sudah ada di server.
+
+### File yang di-deploy
+
+| File | MD5 (lokal = server) |
+|---|---|
+| `backend/src/Modules/FitToWork/RekapController.php` | `a08d6796e3c5a68fd501c636451988e0` |
+| `backend/src/Modules/FitToWork/AntreanKesehatanController.php` | `854a88fa8479d5927de2ef94713598d7` |
+| `backend/test_comprehensive_e2e.php` | `772f89e19e4e84d2da14a7c60db7a4cb` |
+| `index.html` | `10a67bc142562fc149083b15c4731184` |
+| `assets/index-OutAJr3U.js` | `1c63f36c263f91171e6ba9c39082a86c` |
+| `assets/index-BxEpzgsC.css` | `b0affbc656821f14d4b9dcd3606d7b64` |
+
+Bundle lama `index-6Cgy5M_R.js` + `index-CHO941wb.css` dihapus. `.env` server
+tidak disentuh (`APP_BASE_PATH=/ehfs` dipertahankan). Tanpa restart Apache
+(opcache `validate_timestamps=1`, `revalidate_freq=2`).
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261026_predeploy\`: `index.html`,
+`index-6Cgy5M_R.js`, `index-CHO941wb.css`, `RekapController.php`,
+`AntreanKesehatanController.php`, `test_comprehensive_e2e.php`.
+
+```cmd
+set R=C:\server\Apache24\htdocs\ehfs
+set B=%R%\backend\deploy_backup\20261026_predeploy
+copy /Y "%B%\index.html" "%R%\index.html"
+copy /Y "%B%\index-6Cgy5M_R.js" "%R%\assets\index-6Cgy5M_R.js"
+copy /Y "%B%\index-CHO941wb.css" "%R%\assets\index-CHO941wb.css"
+del /Q "%R%\assets\index-OutAJr3U.js" "%R%\assets\index-BxEpzgsC.css"
+copy /Y "%B%\RekapController.php" "%R%\backend\src\Modules\FitToWork\RekapController.php"
+copy /Y "%B%\AntreanKesehatanController.php" "%R%\backend\src\Modules\FitToWork\AntreanKesehatanController.php"
+copy /Y "%B%\test_comprehensive_e2e.php" "%R%\backend\test_comprehensive_e2e.php"
+```
+
+### Hasil verifikasi
+
+| Uji | Hasil |
+|---|---|
+| MD5 3 file backend + 3 aset frontend lokal vs server (`certutil`) | identik ✓ |
+| `php -l` 3 file backend di server | No syntax errors ✓ |
+| Bundle lama & aset tak ada | 404 ✓ |
+| `/ehfs/`, deep link (login, select-module, fittowork, pekerja, kesehatan, rekap, panduan) | 200 ✓ |
+| `/ehfs/api/health`, `/ehfs/api/docs`, gambar | 200 ✓ |
+| `/ehfs/backend/.env` | 403 ✓ |
+| Login `PPKK` (token 280 char) + 6 endpoint terautentikasi | 200 ✓ |
+| `GET /rekap?jenis_pekerjaan=Ketinggian` / `=Lembur` | 200 (2.019 B / 5.968 B) — filter aktif ✓ |
+| `GET /rekap` | 26 baris, `jenis_pekerjaan` + `nama_safety_vendor` terisi ✓ |
+| `GET /rekap/export` | 200, magic `PK` (xlsx valid) ✓ |
+| `GET /antrean/template?scope_type=vendor&scope_id=11` | 200, 12.456 B; kolom G = `Nama Safety Vendor`, tanpa dropdown safety lama ✓ |
+| `POST /antrean` tanpa `nama_safety_vendor` | 422 ✓ |
+| Data produksi | 24 pekerja / 20 antrean, 0 baris probe ✓ |
+| Apache `error_log` | hanya notice restart + 1 `AH01630` (probe `.env`) ✓ |
+
+### Snapshot Ventoy
+
+`/run/media/dika/Ventoy/ehfs/` disinkronkan dengan kondisi server: 76 file
+identik, sisa perbedaan hanya `backend/src/Config/Database.php` dan
+`backend/Dockerfile` (drift yang disengaja, lihat `UPDATE-2026-10-26.md`).
+
+## Deploy dev8 — 2026-10-26 #16 (hapus Nama Safety Vendor dari template import Pekerja)
+
+**Jenis:** backend + frontend · **Server:** `deploy@10.126.237.78`
+
+### Perubahan
+
+| Area | Perubahan |
+|---|---|
+| Backend | `PekerjaController::downloadTemplate` — template **Vendor** dari 4 kolom → **3 kolom** (`Nama`, `Tanggal Lahir (Cth Tanggal/Bulan/Tahun, 17/02/2004)`, `Nama Vendor`); header `Nama Safety Vendor` dihapus. Template Karyawan tetap 3 kolom |
+| Frontend | `DataPekerjaPage` — keterangan format import jadi "Vendor (3 kolom)"; `PanduanPage` — meta tab & judul tabel jadi "3 Kolom", baris kolom D (`Nama Safety Vendor`) dihapus |
+| Test | `test_comprehensive_e2e.php` — komentar `4.1 Template Vendor (3 columns)` |
+
+> Mapping header `Nama Safety Vendor` di `importPekerja` **dipertahankan** agar file
+> lama 4 kolom tetap bisa diimpor (kompatibilitas mundur).
+
+### File yang di-deploy
+
+| File | MD5 (lokal = server) |
+|---|---|
+| `backend/src/Modules/FitToWork/PekerjaController.php` | `98ed279fefdd072a9ffa1d3467060d7d` |
+| `backend/test_comprehensive_e2e.php` | `35caed3c5720bcc5467382893b4b5ce2` |
+| `index.html` | `a89fc49080569639769906f92d15a9a7` |
+| `assets/index-3w-lSpLk.js` | `43b659412d69f094c487b57d80976fc0` |
+
+`assets/index-BxEpzgsC.css` tidak berubah. Bundle lama `index-OutAJr3U.js` dihapus.
+Tanpa migrasi DB, tanpa restart Apache.
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261026_2_predeploy\`: `index.html`,
+`index-OutAJr3U.js`, `PekerjaController.php`, `test_comprehensive_e2e.php`.
+
+```cmd
+set R=C:\server\Apache24\htdocs\ehfs
+set B=%R%\backend\deploy_backup\20261026_2_predeploy
+copy /Y "%B%\index.html" "%R%\index.html"
+copy /Y "%B%\index-OutAJr3U.js" "%R%\assets\index-OutAJr3U.js"
+del /Q "%R%\assets\index-3w-lSpLk.js"
+copy /Y "%B%\PekerjaController.php" "%R%\backend\src\Modules\FitToWork\PekerjaController.php"
+copy /Y "%B%\test_comprehensive_e2e.php" "%R%\backend\test_comprehensive_e2e.php"
+```
+
+### Hasil verifikasi
+
+| Uji | Hasil |
+|---|---|
+| MD5 2 file backend + `index.html` + bundle JS lokal vs server (`certutil`) | identik ✓ |
+| `php -l` 2 file backend di server | No syntax errors ✓ |
+| `GET /pekerja/template?tipe=vendor` | 200, 8.561 B; header = `Nama` / `Tanggal Lahir (...) ` / `Nama Vendor` — tanpa `Nama Safety Vendor` ✓ |
+| `GET /pekerja/template?tipe=karyawan` | 200, 8.526 B, 3 kolom tetap ✓ |
+| Import file 3 kolom (probe) | `imported:1`, `nama_safety_vendor` = NULL; baris probe dihapus → total pekerja 24 ✓ |
+| `/ehfs/`, deep link (login, select-module, fittowork, pekerja, kesehatan, rekap, panduan) | 200 ✓ |
+| `/ehfs/api/health`, `/ehfs/api/docs`, 6 endpoint terautentikasi | 200 ✓ |
+| `assets/index-OutAJr3U.js`, `assets/nope.js` | 404 ✓ |
+| `/ehfs/backend/.env` | 403 ✓ |
+| Bundle JS memuat "Vendor (3 kolom)", tidak lagi "Vendor (4 kolom)" | ✓ |
+| Apache `error_log` | tanpa PHP warning/fatal ✓ |
+
+### Snapshot Ventoy
+
+`/run/media/dika/Ventoy/ehfs/` disinkronkan ulang — 76 file identik dengan server,
+sisa drift tetap hanya `Database.php` dan `Dockerfile`.
