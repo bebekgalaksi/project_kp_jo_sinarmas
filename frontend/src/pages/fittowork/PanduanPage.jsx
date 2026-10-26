@@ -336,7 +336,7 @@ export default function PanduanPage() {
                   onClick={() => setVendorSubTab('pekerja')}
                 >
                   <span className="subtab-title">Template 1: Data Pekerja Baru</span>
-                  <span className="subtab-meta">Vendor (4 Kolom) &bull; Karyawan (3 Kolom)</span>
+                  <span className="subtab-meta">Vendor (3 Kolom) &bull; Karyawan (3 Kolom)</span>
                 </button>
 
                 <button
@@ -373,7 +373,7 @@ export default function PanduanPage() {
 
                   {/* Schema Table: Vendor */}
                   <div className="doc-schema-section">
-                    <h3 className="schema-section-title">Struktur Kolom: Template_Import_Pekerja_Vendor.xlsx (4 Kolom)</h3>
+                    <h3 className="schema-section-title">Struktur Kolom: Template_Import_Pekerja_Vendor.xlsx (3 Kolom)</h3>
                     <p className="schema-section-desc">
                       Digunakan untuk mendaftarkan tenaga kerja vendor / kontraktor ke dalam sistem:
                     </p>
@@ -417,13 +417,6 @@ export default function PanduanPage() {
                             <td>
                               <strong>Opsional — pilih dari dropdown di Excel, atau ketik manual.</strong> Nilai yang belum terdaftar otomatis ditambahkan ke database sistem, jadi tidak ada pilihan yang ditolak.
                             </td>
-                          </tr>
-                          <tr>
-                            <td style={{ textAlign: 'center' }}><span className="col-letter">D</span></td>
-                            <td><span className="field-name">Nama Safety Vendor</span></td>
-                            <td><span className="tag-manual">Ketik Manual</span></td>
-                            <td><span className="example-val">Hendra Gunawan</span></td>
-                            <td>Ketik nama penanggung jawab K3 / safety officer vendor di lapangan.</td>
                           </tr>
                         </tbody>
                       </table>

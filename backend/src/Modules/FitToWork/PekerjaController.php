@@ -514,7 +514,6 @@ class PekerjaController {
                 'Nama',
                 'Tanggal Lahir (Cth Tanggal/Bulan/Tahun, 17/02/2004)',
                 'Nama Vendor',
-                'Nama Safety Vendor',
             ];
             $columnOptions = [
                 2 => $vendorOptions,          // Nama Vendor (dropdown)

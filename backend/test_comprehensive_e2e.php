@@ -132,7 +132,7 @@ foreach ($lookupEndpoints as $ep) {
 // ── 4. TEMPLATE DOWNLOAD SUITE ──
 echo "\n4. TESTING TEMPLATE DOWNLOAD (VENDOR & KARYAWAN)...\n";
 
-// 4.1 Template Vendor (4 columns)
+// 4.1 Template Vendor (3 columns)
 $res = req('GET', '/api/fittowork/pekerja/template?tipe=vendor', $masterHeaders);
 check($res['status'] === 200 && str_starts_with($res['raw'], "PK"), "Download Template Vendor menghasilkan file XLSX valid (ZIP PK header)", strlen($res['raw']) . " bytes");
 

@@ -1056,7 +1056,7 @@ export default function DataPekerjaPage() {
                     </svg>
                     <span>
                       Format template:
-                      <br />• <strong>Vendor (4 kolom)</strong>: Nama, Tanggal Lahir (Cth Tanggal/Bulan/Tahun, 17/02/2004), Nama Vendor (Dropdown), Nama Safety Vendor.
+                      <br />• <strong>Vendor (3 kolom)</strong>: Nama, Tanggal Lahir (Cth Tanggal/Bulan/Tahun, 17/02/2004), Nama Vendor (Dropdown).
                       <br />• <strong>Karyawan (3 kolom)</strong>: Nama, Tanggal Lahir (Cth Tanggal/Bulan/Tahun), Tipe Karyawan (Dropdown).
                       <br /><em>*Umur dihitung otomatis oleh sistem dari tanggal lahir.</em>
                     </span>
