@@ -218,17 +218,44 @@ echo "\n6. TESTING ANTREAN & PEMERIKSAAN KESEHATAN...\n";
 $res = req('GET', '/api/fittowork/antrean', $masterHeaders);
 check($res['status'] === 200, "GET /api/fittowork/antrean berhasil", "Count: " . count($res['data'] ?? []));
 
-// 6.2 Add to Antrean
+// 6.2.a Validation: Tambah Antrean tanpa nama_safety_vendor wajib ditolak
+$resAntreanFail = req('POST', '/api/fittowork/antrean', $masterHeaders, [
+    'pekerja_id' => $createdVendorPekerjaId,
+    'jenis_pekerjaan' => 'Ketinggian',
+    'nama_pekerjaan' => 'Pekerjaan Ketinggian Tanki',
+    'area_kerja' => 'KCP Area Tank Farm',
+    'nama_safety_vendor' => '' // kosong
+]);
+check($resAntreanFail['status'] === 422, "Tambah antrean tanpa nama_safety_vendor ditolak (422 Unprocessable)", $resAntreanFail['data']);
+
+// 6.2.b Add to Antrean dengan nama_safety_vendor (valid)
 $resAntrean = req('POST', '/api/fittowork/antrean', $masterHeaders, [
     'pekerja_id' => $createdVendorPekerjaId,
     'jenis_pekerjaan' => 'Ketinggian',
     'nama_pekerjaan' => 'Pekerjaan Ketinggian Tanki',
     'deskripsi_pekerjaan' => 'Inspeksi berkala',
     'area_kerja' => 'KCP Area Tank Farm',
-    'nama_safety' => 'EHFS',
-    'nama_safety_vendor' => 'Safety Vendor'
+    'nama_safety_vendor' => 'Safety Vendor PT XYZ'
 ]);
-check($resAntrean['status'] === 201 || $resAntrean['status'] === 200, "Tambah pekerja ke antrean berhasil", $resAntrean['data']);
+check($resAntrean['status'] === 201 && !empty($resAntrean['data']['success']), "Tambah antrean dengan nama_safety_vendor berhasil (201 Created)", $resAntrean['data']);
+
+// Verify antrean record has nama_safety_vendor and nama_safety = 'EHFS'
+$resListAntrean = req('GET', '/api/fittowork/antrean', $masterHeaders);
+$antreanItems = $resListAntrean['data']['data'] ?? $resListAntrean['data'] ?? [];
+$foundWorkerAntrean = null;
+foreach ($antreanItems as $item) {
+    if ((int)($item['pekerja_id'] ?? 0) === $createdVendorPekerjaId) {
+        $foundWorkerAntrean = $item;
+        break;
+    }
+}
+check(
+    $foundWorkerAntrean !== null &&
+    ($foundWorkerAntrean['nama_safety_vendor'] ?? '') === 'Safety Vendor PT XYZ' &&
+    ($foundWorkerAntrean['nama_safety'] ?? '') === 'EHFS',
+    "Entri antrean menyimpan nama_safety_vendor dan nama_safety default 'EHFS'",
+    $foundWorkerAntrean
+);
 
 // 6.3 Submit Pemeriksaan Kesehatan (FIT)
 $resKesehatan = req('POST', '/api/fittowork/kesehatan', $masterHeaders, [
@@ -284,13 +311,22 @@ check($res['status'] === 200 && isset($res['data']['total_pekerja']), "GET /api/
 $res = req('GET', '/api/fittowork/rekap?tanggal_dari=17/02/2004&tanggal_sampai=12/10/2026', $masterHeaders);
 check($res['status'] === 200, "Filter rekap dengan rentang tanggal '17/02/2004' - '12/10/2026' berhasil tanpa crash MSSQL", null);
 
-// 7.4 Export Rekap Excel
-$res = req('GET', '/api/fittowork/rekap/export', $masterHeaders);
-check($res['status'] === 200 && str_starts_with($res['raw'], "PK"), "Export Rekap Excel menghasilkan file spreadsheet valid (.xlsx)", strlen($res['raw']) . " bytes");
+// 7.4 Rekap Filter by Jenis Pekerjaan (Ketinggian)
+$res = req('GET', '/api/fittowork/rekap?page=1&size=20&jenis_pekerjaan=Ketinggian', $masterHeaders);
+$rekapRows = $res['data']['data'] ?? [];
+check($res['status'] === 200 && count($rekapRows) > 0, "Filter rekap dengan jenis_pekerjaan='Ketinggian' berhasil", "Found: " . count($rekapRows));
 
-// 7.5 Export Rekap Kartu Excel
-$res = req('GET', '/api/fittowork/rekap/export/kartu', $masterHeaders);
-check($res['status'] === 200 && str_starts_with($res['raw'], "PK"), "Export Rekap Kartu Excel menghasilkan file spreadsheet valid (.xlsx)", strlen($res['raw']) . " bytes");
+// 7.5 Rekap Dates by Jenis Pekerjaan
+$res = req('GET', '/api/fittowork/rekap/dates?jenis_pekerjaan=Ketinggian', $masterHeaders);
+check($res['status'] === 200 && is_array($res['data']), "GET /api/fittowork/rekap/dates dengan filter jenis_pekerjaan berhasil", "Dates: " . count($res['data'] ?? []));
+
+// 7.6 Export Rekap Excel (dengan filter jenis_pekerjaan)
+$res = req('GET', '/api/fittowork/rekap/export?jenis_pekerjaan=Ketinggian', $masterHeaders);
+check($res['status'] === 200 && str_starts_with($res['raw'], "PK"), "Export Rekap Excel dengan filter jenis_pekerjaan menghasilkan .xlsx valid", strlen($res['raw']) . " bytes");
+
+// 7.7 Export Rekap Kartu Excel
+$res = req('GET', '/api/fittowork/rekap/export/kartu?jenis_pekerjaan=Ketinggian', $masterHeaders);
+check($res['status'] === 200 && str_starts_with($res['raw'], "PK"), "Export Rekap Kartu Excel dengan filter jenis_pekerjaan menghasilkan .xlsx valid", strlen($res['raw']) . " bytes");
 
 // ── 8. CLEANUP SUITE ──
 echo "\n8. CLEANING UP TEST RECORDS...\n";
