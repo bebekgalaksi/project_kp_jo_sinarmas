@@ -807,6 +807,9 @@ class AntreanKesehatanController {
         $deskripsiPekerjaan = trim((string)$request->getBody('deskripsi_pekerjaan'));
         $areaKerja = trim((string)$request->getBody('area_kerja'));
         $namaSafety = trim((string)$request->getBody('nama_safety'));
+        if ($namaSafety === '') {
+            $namaSafety = 'EHFS';
+        }
 
         if ($jenisPekerjaan === '') {
             Response::validation("Jenis Pekerjaan wajib diisi.");
@@ -820,9 +823,6 @@ class AntreanKesehatanController {
         if ($areaKerja === '') {
             Response::validation("Area Kerja wajib diisi.");
         }
-        if ($namaSafety === '') {
-            Response::validation("Nama Safety wajib diisi.");
-        }
 
         $pdo = Database::getConnection();
 
@@ -833,7 +833,15 @@ class AntreanKesehatanController {
         if (!$pekerja) {
             Response::notFound("Pekerja");
         }
-        $namaSafetyVendor = $pekerja['nama_safety_vendor'] ?? null;
+        $rawVendor = $request->getBody('nama_safety_vendor');
+        if ($rawVendor !== null) {
+            $namaSafetyVendor = trim((string)$rawVendor) !== '' ? trim((string)$rawVendor) : null;
+        } else {
+            $namaSafetyVendor = $pekerja['nama_safety_vendor'] ?? null;
+        }
+        if ($namaSafetyVendor === null || $namaSafetyVendor === '') {
+            Response::validation("Nama Safety Vendor wajib diisi.");
+        }
 
         // Map jenis_pekerjaan string -> pekerjaan_id
         $pekerjaanRows = $pdo->query("SELECT pekerjaan_id, jenis_pekerjaan FROM ftw_pekerjaan")->fetchAll();

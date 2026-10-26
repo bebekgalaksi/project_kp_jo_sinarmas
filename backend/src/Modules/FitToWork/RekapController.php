@@ -61,6 +61,7 @@ class RekapController {
         $asalNama = $request->getQuery('asal_nama');
         $vendorNama = $request->getQuery('vendor_nama');
         $karyawanTipe = $request->getQuery('karyawan_tipe');
+        $jenisPekerjaan = $request->getQuery('jenis_pekerjaan');
 
         $sql = "
             SELECT 
@@ -137,6 +138,10 @@ class RekapController {
         if ($karyawanTipe) {
             $sql .= " AND k.tipe_karyawan = ?";
             $params[] = $karyawanTipe;
+        }
+        if ($jenisPekerjaan) {
+            $sql .= " AND COALESCE(pk.jenis_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN pk2.jenis_pekerjaan END) = ?";
+            $params[] = $jenisPekerjaan;
         }
 
         $sql .= " ORDER BY COALESCE(h.submitted_at, p.submitted_at) DESC, p.pekerja_id DESC";
@@ -305,6 +310,7 @@ class RekapController {
         $asalNama = $request->getQuery('asal_nama');
         $vendorNama = $request->getQuery('vendor_nama');
         $karyawanTipe = $request->getQuery('karyawan_tipe');
+        $jenisPekerjaan = $request->getQuery('jenis_pekerjaan');
         $search = $request->getQuery('search');
 
         // Ekspresi tanggal yang sama dipakai untuk GROUP BY dan filter tanggal
@@ -322,6 +328,8 @@ class RekapController {
                 WHERE a2.pekerja_id = p.pekerja_id
                 ORDER BY a2.tanggal_antrean DESC, a2.antrean_id DESC
             ) lastar
+            LEFT JOIN ftw_pekerjaan pk  ON ar.pekerjaan_id = pk.pekerjaan_id
+            LEFT JOIN ftw_pekerjaan pk2 ON lastar.pekerjaan_id = pk2.pekerjaan_id
             LEFT JOIN ftw_asal a ON p.asal_id = a.asal_id
             LEFT JOIN ftw_vendor v ON p.vendor_id = v.vendor_id
             LEFT JOIN ftw_karyawan k ON p.karyawan_id = k.karyawan_id
@@ -354,6 +362,10 @@ class RekapController {
         if ($karyawanTipe) {
             $sql .= " AND k.tipe_karyawan = ?";
             $params[] = $karyawanTipe;
+        }
+        if ($jenisPekerjaan) {
+            $sql .= " AND COALESCE(pk.jenis_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN pk2.jenis_pekerjaan END) = ?";
+            $params[] = $jenisPekerjaan;
         }
         if ($search) {
             $sql .= " AND p.nama_pekerja LIKE ?";
@@ -396,6 +408,7 @@ class RekapController {
         $asalNama = $request->getQuery('asal_nama');
         $vendorNama = $request->getQuery('vendor_nama');
         $karyawanTipe = $request->getQuery('karyawan_tipe');
+        $jenisPekerjaan = $request->getQuery('jenis_pekerjaan');
         $tanggalDari = self::normalizeDate($request->getQuery('tanggal_dari'));
         $tanggalSampai = self::normalizeDate($request->getQuery('tanggal_sampai'));
         $search = $request->getQuery('search');
@@ -465,6 +478,10 @@ class RekapController {
         if ($karyawanTipe) {
             $sql .= " AND k.tipe_karyawan = ?";
             $params[] = $karyawanTipe;
+        }
+        if ($jenisPekerjaan) {
+            $sql .= " AND COALESCE(pk.jenis_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN pk2.jenis_pekerjaan END) = ?";
+            $params[] = $jenisPekerjaan;
         }
         // Filter tanggal mengikuti listRekap: pakai tanggal pemeriksaan bila ada,
         // jika belum diperiksa pakai tanggal input pekerja.

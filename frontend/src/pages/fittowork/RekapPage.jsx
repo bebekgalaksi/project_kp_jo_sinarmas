@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/Navbar';
-import { listRekap, getAllLookups, getRekapDates, exportRekap, exportRekapKartu } from './api';
+import { listRekap, getAllLookups, getRekapDates, getRekapSummary, exportRekap, exportRekapKartu } from './api';
 import { getUnfitReasons } from './unfitReasons';
 import './RekapPage.css';
 
@@ -31,12 +31,22 @@ const isoToLabel = (iso) => {
   return `${parseInt(d, 10)} ${MONTHS[monthIdx]} ${y}`;
 };
 
+/* ─── Helper Tanggal Hari Ini (YYYY-MM-DD) ────────── */
+const getTodayIso = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 export default function RekapPage() {
   const navigate = useNavigate();
+  const todayIso = useMemo(() => getTodayIso(), []);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedDate, setSelectedDate] = useState('All'); // 'All' atau 'YYYY-MM-DD'
+  const [selectedDate, setSelectedDate] = useState(() => getTodayIso()); // Default Hari Ini ('YYYY-MM-DD')
   const [selectedPekerja, setSelectedPekerja] = useState(null);
   const [page, setPage] = useState(1);
   const [size] = useState(20);
@@ -50,8 +60,8 @@ export default function RekapPage() {
   const [karyawanList, setKaryawanList] = useState([]);
 
   // Filter yang aktif memfilter data (auto-apply dengan debounce).
-  const [filters, setFilters] = useState({ status: 'all', asal: 'all', vendor: 'all', karyawan: 'all' });
-  const [debouncedFilters, setDebouncedFilters] = useState({ status: 'all', asal: 'all', vendor: 'all', karyawan: 'all' });
+  const [filters, setFilters] = useState({ status: 'all', jenis_pekerjaan: 'all', asal: 'all', vendor: 'all', karyawan: 'all' });
+  const [debouncedFilters, setDebouncedFilters] = useState({ status: 'all', jenis_pekerjaan: 'all', asal: 'all', vendor: 'all', karyawan: 'all' });
 
   // Daftar tanggal dari SELURUH dataset (bukan hanya halaman aktif).
   const [dateOptions, setDateOptions] = useState([]);
@@ -145,6 +155,7 @@ export default function RekapPage() {
     if (debouncedFilters.status !== 'all' && debouncedFilters.status !== 'BELUM_DIPERIKSA') {
       params.status_kondisi = debouncedFilters.status;
     }
+    if (debouncedFilters.jenis_pekerjaan !== 'all') params.jenis_pekerjaan = debouncedFilters.jenis_pekerjaan;
     if (debouncedFilters.asal !== 'all') params.asal_nama = debouncedFilters.asal;
     if (debouncedFilters.vendor !== 'all') params.vendor_nama = debouncedFilters.vendor;
     if (debouncedFilters.karyawan !== 'all') params.karyawan_tipe = debouncedFilters.karyawan;
@@ -171,6 +182,7 @@ export default function RekapPage() {
   useEffect(() => {
     const params = {};
     if (debouncedFilters.status !== 'all') params.status_kondisi = debouncedFilters.status;
+    if (debouncedFilters.jenis_pekerjaan !== 'all') params.jenis_pekerjaan = debouncedFilters.jenis_pekerjaan;
     if (debouncedFilters.asal !== 'all') params.asal_nama = debouncedFilters.asal;
     if (debouncedFilters.vendor !== 'all') params.vendor_nama = debouncedFilters.vendor;
     if (debouncedFilters.karyawan !== 'all') params.karyawan_tipe = debouncedFilters.karyawan;
@@ -181,12 +193,35 @@ export default function RekapPage() {
       .catch(() => { }); // daftar tanggal gagal tidak fatal
   }, [debouncedFilters, debouncedSearch]);
 
+  const [summaryStats, setSummaryStats] = useState(null);
+
+  // Ambil ringkasan seluruh dataset (FIT, UNFIT, Belum Diperiksa) sesuai tanggal terpilih
+  useEffect(() => {
+    const params = {};
+    if (selectedDate !== 'All') {
+      params.tanggal_dari = selectedDate;
+      params.tanggal_sampai = selectedDate;
+    }
+    getRekapSummary(params)
+      .then(res => {
+        if (res) setSummaryStats(res);
+      })
+      .catch(() => { });
+  }, [selectedDate]);
+
   // Load lookup data untuk pilihan filter Asal / Vendor / Tipe Karyawan
   useEffect(() => {
     getAllLookups()
       .then((lookups) => {
         if (lookups) {
-          setAsalList(lookups.asal || []);
+          const sortedAsal = [...(lookups.asal || [])].sort((a, b) => {
+            const aIsVendor = /vendor|kontraktor/i.test(a.nama_asal || '');
+            const bIsVendor = /vendor|kontraktor/i.test(b.nama_asal || '');
+            if (aIsVendor && !bIsVendor) return -1;
+            if (!aIsVendor && bIsVendor) return 1;
+            return (a.nama_asal || '').localeCompare(b.nama_asal || '');
+          });
+          setAsalList(sortedAsal);
           setVendorList(lookups.vendor || []);
           setKaryawanList(lookups.karyawan || []);
         }
@@ -220,6 +255,12 @@ export default function RekapPage() {
   const fitCount = useMemo(() => filteredData.filter(d => (d.status_kondisi || '').toUpperCase() === 'FIT').length, [filteredData]);
   const unfitCount = useMemo(() => filteredData.filter(d => (d.status_kondisi || '').toUpperCase() === 'UNFIT').length, [filteredData]);
   const pendingCount = useMemo(() => filteredData.filter(d => !(d.status_kondisi || '').trim()).length, [filteredData]);
+
+  // Gunakan angka ringkasan dataset penuh saat tidak ada filter sekunder (asal/vendor/karyawan/search)
+  const isSubFiltered = filters.jenis_pekerjaan !== 'all' || filters.asal !== 'all' || filters.vendor !== 'all' || filters.karyawan !== 'all' || debouncedSearch !== '';
+  const effectiveFit = (!isSubFiltered && summaryStats?.fit !== undefined) ? summaryStats.fit : fitCount;
+  const effectiveUnfit = (!isSubFiltered && summaryStats?.unfit !== undefined) ? summaryStats.unfit : unfitCount;
+  const effectivePending = (!isSubFiltered && summaryStats?.belum_diperiksa !== undefined) ? summaryStats.belum_diperiksa : pendingCount;
 
   const groupedData = useMemo(() => {
     const groups = {};
@@ -256,35 +297,88 @@ export default function RekapPage() {
     [dateOptions]
   );
 
+  // Data jumlah rekap hari ini
+  const todayEntry = useMemo(
+    () => dateOptions.find(d => d.tanggal === todayIso),
+    [dateOptions, todayIso]
+  );
+  const todayCount = todayEntry ? (todayEntry.total || 0) : 0;
+
+  // Tanggal-tanggal lainnya selain hari ini
+  const otherDateOptions = useMemo(
+    () => dateOptions.filter(d => d.tanggal !== todayIso),
+    [dateOptions, todayIso]
+  );
+
   // Peta label tanggal -> total seluruh dataset (sumber yang sama dengan sidebar),
   // supaya angka pada header seksi konten selalu identik dengan angka di sidebar.
   const labelCountMap = useMemo(() => {
     const map = {};
     dateOptions.forEach(d => { map[isoToLabel(d.tanggal)] = d.total || 0; });
+    if (map[isoToLabel(todayIso)] === undefined) {
+      map[isoToLabel(todayIso)] = todayCount;
+    }
     return map;
-  }, [dateOptions]);
+  }, [dateOptions, todayIso, todayCount]);
 
   const renderSidebar = () => {
     return (
-      <div className="rekap-sidebar">
-        <button
-          className={`rekap-date-btn ${selectedDate === 'All' ? 'active' : ''}`}
-          onClick={() => setSelectedDate('All')}
-        >
-          <span>All</span>
-          <span className="rekap-count">{allDatesCount}</span>
-        </button>
-        {dateOptions.map(d => (
+      <aside className="rekap-sidebar">
+        <div className="rekap-sidebar-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span className="rekap-sidebar-title">Pilih Tanggal</span>
+        </div>
+        <div className="rekap-sidebar-list">
+          {/* 1. Hari Ini (e.g. 26 Oktober 2026) */}
           <button
-            key={d.tanggal}
-            className={`rekap-date-btn ${selectedDate === d.tanggal ? 'active' : ''}`}
-            onClick={() => setSelectedDate(d.tanggal)}
+            type="button"
+            className={`rekap-date-btn ${selectedDate === todayIso ? 'active' : ''}`}
+            onClick={() => setSelectedDate(todayIso)}
+            title="Filter data hari ini"
           >
-            <span>{isoToLabel(d.tanggal)}</span>
-            <span className="rekap-count">{d.total}</span>
+            <span className="rekap-date-text">
+              <span className="rekap-date-dot"></span>
+              {isoToLabel(todayIso)}
+            </span>
+            <span className="rekap-count">{todayCount}</span>
           </button>
-        ))}
-      </div>
+
+          {/* 2. Semua Tanggal */}
+          <button
+            type="button"
+            className={`rekap-date-btn ${selectedDate === 'All' ? 'active' : ''}`}
+            onClick={() => setSelectedDate('All')}
+            title="Tampilkan seluruh data semua tanggal"
+          >
+            <span className="rekap-date-text">
+              <span className="rekap-date-dot"></span>
+              Semua Tanggal
+            </span>
+            <span className="rekap-count">{allDatesCount}</span>
+          </button>
+
+          {/* 3. Tanggal-tanggal lainnya */}
+          {otherDateOptions.map(d => (
+            <button
+              key={d.tanggal}
+              type="button"
+              className={`rekap-date-btn ${selectedDate === d.tanggal ? 'active' : ''}`}
+              onClick={() => setSelectedDate(d.tanggal)}
+            >
+              <span className="rekap-date-text">
+                <span className="rekap-date-dot"></span>
+                {isoToLabel(d.tanggal)}
+              </span>
+              <span className="rekap-count">{d.total}</span>
+            </button>
+          ))}
+        </div>
+      </aside>
     );
   };
 
@@ -296,21 +390,24 @@ export default function RekapPage() {
   const asalIsVendor = filters.asal !== 'all' && /vendor|kontraktor/i.test(filters.asal);
   const asalIsKaryawan = filters.asal !== 'all' && !asalIsVendor;
 
-  // Filter Vendor hanya muncul jika Asal = Vendor/Kontraktor atau Asal belum dipilih.
-  // Filter Tipe Karyawan hanya muncul jika Asal = Karyawan atau Asal belum dipilih.
-  const showVendorFilter = filters.asal === 'all' || asalIsVendor;
-  const showKaryawanFilter = filters.asal === 'all' || asalIsKaryawan;
+  // Filter Vendor hanya muncul jika Asal = Vendor/Kontraktor.
+  // Filter Tipe Karyawan hanya muncul jika Asal = Karyawan SMART.
+  // Menjaga toolbar tetap bersih, ringkas, dan proporsional saat Asal = 'all'.
+  const showVendorFilter = asalIsVendor;
+  const showKaryawanFilter = asalIsKaryawan;
 
   const hasAppliedFilter = searchName.trim() !== ''
     || filters.status !== 'all'
+    || filters.jenis_pekerjaan !== 'all'
     || filters.asal !== 'all'
     || filters.vendor !== 'all'
-    || filters.karyawan !== 'all';
+    || filters.karyawan !== 'all'
+    || selectedDate !== todayIso;
 
   const resetFilters = () => {
     setSearchName('');
-    setFilters({ status: 'all', asal: 'all', vendor: 'all', karyawan: 'all' });
-    setSelectedDate('All');
+    setFilters({ status: 'all', jenis_pekerjaan: 'all', asal: 'all', vendor: 'all', karyawan: 'all' });
+    setSelectedDate(todayIso);
   };
 
   const [exportLoading, setExportLoading] = useState(false);
@@ -325,6 +422,7 @@ export default function RekapPage() {
     const isoDate = selectedDate !== 'All' ? selectedDate : null;
     return {
       status_kondisi: debouncedFilters.status,
+      jenis_pekerjaan: debouncedFilters.jenis_pekerjaan,
       asal_nama: debouncedFilters.asal,
       vendor_nama: debouncedFilters.vendor,
       karyawan_tipe: debouncedFilters.karyawan,
@@ -419,11 +517,12 @@ export default function RekapPage() {
                 const isFit = pekerja.status_kondisi === 'FIT';
                 const isUnfit = pekerja.status_kondisi && !isFit;
                 const itemKey = pekerja.kesehatan_id ? `kes-${pekerja.kesehatan_id}` : `pek-${pekerja.pekerja_id}-${pIdx}`;
+                const statusClass = isFit ? 'card-fit' : (isUnfit ? 'card-unfit' : 'card-pending');
 
                 return (
                   <div
                     key={itemKey}
-                    className="rekap-card clickable-card"
+                    className={`rekap-card clickable-card ${statusClass}`}
                     onClick={() => setSelectedPekerja(pekerja)}
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -451,7 +550,7 @@ export default function RekapPage() {
                         )}
                       </div>
                       <div className="rekap-area">
-                        {pekerja.area_kerja || 'All'} {pekerja.nama_pekerjaan ? `(${pekerja.nama_pekerjaan})` : ''}
+                        {pekerja.area_kerja || 'All'} {pekerja.nama_pekerjaan ? `(${pekerja.nama_pekerjaan})` : ''} {pekerja.jenis_pekerjaan ? `• ${pekerja.jenis_pekerjaan}` : ''}
                       </div>
                     </div>
                     <div className="rekap-info-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.2rem' }}>
@@ -559,140 +658,289 @@ export default function RekapPage() {
           </div>
         </div>
 
-        {/* Stats */}
+        {/* Interactive Metric Cards (Klik untuk filter kondisi) */}
         <div className="rekap-stats">
-          <div className="rekap-stat-card orange">
-            <span className="rekap-stat-label">TOTAL DATA REKAP</span>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`rekap-stat-card orange clickable ${filters.status === 'all' ? 'active' : ''}`}
+            onClick={() => setFilters(prev => ({ ...prev, status: 'all' }))}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setFilters(prev => ({ ...prev, status: 'all' })); }}
+            title="Klik untuk melihat semua data"
+          >
+            <div className="rekap-stat-header">
+              <span className="rekap-stat-label">TOTAL DATA REKAP</span>
+            </div>
             <span className="rekap-stat-value">{total}</span>
           </div>
-          <div className="rekap-stat-card green">
-            <span className="rekap-stat-label">KONDISI FIT</span>
-            <span className="rekap-stat-value">{fitCount}</span>
+
+          <div
+            role="button"
+            tabIndex={0}
+            className={`rekap-stat-card green clickable ${filters.status === 'FIT' ? 'active' : ''}`}
+            onClick={() => setFilters(prev => ({ ...prev, status: prev.status === 'FIT' ? 'all' : 'FIT' }))}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setFilters(prev => ({ ...prev, status: prev.status === 'FIT' ? 'all' : 'FIT' })); }}
+            title="Klik untuk memfilter pekerja FIT"
+          >
+            <div className="rekap-stat-header">
+              <span className="rekap-stat-label">KONDISI FIT</span>
+            </div>
+            <span className="rekap-stat-value">{effectiveFit}</span>
           </div>
-          <div className="rekap-stat-card red">
-            <span className="rekap-stat-label">KONDISI UNFIT</span>
-            <span className="rekap-stat-value">{unfitCount}</span>
+
+          <div
+            role="button"
+            tabIndex={0}
+            className={`rekap-stat-card red clickable ${filters.status === 'UNFIT' ? 'active' : ''}`}
+            onClick={() => setFilters(prev => ({ ...prev, status: prev.status === 'UNFIT' ? 'all' : 'UNFIT' }))}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setFilters(prev => ({ ...prev, status: prev.status === 'UNFIT' ? 'all' : 'UNFIT' })); }}
+            title="Klik untuk memfilter pekerja UNFIT"
+          >
+            <div className="rekap-stat-header">
+              <span className="rekap-stat-label">KONDISI UNFIT</span>
+            </div>
+            <span className="rekap-stat-value">{effectiveUnfit}</span>
           </div>
-          <div className="rekap-stat-card amber">
-            <span className="rekap-stat-label">BELUM DIPERIKSA</span>
-            <span className="rekap-stat-value">{pendingCount}</span>
+
+          <div
+            role="button"
+            tabIndex={0}
+            className={`rekap-stat-card amber clickable ${filters.status === 'BELUM_DIPERIKSA' ? 'active' : ''}`}
+            onClick={() => setFilters(prev => ({ ...prev, status: prev.status === 'BELUM_DIPERIKSA' ? 'all' : 'BELUM_DIPERIKSA' }))}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setFilters(prev => ({ ...prev, status: prev.status === 'BELUM_DIPERIKSA' ? 'all' : 'BELUM_DIPERIKSA' })); }}
+            title="Klik untuk memfilter pekerja yang belum diperiksa"
+          >
+            <div className="rekap-stat-header">
+              <span className="rekap-stat-label">BELUM DIPERIKSA</span>
+            </div>
+            <span className="rekap-stat-value">{effectivePending}</span>
           </div>
         </div>
 
-        {/* Toolbar Filter & Search — pencarian di posisi pertama (kiri) */}
-        <div className="rekap-toolbar">
-          <div className="rekap-search-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input
-              ref={searchInputRef}
-              type="text"
-              className="rekap-search-input"
-              placeholder="Cari nama pekerja... (Tekan '/' untuk fokus)"
-              value={searchName}
-              onChange={(e) => setSearchName(e.target.value)}
-            />
-            {searchName && (
+        {/* Unified Card Container untuk Search & Filter Controls */}
+        <div className="rekap-filter-card">
+          <div className="rekap-toolbar">
+            {/* Search Input dengan ikon dan tombol bersihkan */}
+            <div className="rekap-search-wrap">
+              <svg className="rekap-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                ref={searchInputRef}
+                type="text"
+                className="rekap-search-input"
+                placeholder="Cari nama pekerja... (Tekan '/' untuk fokus)"
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
+              />
+              {searchName && (
+                <button
+                  type="button"
+                  className="rekap-search-clear-btn"
+                  onClick={() => setSearchName('')}
+                  title="Hapus pencarian"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Filter Dropdown Controls Group */}
+            <div className="rekap-filter-controls">
+              {/* Filter Status */}
+              <div className="rekap-select-wrapper">
+                <span className="rekap-select-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                  </svg>
+                </span>
+                <select
+                  className={`rekap-filter-select ${filters.status !== 'all' ? 'has-value' : ''}`}
+                  value={filters.status}
+                  onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
+                  title="Filter status kesehatan pekerja"
+                >
+                  <option value="all">Semua Status</option>
+                  <option value="FIT">FIT</option>
+                  <option value="UNFIT">UNFIT</option>
+                  <option value="BELUM_DIPERIKSA">Belum Diperiksa</option>
+                </select>
+                <span className="rekap-chevron-icon">
+                  <svg viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </span>
+              </div>
+
+              {/* Filter Jenis Pekerjaan */}
+              <div className="rekap-select-wrapper">
+                <span className="rekap-select-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 18h20M4 18v-4a8 8 0 0 1 16 0v4M8 10V6a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <select
+                  className={`rekap-filter-select ${filters.jenis_pekerjaan !== 'all' ? 'has-value' : ''}`}
+                  value={filters.jenis_pekerjaan}
+                  onChange={(e) => setFilters(prev => ({ ...prev, jenis_pekerjaan: e.target.value }))}
+                  title="Filter jenis pekerjaan"
+                >
+                  <option value="all">Semua Jenis Pekerjaan</option>
+                  <option value="Ketinggian">Ketinggian</option>
+                  <option value="Ruang Terbatas">Ruang Terbatas</option>
+                  <option value="Lembur">Lembur</option>
+                </select>
+                <span className="rekap-chevron-icon">
+                  <svg viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </span>
+              </div>
+
+              {/* Filter Asal Pekerja */}
+              <div className="rekap-select-wrapper">
+                <span className="rekap-select-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 21h18M5 21V7l8-4v18M13 21V3l6 3v15" />
+                  </svg>
+                </span>
+                <select
+                  className={`rekap-filter-select ${filters.asal !== 'all' ? 'has-value' : ''}`}
+                  value={filters.asal}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    const isVendor = value !== 'all' && /vendor|kontraktor/i.test(value);
+                    const isKaryawan = value !== 'all' && !isVendor;
+                    setFilters(prev => {
+                      const next = { ...prev, asal: value };
+                      if (value === 'all') {
+                        next.vendor = 'all';
+                        next.karyawan = 'all';
+                      } else if (isVendor) {
+                        next.karyawan = 'all';
+                      } else if (isKaryawan) {
+                        next.vendor = 'all';
+                      }
+                      return next;
+                    });
+                  }}
+                  title="Filter asal instansi / pekerja"
+                >
+                  <option value="all">Semua Asal</option>
+                  {asalList.map(a => (
+                    <option key={a.asal_id} value={a.nama_asal}>{a.nama_asal}</option>
+                  ))}
+                </select>
+                <span className="rekap-chevron-icon">
+                  <svg viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </span>
+              </div>
+
+              {/* Filter Spesifik Vendor (muncul dinamis saat Asal = Vendor) */}
+              {showVendorFilter && (
+                <div className="rekap-select-wrapper rekap-select-dynamic">
+                  <span className="rekap-select-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  </span>
+                  <select
+                    className={`rekap-filter-select ${filters.vendor !== 'all' ? 'has-value' : ''}`}
+                    value={filters.vendor}
+                    onChange={(e) => setFilters(prev => ({ ...prev, vendor: e.target.value }))}
+                    title="Filter spesifik vendor"
+                  >
+                    <option value="all">Semua Vendor</option>
+                    {vendorList.map(v => (
+                      <option key={v.vendor_id} value={v.nama_vendor}>{v.nama_vendor}</option>
+                    ))}
+                  </select>
+                  <span className="rekap-chevron-icon">
+                    <svg viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </span>
+                </div>
+              )}
+
+              {/* Filter Spesifik Karyawan (muncul dinamis saat Asal = Karyawan) */}
+              {showKaryawanFilter && (
+                <div className="rekap-select-wrapper rekap-select-dynamic">
+                  <span className="rekap-select-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                    </svg>
+                  </span>
+                  <select
+                    className={`rekap-filter-select ${filters.karyawan !== 'all' ? 'has-value' : ''}`}
+                    value={filters.karyawan}
+                    onChange={(e) => setFilters(prev => ({ ...prev, karyawan: e.target.value }))}
+                    title="Filter tipe karyawan"
+                  >
+                    <option value="all">Semua Tipe Karyawan</option>
+                    {karyawanList.map(k => (
+                      <option key={k.karyawan_id} value={k.tipe_karyawan}>{k.tipe_karyawan}</option>
+                    ))}
+                  </select>
+                  <span className="rekap-chevron-icon">
+                    <svg viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </span>
+                </div>
+              )}
+
+              {/* Tombol Reset Toolbar (Selalu tampil agar posisi stabil dan tidak bergeser) */}
               <button
                 type="button"
-                className="rekap-search-clear-btn"
-                onClick={() => setSearchName('')}
-                title="Hapus pencarian"
+                className="rekap-reset-toolbar-btn"
+                onClick={resetFilters}
+                title="Reset semua filter pencarian"
               >
-                ✕
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span>Reset</span>
               </button>
-            )}
-          </div>
-
-          <div className="rekap-filter-select-wrap">
-            <select
-              className="rekap-filter-select"
-              value={filters.status}
-              onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
-              title="Filter status Fit / Unfit"
-            >
-              <option value="all">Semua Status (Fit & Unfit)</option>
-              <option value="FIT">FIT</option>
-              <option value="UNFIT">UNFIT</option>
-              <option value="BELUM_DIPERIKSA">Belum Diperiksa</option>
-            </select>
-          </div>
-
-          <div className="rekap-filter-select-wrap">
-            <select
-              className="rekap-filter-select"
-              value={filters.asal}
-              onChange={(e) => {
-                const value = e.target.value;
-                // Saat Asal berubah, bersihkan filter yang jadi tidak relevan
-                // supaya nilai tersembunyi tidak ikut ter-apply.
-                const isVendor = value !== 'all' && /vendor|kontraktor/i.test(value);
-                const isKaryawan = value !== 'all' && !isVendor;
-                setFilters(prev => {
-                  const next = { ...prev, asal: value };
-                  if (value === 'all') {
-                    next.vendor = 'all';
-                    next.karyawan = 'all';
-                  } else if (isVendor) {
-                    next.karyawan = 'all';
-                  } else if (isKaryawan) {
-                    next.vendor = 'all';
-                  }
-                  return next;
-                });
-              }}
-              title="Filter asal pekerja"
-            >
-              <option value="all">Semua Asal</option>
-              {asalList.map(a => (
-                <option key={a.asal_id} value={a.nama_asal}>{a.nama_asal}</option>
-              ))}
-            </select>
-          </div>
-
-          {showVendorFilter && (
-            <div className="rekap-filter-select-wrap">
-              <select
-                className="rekap-filter-select"
-                value={filters.vendor}
-                onChange={(e) => setFilters(prev => ({ ...prev, vendor: e.target.value }))}
-                title="Filter vendor"
-              >
-                <option value="all">Semua Vendor</option>
-                {vendorList.map(v => (
-                  <option key={v.vendor_id} value={v.nama_vendor}>{v.nama_vendor}</option>
-                ))}
-              </select>
             </div>
-          )}
-
-          {showKaryawanFilter && (
-            <div className="rekap-filter-select-wrap">
-              <select
-                className="rekap-filter-select"
-                value={filters.karyawan}
-                onChange={(e) => setFilters(prev => ({ ...prev, karyawan: e.target.value }))}
-                title="Filter tipe karyawan"
-              >
-                <option value="all">Semua Tipe Karyawan</option>
-                {karyawanList.map(k => (
-                  <option key={k.karyawan_id} value={k.tipe_karyawan}>{k.tipe_karyawan}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {hasAppliedFilter && (
-            <button type="button" className="rekap-reset-toolbar-btn" onClick={resetFilters}>
-              Reset
-            </button>
-          )}
+          </div>
 
           {exportError && (
-            <span className="rekap-export-error">{exportError}</span>
+            <div className="rekap-export-error-banner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span>{exportError}</span>
+            </div>
           )}
+
+
+        </div>
+
+        {/* Results Info Bar */}
+        <div className="rekap-results-bar">
+          <div className="rekap-results-text">
+            <span>Menampilkan <strong>{total}</strong> data pekerja</span>
+            {selectedDate !== 'All' && <span> pada tanggal <span className="highlight-tag">{isoToLabel(selectedDate)}</span></span>}
+            {filters.status !== 'all' && <span> dengan kondisi <span className={`highlight-status ${filters.status.toLowerCase()}`}>{filters.status === 'BELUM_DIPERIKSA' ? 'Belum Diperiksa' : filters.status}</span></span>}
+            {filters.jenis_pekerjaan !== 'all' && <span> jenis pekerjaan <strong>{filters.jenis_pekerjaan}</strong></span>}
+            {asalIsVendor && filters.vendor === 'all' && <span> dari <strong>Semua Vendor</strong></span>}
+            {asalIsVendor && filters.vendor !== 'all' && <span> dari vendor <strong>{filters.vendor}</strong></span>}
+            {asalIsKaryawan && filters.karyawan === 'all' && <span> asal <strong>{filters.asal}</strong></span>}
+            {asalIsKaryawan && filters.karyawan !== 'all' && <span> tipe <strong>{filters.karyawan}</strong></span>}
+            {filters.asal !== 'all' && !asalIsVendor && !asalIsKaryawan && <span> asal <strong>{filters.asal}</strong></span>}
+            {debouncedSearch && <span> dengan pencarian "<strong>{debouncedSearch}</strong>"</span>}
+          </div>
         </div>
 
         {loading ? (

@@ -143,7 +143,7 @@ export default function DataKesehatanPage() {
   const [jenisPekerjaanOptions, setJenisPekerjaanOptions] = useState([]);
   const [safetyOptions, setSafetyOptions] = useState([]);
   const [areaKerjaOptions, setAreaKerjaOptions] = useState([]);
-  const [addForm, setAddForm] = useState({ jenis_pekerjaan: '', nama_pekerjaan: '', deskripsi_pekerjaan: '', area_kerja: '', nama_safety: '' });
+  const [addForm, setAddForm] = useState({ jenis_pekerjaan: '', nama_pekerjaan: '', deskripsi_pekerjaan: '', area_kerja: '', nama_safety_vendor: '' });
 
   // Toast
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
@@ -457,7 +457,7 @@ export default function DataKesehatanPage() {
     }
   };
 
-  const emptyAddForm = { jenis_pekerjaan: '', nama_pekerjaan: '', deskripsi_pekerjaan: '', area_kerja: '', nama_safety: '' };
+  const emptyAddForm = { jenis_pekerjaan: '', nama_pekerjaan: '', deskripsi_pekerjaan: '', area_kerja: '', nama_safety_vendor: '' };
 
   const handleAddFormChange = (e) => {
     const { name, value } = e.target;
@@ -472,7 +472,7 @@ export default function DataKesehatanPage() {
       nama_pekerjaan: '',
       deskripsi_pekerjaan: '',
       area_kerja: '',
-      nama_safety: 'EHFS',
+      nama_safety_vendor: '',
     });
   };
 
@@ -517,7 +517,7 @@ export default function DataKesehatanPage() {
       ['nama_pekerjaan', 'Nama Pekerjaan'],
       ['deskripsi_pekerjaan', 'Deskripsi Pekerjaan'],
       ['area_kerja', 'Area Kerja'],
-      ['nama_safety', 'Nama Safety (EHFS)'],
+      ['nama_safety_vendor', 'Nama Safety Vendor'],
     ];
     for (const [key, label] of requiredFields) {
       if (!String(addForm[key] || '').trim()) {
@@ -536,7 +536,8 @@ export default function DataKesehatanPage() {
         nama_pekerjaan: addForm.nama_pekerjaan.trim(),
         deskripsi_pekerjaan: addForm.deskripsi_pekerjaan.trim(),
         area_kerja: addForm.area_kerja.trim(),
-        nama_safety: addForm.nama_safety.trim(),
+        nama_safety: 'EHFS',
+        nama_safety_vendor: addForm.nama_safety_vendor.trim() || undefined,
       });
       showToast('Pekerja berhasil ditambahkan ke antrean.', 'success');
       setAddAntreanModal(false);
@@ -756,15 +757,36 @@ export default function DataKesehatanPage() {
 
         {/* Stats */}
         <div className="dk-stats">
-          <div className="dk-stat-card orange">
+          <div
+            role="button"
+            tabIndex={0}
+            className={`dk-stat-card orange clickable ${filterStatus === 'all' ? 'active' : ''}`}
+            onClick={() => setFilterStatus('all')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFilterStatus('all'); } }}
+            title="Klik untuk melihat semua antrean"
+          >
             <span className="dk-stat-label">TOTAL ANTREAN ({formatDateDisplay(selectedDate)})</span>
             <span className="dk-stat-value">{stats.total}</span>
           </div>
-          <div className="dk-stat-card amber">
+          <div
+            role="button"
+            tabIndex={0}
+            className={`dk-stat-card amber clickable ${filterStatus === 'menunggu' ? 'active' : ''}`}
+            onClick={() => setFilterStatus(prev => prev === 'menunggu' ? 'all' : 'menunggu')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFilterStatus(prev => prev === 'menunggu' ? 'all' : 'menunggu'); } }}
+            title="Klik untuk memfilter pekerja yang menunggu diperiksa"
+          >
             <span className="dk-stat-label">MENUNGGU DIPERIKSA</span>
             <span className="dk-stat-value">{stats.menunggu}</span>
           </div>
-          <div className="dk-stat-card green">
+          <div
+            role="button"
+            tabIndex={0}
+            className={`dk-stat-card green clickable ${filterStatus === 'selesai' ? 'active' : ''}`}
+            onClick={() => setFilterStatus(prev => prev === 'selesai' ? 'all' : 'selesai')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFilterStatus(prev => prev === 'selesai' ? 'all' : 'selesai'); } }}
+            title="Klik untuk memfilter pekerja yang sudah diperiksa"
+          >
             <span className="dk-stat-label">SUDAH DIPERIKSA</span>
             <span className="dk-stat-value">{stats.selesai}</span>
           </div>
@@ -1678,21 +1700,17 @@ export default function DataKesehatanPage() {
 
                 <div className="dk-form-group">
                   <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                    Nama Safety (EHFS) <span style={{ color: '#ef4444' }}>*</span>
+                    Nama Safety Vendor <span style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <select
-                    className="dk-form-select"
-                    name="nama_safety"
-                    value={addForm.nama_safety}
+                  <input
+                    type="text"
+                    className="dk-form-input"
+                    name="nama_safety_vendor"
+                    placeholder="Contoh: Nama Safety dari pihak vendor"
+                    value={addForm.nama_safety_vendor}
                     onChange={handleAddFormChange}
-                  >
-                    <option value="EHFS">EHFS</option>
-                    {safetyOptions
-                      .filter(s => (s.nama_lengkap || '') !== 'EHFS')
-                      .map(s => (
-                        <option key={s.user_id} value={s.nama_lengkap}>{s.nama_lengkap}</option>
-                      ))}
-                  </select>
+                    required
+                  />
                 </div>
 
                 <div className="dk-form-group">
