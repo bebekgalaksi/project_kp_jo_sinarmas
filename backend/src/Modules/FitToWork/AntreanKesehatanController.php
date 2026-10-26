@@ -407,25 +407,12 @@ class AntreanKesehatanController {
         // Sumber opsi dropdown:
         // 0 = Nama (daftar pekerja scope terpilih, bisa ketik manual)
         // 1 = Tanggal (kosongi auto hari ini)
-        // 2 = Jenis Pekerjaan (Lembur, Ketinggian, Ruang Terbatas - dropdown 3 pilihan)
+        // 2 = Jenis Pekerjaan (Ketinggian, Ruang Terbatas, Lembur - dropdown 3 pilihan)
         // 3 = Nama Pekerjaan (manual / free text)
-        // 4 = Deskripsi Pekerjaan (manual)
+        // 4 = Deskripsi Pekerjaan (manual / free text)
         // 5 = Area Kerja (manual / free text)
-        // 6 = Nama Safety (EHFS) (daftar safety officer EHFS)
-        // 7 = Nama Safety Vendor (manual / free text)
+        // 6 = Nama Safety Vendor (manual / free text)
         $jenisPekerjaanOptions = ['Ketinggian', 'Ruang Terbatas', 'Lembur'];
-
-        $safetySql = "
-            SELECT u.nama_lengkap
-            FROM users u
-            JOIN user_roles ur ON ur.user_id = u.user_id
-            JOIN roles r ON r.role_id = ur.role_id
-            WHERE u.is_active = 1 AND r.role_name = 'ftw_ehfs'
-            ORDER BY u.nama_lengkap ASC
-        ";
-        $safetyDbRows = array_column($pdo->query($safetySql)->fetchAll(), 'nama_lengkap');
-        // Opsi dropdown: 'EHFS' pertama sebagai default, diikuti nama-nama akun safety di DB
-        $safetyOptions = array_values(array_unique(array_merge(['EHFS'], $safetyDbRows)));
 
         $headers = [
             'Nama',
@@ -434,12 +421,11 @@ class AntreanKesehatanController {
             'Nama Pekerjaan',
             'Deskripsi Pekerjaan',
             'Area Kerja',
-            'Nama Safety (EHFS)',
+            'Nama Safety Vendor',
         ];
         $columnOptions = [
             0 => $namaOptions,            // Nama Pekerja (dropdown)
             2 => $jenisPekerjaanOptions,  // Jenis Pekerjaan (dropdown: Ketinggian, Ruang Terbatas, Lembur)
-            6 => $safetyOptions,          // Nama Safety (EHFS) (dropdown 'EHFS' + akun safety di DB)
         ];
 
         $binary = SimpleXlsx::createImportTemplateBinary($headers, $columnOptions, 'Template Antrean');

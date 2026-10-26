@@ -589,15 +589,10 @@ export default function PanduanPage() {
                           </tr>
                           <tr>
                             <td style={{ textAlign: 'center' }}><span className="col-letter">G</span></td>
-                            <td><span className="field-name">Nama Safety (EHFS)</span></td>
-                            <td>
-                              <span className="tag-dropdown">
-                                <span>Pilih Dropdown</span>
-                                <ChevronDownIcon />
-                              </span>
-                            </td>
-                            <td><span className="example-val">EHFS</span></td>
-                            <td>Pilih akun pengawas safety EHFS dari dropdown (default: <code>EHFS</code>).</td>
+                            <td><span className="field-name">Nama Safety Vendor</span></td>
+                            <td><span className="tag-manual">Ketik Manual</span></td>
+                            <td><span className="example-val">Hendra Gunawan</span></td>
+                            <td>Ketik nama penanggung jawab K3 / safety officer vendor di lapangan (opsional, boleh dikosongkan).</td>
                           </tr>
                         </tbody>
                       </table>
