@@ -1,6 +1,6 @@
 {
     "name": "sinarmas/backend",
-    "description": "Sinarmas Integrated Backend in PHP 8.3",
+    "description": "Sinarmas Integrated Backend in PHP 8.5",
     "type": "project",
     "require": {
         "php": ">=8.2",

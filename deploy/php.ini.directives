@@ -13,8 +13,14 @@ extension_dir = "C:/server/php/ext"
 ; Order matters: php_curl.dll needs OpenSSL, so load openssl BEFORE curl.
 ; (On Windows Apache, php_curl.dll also needs libssh2.dll etc. preloaded via
 ;  LoadFile in httpd.conf - see deploy/apache-fittowork.conf.)
-extension=php_sqlsrv_83_ts_x64.dll
-extension=php_pdo_sqlsrv_83_ts_x64.dll
+;
+; The Microsoft SQL Server drivers ship as php_sqlsrv.dll / php_pdo_sqlsrv.dll
+; (NOT php_sqlsrv_<ver>_ts_x64.dll - that is the old PECL-style name and does
+;  not exist in the 5.13.x MS driver package). Verify with:
+;    dir C:\server\php\ext\*sqlsrv*
+;  Driver 5.13.x supports PHP 8.3 / 8.4 / 8.5.
+extension=php_sqlsrv.dll
+extension=php_pdo_sqlsrv.dll
 extension=php_openssl.dll
 extension=php_curl.dll
 extension=php_fileinfo.dll
