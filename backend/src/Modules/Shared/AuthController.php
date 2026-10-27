@@ -23,8 +23,8 @@ class AuthController {
 
     public static function login(Request $request): void {
         $body = $request->getBody();
-        $namaLengkap = trim($body['nama_lengkap'] ?? '');
-        $password = trim($body['password'] ?? '');
+        $namaLengkap = trim((string)($body['nama_lengkap'] ?? $body['username'] ?? ''));
+        $password = trim((string)($body['password'] ?? ''));
 
         if (!$namaLengkap || !$password) {
             Response::unauthorized("Nama pengguna atau kata sandi tidak cocok.");
@@ -41,7 +41,7 @@ class AuthController {
         if (!$user['is_active']) {
             Response::unauthorized("Akun tidak aktif. Hubungi administrator.");
         }
-        if (!Auth::verifyPassword($password, $user['password'])) {
+        if (!Auth::verifyPassword($password, (string)($user['password'] ?? ''))) {
             Response::unauthorized("Nama pengguna atau kata sandi tidak cocok.");
         }
 
