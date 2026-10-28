@@ -31,10 +31,11 @@ const LoginPage = () => {
         setError('Akun Anda tidak memiliki akses ke modul manapun.');
       }
     } catch (err) {
+      const errorMsg = err.response?.data?.error?.message || err.response?.data?.detail;
       if (err.response?.status === 401 || err.response?.status === 404) {
-        setError(err.response?.data?.detail || 'Nama lengkap atau password tidak valid.');
+        setError(errorMsg || 'Nama lengkap atau password tidak valid.');
       } else {
-        setError(err.response?.data?.detail || err.message || 'Gagal terhubung ke server.');
+        setError(errorMsg || err.message || 'Gagal terhubung ke server.');
       }
     } finally {
       setIsLoading(false);

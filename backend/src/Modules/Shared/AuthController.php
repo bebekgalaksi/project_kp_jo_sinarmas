@@ -23,8 +23,8 @@ class AuthController {
 
     public static function login(Request $request): void {
         $body = $request->getBody();
-        $namaLengkap = trim($body['nama_lengkap'] ?? '');
-        $password = trim($body['password'] ?? '');
+        $namaLengkap = trim((string)($body['nama_lengkap'] ?? $body['username'] ?? ''));
+        $password = trim((string)($body['password'] ?? ''));
 
         if (!$namaLengkap || !$password) {
             Response::unauthorized("Nama pengguna atau kata sandi tidak cocok.");
@@ -41,7 +41,7 @@ class AuthController {
         if (!$user['is_active']) {
             Response::unauthorized("Akun tidak aktif. Hubungi administrator.");
         }
-        if (!Auth::verifyPassword($password, $user['password'])) {
+        if (!Auth::verifyPassword($password, (string)($user['password'] ?? ''))) {
             Response::unauthorized("Nama pengguna atau kata sandi tidak cocok.");
         }
 
@@ -142,21 +142,32 @@ class AuthController {
         if ($email !== null) {
             $currentUser['email'] = $email ?: null;
         }
-        if ($password) {
-            $currentUser['password'] = Auth::hashPassword($password);
-        }
 
-        $stmtUpdate = $pdo->prepare("
-            UPDATE users 
-            SET nama_lengkap = ?, email = ?, password = ?, updated_at = SYSDATETIMEOFFSET() 
-            WHERE user_id = ?
-        ");
-        $stmtUpdate->execute([
-            $currentUser['nama_lengkap'],
-            $currentUser['email'],
-            $currentUser['password'],
-            (int)$currentUser['user_id']
-        ]);
+        if ($password) {
+            $hashedPassword = Auth::hashPassword($password);
+            $stmtUpdate = $pdo->prepare("
+                UPDATE users 
+                SET nama_lengkap = ?, email = ?, password = ?, updated_at = SYSDATETIMEOFFSET() 
+                WHERE user_id = ?
+            ");
+            $stmtUpdate->execute([
+                $currentUser['nama_lengkap'],
+                $currentUser['email'],
+                $hashedPassword,
+                (int)$currentUser['user_id']
+            ]);
+        } else {
+            $stmtUpdate = $pdo->prepare("
+                UPDATE users 
+                SET nama_lengkap = ?, email = ?, updated_at = SYSDATETIMEOFFSET() 
+                WHERE user_id = ?
+            ");
+            $stmtUpdate->execute([
+                $currentUser['nama_lengkap'],
+                $currentUser['email'],
+                (int)$currentUser['user_id']
+            ]);
+        }
 
         Response::json(self::formatUserResponse($currentUser));
     }

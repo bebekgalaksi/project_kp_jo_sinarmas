@@ -81,7 +81,7 @@ $res = req('PUT', '/api/auth/profile', $masterHeaders, [
     'nama_lengkap' => 'master',
     'email' => 'master@sinarmas.test'
 ]);
-check($res['status'] === 200, "Update profil master berhasil (email)", $res['data']);
+check($res['status'] === 200 && ($res['data']['email'] ?? '') === 'master@sinarmas.test', "Update profil master berhasil (email)", $res['data']);
 
 // ── 2. USER MANAGEMENT SUITE (SUPERADMIN) ──
 echo "\n2. TESTING USER MANAGEMENT (ADMIN USERS)...\n";
