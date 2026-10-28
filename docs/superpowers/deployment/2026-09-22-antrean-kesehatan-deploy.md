@@ -1750,3 +1750,73 @@ copy /Y "%B%\test_comprehensive_e2e.php" "%R%\backend\test_comprehensive_e2e.php
 
 `/run/media/dika/Ventoy/ehfs/` disinkronkan ulang — 76 file identik dengan server,
 sisa drift tetap hanya `Database.php` dan `Dockerfile`.
+
+## Deploy dev8 — 2026-10-28 #17 (perbaikan auth login/profil + sinkron PHP 8.5.12)
+
+**Commit:** `e79fc1d` (merge `76add88`, `d496f9b`, `8979d5f`) · **Jenis:** backend + frontend
+· **Server:** `deploy@10.126.237.78` · PHP server sudah **8.5.12**
+
+### Perubahan yang di-deploy
+
+| Area | Perubahan |
+|---|---|
+| Backend | `AuthController::login` — `(string)` cast pada `nama_lengkap`/`password`, alias `username`, `$user['password'] ?? ''` |
+| Backend | `AuthController::updateProfile` — dua jalur `UPDATE`; tanpa password tidak menyentuh kolom `password` (memperbaiki 500 `Undefined array key "password"`) |
+| Backend | `composer.json` — deskripsi → PHP 8.5 |
+| Frontend | `LoginPage` — pesan error dari `error.message` (fallback `detail`) |
+| Test | `test_comprehensive_e2e.php` — assertion email profil jadi `master@sinarmas.test` |
+
+> Tidak ada perubahan skema DB dan tidak ada perubahan modul Fit to Work.
+
+### File yang di-deploy
+
+| File | MD5 (lokal = server) |
+|---|---|
+| `backend/src/Modules/Shared/AuthController.php` | `450fffef0145e933fdfb2ee5b96c0882` |
+| `backend/test_comprehensive_e2e.php` | `af83c70ab9cb609ce9e50d9dbbf256e4` |
+| `backend/composer.json` | `b1bde9af6f31529721a52ae565abc196` |
+| `index.html` | `d108b1720d913977e7cf082cf4c1b110` |
+| `assets/index-XCBkP8Kj.js` | `b6d302a16ef372411e8a189ff33422cd` |
+
+`assets/index-BxEpzgsC.css` tidak berubah. Bundle lama `index-3w-lSpLk.js` dihapus.
+Tanpa restart Apache (opcache revalidate 2 s).
+
+### Backup & rollback
+
+Backup di `backend\deploy_backup\20261028_predeploy\`: `index.html`,
+`index-3w-lSpLk.js`, `AuthController.php`, `test_comprehensive_e2e.php`, `composer.json`.
+
+```cmd
+set R=C:\server\Apache24\htdocs\ehfs
+set B=%R%\backend\deploy_backup\20261028_predeploy
+copy /Y "%B%\index.html" "%R%\index.html"
+copy /Y "%B%\index-3w-lSpLk.js" "%R%\assets\index-3w-lSpLk.js"
+del /Q "%R%\assets\index-XCBkP8Kj.js"
+copy /Y "%B%\AuthController.php" "%R%\backend\src\Modules\Shared\AuthController.php"
+copy /Y "%B%\test_comprehensive_e2e.php" "%R%\backend\test_comprehensive_e2e.php"
+copy /Y "%B%\composer.json" "%R%\backend\composer.json"
+```
+
+### Hasil verifikasi
+
+| Uji | Hasil |
+|---|---|
+| MD5 3 file backend + `index.html` + bundle JS lokal vs server (`certutil`) | identik ✓ |
+| `php -l` 2 file backend di server | No syntax errors ✓ |
+| Header `Server` | `Apache/2.4.68 (Win64) PHP/8.5.12` ✓ |
+| `/ehfs/`, deep link (login, select-module, fittowork, pekerja, kesehatan, rekap, panduan) | 200 ✓ |
+| `/ehfs/api/health`, `/ehfs/api/docs` | 200 ✓ |
+| `assets/index-3w-lSpLk.js`, `assets/nope.js` | 404 ✓ |
+| `/ehfs/backend/.env` | 403 ✓ |
+| Login `PPKK` (token 280 char) + 6 endpoint terautentikasi | 200 ✓ |
+| `PUT /api/auth/profile` tanpa password | **200** — bug lama 500 hilang ✓ |
+| Re-login setelah update profil | 200, token 280 char ✓ |
+| `GET /pekerja/template?tipe=vendor` | 200, 8.561 B, 3 kolom ✓ |
+| Apache `error_log` | tanpa PHP warning/fatal/notice ✓ |
+
+### Snapshot USB
+
+Snapshot source code terbaru dibuat di **`/run/media/dika/DC78-8938/ehfs/`**
+(7,3 MB, 186 file termasuk `backend/vendor/`): 76 file identik dengan server,
+`.env` disalin dari server, drift tetap hanya `Database.php` dan `Dockerfile`.
+Catatan snapshot: `UPDATE-2026-10-28.md`.
