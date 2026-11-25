@@ -4,12 +4,11 @@ Web application for EHFS Fit to Work monitoring, consisting of a React (Vite) fr
 
 ## Option 1: Run Locally with Docker Compose
 
-This setup runs SQL Server 2022, the PHP 8.5 backend, and the Nginx frontend in containers on your machine.
+This setup runs SQL Server 2022, the PHP 8.5 backend, and the Nginx frontend in containers on your machine over HTTP.
 
 ### Prerequisites
 
 - Docker and Docker Compose
-- OpenSSL (used by `deploy/generate-ssl.sh`)
 - On Apple Silicon / ARM machines, enable x86_64 emulation (Rosetta) in Docker Desktop because `mcr.microsoft.com/mssql/server:2022-latest` is a `linux/amd64` image
 
 ### 1. Clone the repository
@@ -19,17 +18,7 @@ git clone https://github.com/bebekgalaksi/sinarmas_ehfs_portal.git
 cd sinarmas_ehfs_portal
 ```
 
-### 2. Generate SSL certificates
-
-Nginx listens on port 443 and redirects port 80 traffic to HTTPS, so certificate files must exist in `frontend/ssl/` before starting the containers.
-
-```bash
-./deploy/generate-ssl.sh
-```
-
-This creates `frontend/ssl/cert.pem` and `frontend/ssl/key.pem` (both gitignored).
-
-### 3. Configure environment variables
+### 2. Configure environment variables
 
 Copy the root template and edit the secrets:
 
@@ -41,11 +30,11 @@ Update at least these values in `.env`:
 
 - `MSSQL_SA_PASSWORD`: SQL Server `sa` password (must be at least 8 characters with uppercase, lowercase, and a digit or symbol)
 - `DB_PASSWORD`: application database user (`fittowork_user`) password
-- `JWT_SECRET_KEY`: random hex string, for example from `openssl rand -hex 32`
+- `JWT_SECRET_KEY`: any long random string
 
 Leave `DB_HOST=db` and `APP_BASE_PATH=/ehfs` unchanged for Docker Compose.
 
-### 4. Build and start the containers
+### 3. Build and start the containers
 
 ```bash
 docker compose up -d --build
@@ -53,21 +42,21 @@ docker compose up -d --build
 
 On the first start, `db` runs `deploy/init-db.sh` to create `fittowork_db` from `dump.sql` and provision `DB_USER` with database ownership. Subsequent restarts keep existing data in the `mssql_data` Docker volume.
 
-### 5. Verify the deployment
+### 4. Verify the deployment
 
-Open `https://localhost/ehfs/` in a browser and accept the self-signed certificate warning, or check with `curl`:
+Open `http://localhost:8080/ehfs/` in a browser, or check with `curl`:
 
 ```bash
-curl -sk https://localhost/ehfs/api/health
+curl -s http://localhost:8080/ehfs/api/health
 ```
 
 Expected response: `{"status":"ok"}`.
 
 Available local URLs:
 
-- Frontend: `https://localhost/ehfs/` (HTTP on `http://localhost:8080` redirects to HTTPS)
-- API health check: `https://localhost/ehfs/api/health`
-- Swagger UI: `https://localhost/ehfs/docs`
+- Frontend: `http://localhost:8080/ehfs/`
+- API health check: `http://localhost:8080/ehfs/api/health`
+- Swagger UI: `http://localhost:8080/ehfs/docs`
 - Direct backend port: `http://localhost:8000`
 
 ### Useful Docker commands
@@ -94,7 +83,7 @@ Production runs natively on Windows Server with Apache 2.4, PHP 8.5 (Thread-Safe
 
 - `frontend/`: React + Vite SPA, `Dockerfile`, and Docker `nginx.conf`
 - `backend/`: PHP 8.5 API, Composer dependencies, `Dockerfile`, and `.env.example`
-- `deploy/`: Docker DB init script (`init-db.sh`), local SSL generator (`generate-ssl.sh`), and Windows production configs
+- `deploy/`: Docker DB init script (`init-db.sh`) and Windows production configs
 - `dump.sql`: SQL Server schema and initial seed data
 - `docker-compose.yml`: local container stack definition
 - `.env.example`: root environment template for Docker Compose
