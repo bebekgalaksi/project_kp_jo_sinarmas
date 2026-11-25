@@ -44,20 +44,22 @@ On the first start, `db` runs `deploy/init-db.sh` to create `fittowork_db` from 
 
 ### 4. Verify the deployment
 
-Open `http://localhost:8080/ehfs/` in a browser, or check with `curl`:
+Open `http://localhost/ehfs/` in a browser, or check with `curl`:
 
 ```bash
-curl -s http://localhost:8080/ehfs/api/health
+curl -s http://localhost/ehfs/api/health
 ```
 
 Expected response: `{"status":"ok","message":"Backend Fit to Work is running gracefully."}`.
 
 Available local URLs:
 
-- Frontend: `http://localhost:8080/ehfs/`
-- API health check: `http://localhost:8080/ehfs/api/health`
-- Swagger UI: `http://localhost:8080/ehfs/docs`
+- Frontend: `http://localhost/ehfs/`
+- API health check: `http://localhost/ehfs/api/health`
+- Swagger UI: `http://localhost/ehfs/docs`
 - Direct backend port: `http://localhost:8000`
+
+If port `80` is already used by another service on your machine, set `FRONTEND_PORT=8080` in `.env` and access `http://localhost:8080/ehfs/`.
 
 ### Useful Docker commands
 
