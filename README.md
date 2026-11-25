@@ -50,7 +50,7 @@ Open `http://localhost:8080/ehfs/` in a browser, or check with `curl`:
 curl -s http://localhost:8080/ehfs/api/health
 ```
 
-Expected response: `{"status":"ok"}`.
+Expected response: `{"status":"ok","message":"Backend Fit to Work is running gracefully."}`.
 
 Available local URLs:
 
