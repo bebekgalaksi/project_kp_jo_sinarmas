@@ -11,6 +11,14 @@ use App\Utils\SimpleXlsx;
 use PDO;
 
 class RekapController {
+    /**
+     * Ekspresi SQL Server untuk tanggal efektif rekap dalam zona waktu WIB (+07:00):
+     * pakai tanggal pemeriksaan bila ada, fallback tanggal input pekerja.
+     */
+    private static function wibDateExpr(): string {
+        return "CAST(SWITCHOFFSET(COALESCE(h.submitted_at, p.submitted_at), '" . Constants::APP_UTC_OFFSET . "') AS date)";
+    }
+
     private static function normalizeDate(?string $value): ?string {
         if ($value === null || trim($value) === '') {
             return null;
@@ -109,18 +117,13 @@ class RekapController {
             $sql .= " AND h.status_kondisi = ?";
             $params[] = strtoupper(trim($statusKondisi));
         }
+        $dateExpr = self::wibDateExpr();
         if ($tanggalDari) {
-            // Filter tanggal WAJIB memakai semantik zona yang sama dengan bucket
-            // harian (rekapDates/grouping): tanggal pada offset kolom itu sendiri,
-            // yaitu CAST(<datetimeoffset> AS date) — identik dengan
-            // CONVERT(varchar(10), ..., 23). Memakai CAST(? AS date) membuat batas
-            // jatuh di tengah malam UTC, sehingga pemeriksaan pagi (00.00–06.59 WIB)
-            // gugur dari tanggalnya sendiri dan jumlah filter ≠ jumlah bucket.
-            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) >= CAST(? AS date)";
+            $sql .= " AND {$dateExpr} >= CAST(? AS date)";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) <= CAST(? AS date)";
+            $sql .= " AND {$dateExpr} <= CAST(? AS date)";
             $params[] = $tanggalSampai;
         }
         if ($search) {
@@ -239,14 +242,15 @@ class RekapController {
         $tanggalDari = self::normalizeDate($request->getQuery('tanggal_dari'));
         $tanggalSampai = self::normalizeDate($request->getQuery('tanggal_sampai'));
 
+        $dateExpr = self::wibDateExpr();
         $where = "1=1";
         $params = [];
         if ($tanggalDari) {
-            $where .= " AND p.submitted_at >= CAST(? AS date)";
+            $where .= " AND {$dateExpr} >= CAST(? AS date)";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $where .= " AND p.submitted_at < DATEADD(day, 1, CAST(? AS date))";
+            $where .= " AND {$dateExpr} <= CAST(? AS date)";
             $params[] = $tanggalSampai;
         }
 
@@ -258,17 +262,12 @@ class RekapController {
 
         $sql = "
             SELECT 
-                COUNT(p.pekerja_id) AS total_pekerja,
-                COUNT(CASE WHEN latest.status_kondisi = '{$fit}' THEN 1 END) AS fit,
-                COUNT(CASE WHEN latest.status_kondisi = '{$unfit}' THEN 1 END) AS unfit,
-                COUNT(CASE WHEN latest.status_kondisi = '{$monitor}' THEN 1 END) AS monitor
+                COUNT_BIG(*) AS total_pekerja,
+                COUNT(CASE WHEN h.status_kondisi = '{$fit}' THEN 1 END) AS fit,
+                COUNT(CASE WHEN h.status_kondisi = '{$unfit}' THEN 1 END) AS unfit,
+                COUNT(CASE WHEN h.status_kondisi = '{$monitor}' THEN 1 END) AS monitor
             FROM ftw_pekerja p
-            OUTER APPLY (
-                SELECT TOP 1 h.status_kondisi
-                FROM ftw_kesehatan h
-                WHERE h.pekerja_id = p.pekerja_id
-                ORDER BY h.submitted_at DESC, h.kesehatan_id DESC
-            ) latest
+            LEFT JOIN ftw_kesehatan h ON p.pekerja_id = h.pekerja_id
             WHERE {$where}
         ";
 
@@ -313,9 +312,8 @@ class RekapController {
         $jenisPekerjaan = $request->getQuery('jenis_pekerjaan');
         $search = $request->getQuery('search');
 
-        // Ekspresi tanggal yang sama dipakai untuk GROUP BY dan filter tanggal
-        // (listRekap memakai CAST(... AS date) pada kolom yang sama).
-        $dateExpr = "CONVERT(varchar(10), COALESCE(h.submitted_at, p.submitted_at), 23)";
+        // Ekspresi tanggal WIB (+07:00) yang sama dipakai untuk GROUP BY dan filter tanggal.
+        $dateExpr = "CONVERT(varchar(10), SWITCHOFFSET(COALESCE(h.submitted_at, p.submitted_at), '" . Constants::APP_UTC_OFFSET . "'), 23)";
 
         $sql = "
             SELECT {$dateExpr} AS tanggal, COUNT_BIG(*) AS total
@@ -483,16 +481,15 @@ class RekapController {
             $sql .= " AND COALESCE(pk.jenis_pekerjaan, CASE WHEN h.kesehatan_id IS NULL THEN pk2.jenis_pekerjaan END) = ?";
             $params[] = $jenisPekerjaan;
         }
-        // Filter tanggal mengikuti listRekap: pakai tanggal pemeriksaan bila ada,
-        // jika belum diperiksa pakai tanggal input pekerja.
+        // Filter tanggal mengikuti listRekap & rekapSummary: tanggal WIB (+07:00)
+        // pemeriksaan bila ada, jika belum diperiksa pakai tanggal input pekerja.
+        $dateExpr = self::wibDateExpr();
         if ($tanggalDari) {
-            // Sama seperti listRekap: semantik zona mengikuti bucket harian
-            // (CAST(<datetimeoffset> AS date)) agar list & export selalu sinkron.
-            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) >= CAST(? AS date)";
+            $sql .= " AND {$dateExpr} >= CAST(? AS date)";
             $params[] = $tanggalDari;
         }
         if ($tanggalSampai) {
-            $sql .= " AND CAST(COALESCE(h.submitted_at, p.submitted_at) AS date) <= CAST(? AS date)";
+            $sql .= " AND {$dateExpr} <= CAST(? AS date)";
             $params[] = $tanggalSampai;
         }
         if ($search) {

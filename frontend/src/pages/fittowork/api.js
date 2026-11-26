@@ -28,6 +28,10 @@ export function clearSession() {
   localStorage.removeItem('userName');
 }
 
+// --- Server date helper (WIB, Asia/Jakarta) ------------------
+let _serverDate = null;
+export const getServerDate = () => _serverDate;
+
 // --- Base fetch dengan Authorization header otomatis -----------
 async function apiFetch(path, options = {}) {
   const token = getToken();
@@ -38,6 +42,10 @@ async function apiFetch(path, options = {}) {
   };
 
   const res = await fetch(withBase(path), { ...options, headers });
+  const serverDate = res.headers.get('X-Server-Date');
+  if (serverDate && /^\d{4}-\d{2}-\d{2}$/.test(serverDate)) {
+    _serverDate = serverDate;
+  }
 
   if (res.status === 401) {
     clearSession();

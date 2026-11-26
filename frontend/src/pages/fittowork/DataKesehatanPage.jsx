@@ -15,7 +15,8 @@ import {
   downloadTemplateAntrean,
   importAntrean,
   deleteAntrean,
-  getAllLookups
+  getAllLookups,
+  getServerDate
 } from './api';
 import { getUnfitReasons, calculateStatus } from './unfitReasons';
 import './DataKesehatanPage.css';
@@ -74,10 +75,15 @@ const EMPTY_FORM = {
   submitted_at: ''
 };
 
-const pad = (n) => String(n).padStart(2, '0');
 const todayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const serverDate = getServerDate();
+  if (serverDate) return serverDate;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
 };
 
 const formatDateDisplay = (dateStr) => {
@@ -103,6 +109,7 @@ export default function DataKesehatanPage() {
   // Tanggal antrean aktif (default hari ini). Antrean kosong otomatis saat
   // tanggal berganti karena tampilan hanya memuat entri tanggal tsb.
   const [selectedDate, setSelectedDate] = useState(todayStr());
+  const userPickedDateRef = useRef(false);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,6 +119,7 @@ export default function DataKesehatanPage() {
   const [targetPekerja, setTargetPekerja] = useState(null); // Pekerja yg sedang diinput kesehatannya
   const [editingKesehatanId, setEditingKesehatanId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [submittedAtEdited, setSubmittedAtEdited] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // History State
@@ -165,6 +173,10 @@ export default function DataKesehatanPage() {
       });
       setPekerjaList(result.data);
       setTotal(result.total ?? result.data.length);
+      const srvDate = getServerDate();
+      if (srvDate && !userPickedDateRef.current) {
+        setSelectedDate(prev => (prev !== srvDate ? srvDate : prev));
+      }
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -314,6 +326,7 @@ export default function DataKesehatanPage() {
   const openInputKesehatan = (p) => {
     setTargetPekerja(p);
     setEditingKesehatanId(null);
+    setSubmittedAtEdited(false);
     setForm({
       ...EMPTY_FORM,
       petugas_medis: userName,
@@ -337,6 +350,7 @@ export default function DataKesehatanPage() {
   const openEditSpecificKesehatan = (p, kes) => {
     setTargetPekerja(p);
     setEditingKesehatanId(kes.kesehatan_id);
+    setSubmittedAtEdited(false);
     setForm({
       status_kondisi: kes.status_kondisi || 'UNFIT',
       tekanan_darah: kes.tekanan_darah || '',
@@ -374,6 +388,9 @@ export default function DataKesehatanPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'submitted_at') {
+      setSubmittedAtEdited(true);
+    }
     setForm(prev => {
       const nextForm = { ...prev, [name]: value };
       if (name !== 'status_kondisi' && name !== 'submitted_at') {
@@ -403,9 +420,11 @@ export default function DataKesehatanPage() {
         penyakit_sekarang: form.penyakit_sekarang || null,
         riwayat_penyakit: form.riwayat_penyakit || null,
         petugas_medis: form.petugas_medis || userName,
-        submitted_at: form.submitted_at || getCurrentDateTimeLocal(),
         status_dilengkapi: true
       };
+      if (editingKesehatanId || submittedAtEdited) {
+        payloadKesehatan.submitted_at = form.submitted_at || getCurrentDateTimeLocal();
+      }
 
       if (editingKesehatanId) {
         await updateKesehatan(editingKesehatanId, payloadKesehatan);
@@ -801,13 +820,13 @@ export default function DataKesehatanPage() {
               type="date"
               className="dk-date-input"
               value={selectedDate}
-              onChange={e => setSelectedDate(e.target.value || todayStr())}
+              onChange={e => { userPickedDateRef.current = true; setSelectedDate(e.target.value || todayStr()); }}
             />
             {selectedDate !== todayStr() && (
               <button
                 type="button"
                 className="dk-date-today-btn"
-                onClick={() => setSelectedDate(todayStr())}
+                onClick={() => { userPickedDateRef.current = false; setSelectedDate(todayStr()); }}
                 title="Kembali ke antrean hari ini"
               >
                 Hari Ini

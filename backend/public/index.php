@@ -27,7 +27,9 @@ date_default_timezone_set(Constants::APP_TIMEZONE);
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, Origin');
+header('Access-Control-Expose-Headers: Content-Disposition, X-Server-Date');
 header('Access-Control-Max-Age: 86400');
+header('X-Server-Date: ' . date('Y-m-d'));
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'OPTIONS') {

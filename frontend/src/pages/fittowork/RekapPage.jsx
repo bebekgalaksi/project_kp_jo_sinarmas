@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/Navbar';
-import { listRekap, getAllLookups, getRekapDates, getRekapSummary, exportRekap, exportRekapKartu } from './api';
+import { listRekap, getAllLookups, getRekapDates, getRekapSummary, exportRekap, exportRekapKartu, getServerDate } from './api';
 import { getUnfitReasons } from './unfitReasons';
 import './RekapPage.css';
 
@@ -31,22 +31,26 @@ const isoToLabel = (iso) => {
   return `${parseInt(d, 10)} ${MONTHS[monthIdx]} ${y}`;
 };
 
-/* ─── Helper Tanggal Hari Ini (YYYY-MM-DD) ────────── */
+/* ─── Helper Tanggal Hari Ini WIB (YYYY-MM-DD) ────────── */
 const getTodayIso = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  const serverDate = getServerDate();
+  if (serverDate) return serverDate;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
 };
 
 export default function RekapPage() {
   const navigate = useNavigate();
-  const todayIso = useMemo(() => getTodayIso(), []);
+  const [todayIso, setTodayIso] = useState(() => getTodayIso());
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(() => getTodayIso()); // Default Hari Ini ('YYYY-MM-DD')
+  const userPickedDateRef = useRef(false);
   const [selectedPekerja, setSelectedPekerja] = useState(null);
   const [page, setPage] = useState(1);
   const [size] = useState(20);
@@ -189,7 +193,16 @@ export default function RekapPage() {
     if (debouncedSearch) params.search = debouncedSearch;
 
     getRekapDates(params)
-      .then(list => setDateOptions(Array.isArray(list) ? list : []))
+      .then(list => {
+        setDateOptions(Array.isArray(list) ? list : []);
+        const srvDate = getServerDate();
+        if (srvDate) {
+          setTodayIso(prev => (prev !== srvDate ? srvDate : prev));
+          if (!userPickedDateRef.current) {
+            setSelectedDate(prev => (prev !== 'All' && prev !== srvDate ? srvDate : prev));
+          }
+        }
+      })
       .catch(() => { }); // daftar tanggal gagal tidak fatal
   }, [debouncedFilters, debouncedSearch]);
 
@@ -234,11 +247,13 @@ export default function RekapPage() {
     const dateObj = new Date(dateString);
     if (isNaN(dateObj.getTime())) return 'Tanggal Tidak Valid';
 
-    const day = dateObj.getDate();
-    const month = MONTHS[dateObj.getMonth()];
-    const year = dateObj.getFullYear();
-
-    return `${day} ${month} ${year}`;
+    const wibIso = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(dateObj);
+    return isoToLabel(wibIso);
   };
 
   // ── Filtered Data ──
@@ -338,7 +353,7 @@ export default function RekapPage() {
           <button
             type="button"
             className={`rekap-date-btn ${selectedDate === todayIso ? 'active' : ''}`}
-            onClick={() => setSelectedDate(todayIso)}
+            onClick={() => { userPickedDateRef.current = true; setSelectedDate(todayIso); }}
             title="Filter data hari ini"
           >
             <span className="rekap-date-text">
@@ -352,7 +367,7 @@ export default function RekapPage() {
           <button
             type="button"
             className={`rekap-date-btn ${selectedDate === 'All' ? 'active' : ''}`}
-            onClick={() => setSelectedDate('All')}
+            onClick={() => { userPickedDateRef.current = true; setSelectedDate('All'); }}
             title="Tampilkan seluruh data semua tanggal"
           >
             <span className="rekap-date-text">
@@ -368,7 +383,7 @@ export default function RekapPage() {
               key={d.tanggal}
               type="button"
               className={`rekap-date-btn ${selectedDate === d.tanggal ? 'active' : ''}`}
-              onClick={() => setSelectedDate(d.tanggal)}
+              onClick={() => { userPickedDateRef.current = true; setSelectedDate(d.tanggal); }}
             >
               <span className="rekap-date-text">
                 <span className="rekap-date-dot"></span>
@@ -559,7 +574,7 @@ export default function RekapPage() {
                       </span>
                       {pekerja.kesehatan_submitted_at && (
                         <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
-                          🕒 {new Date(pekerja.kesehatan_submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                          🕒 {new Date(pekerja.kesehatan_submitted_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })}
                         </span>
                       )}
                     </div>
@@ -986,7 +1001,7 @@ export default function RekapPage() {
 
               <div className="rekap-detail-group">
                 <h3>Data Kesehatan</h3>
-                <p><strong>Tanggal Diperiksa:</strong> {selectedPekerja.kesehatan_submitted_at ? new Date(selectedPekerja.kesehatan_submitted_at).toLocaleString('id-ID') : 'Belum Diperiksa'}</p>
+                <p><strong>Tanggal Diperiksa:</strong> {selectedPekerja.kesehatan_submitted_at ? new Date(selectedPekerja.kesehatan_submitted_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : 'Belum Diperiksa'}</p>
                 <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <strong>Status Kondisi:</strong>
                   {selectedPekerja.status_kondisi === 'FIT' ? (
