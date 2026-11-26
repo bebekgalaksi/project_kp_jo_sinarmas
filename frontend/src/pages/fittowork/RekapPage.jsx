@@ -31,6 +31,15 @@ const isoToLabel = (iso) => {
   return `${parseInt(d, 10)} ${MONTHS[monthIdx]} ${y}`;
 };
 
+/* ─── ISO Bulan (YYYY-MM) -> Label bulan Indonesia ──── */
+const monthKeyToLabel = (monthKey) => {
+  if (!monthKey) return '';
+  const [y, m] = monthKey.split('-');
+  const monthIdx = parseInt(m, 10) - 1;
+  if (!y || isNaN(monthIdx) || !MONTHS[monthIdx]) return monthKey;
+  return `${MONTHS[monthIdx]} ${y}`;
+};
+
 /* ─── Helper Tanggal Hari Ini WIB (YYYY-MM-DD) ────────── */
 const getTodayIso = () => {
   const serverDate = getServerDate();
@@ -317,6 +326,51 @@ export default function RekapPage() {
     [dateOptions, todayIso]
   );
 
+  // Kelompokkan tanggal-tanggal selain hari ini per bulan (YYYY-MM) agar tetap
+  // ringkas meski ada ratusan hari.
+  const monthGroups = useMemo(() => {
+    const groups = [];
+    const byKey = new Map();
+    otherDateOptions.forEach(d => {
+      const key = String(d.tanggal || '').slice(0, 7);
+      if (!key) return;
+      let grp = byKey.get(key);
+      if (!grp) {
+        grp = { key, label: monthKeyToLabel(key), total: 0, dates: [] };
+        byKey.set(key, grp);
+        groups.push(grp);
+      }
+      grp.total += d.total || 0;
+      grp.dates.push(d);
+    });
+    return groups;
+  }, [otherDateOptions]);
+
+  const [expandedMonths, setExpandedMonths] = useState({});
+  const initMonthExpandedRef = useRef(false);
+
+  // Buka bulan terbaru secara otomatis sekali saat daftar tanggal pertama kali dimuat,
+  // serta pastikan bulan dari tanggal terpilih selalu terbuka.
+  useEffect(() => {
+    if (monthGroups.length === 0) return;
+    if (!initMonthExpandedRef.current) {
+      initMonthExpandedRef.current = true;
+      setExpandedMonths(prev => ({ ...prev, [monthGroups[0].key]: true }));
+    }
+  }, [monthGroups]);
+
+  useEffect(() => {
+    if (!selectedDate || selectedDate === 'All' || selectedDate === todayIso) return;
+    const key = selectedDate.slice(0, 7);
+    if (key) {
+      setExpandedMonths(prev => (prev[key] ? prev : { ...prev, [key]: true }));
+    }
+  }, [selectedDate, todayIso]);
+
+  const toggleMonth = (key) => {
+    setExpandedMonths(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
   // Peta label tanggal -> total seluruh dataset (sumber yang sama dengan sidebar),
   // supaya angka pada header seksi konten selalu identik dengan angka di sidebar.
   const labelCountMap = useMemo(() => {
@@ -340,8 +394,25 @@ export default function RekapPage() {
           </svg>
           <span className="rekap-sidebar-title">Pilih Tanggal</span>
         </div>
-        <div className="rekap-sidebar-list">
-          {/* 1. Hari Ini (e.g. 26 Oktober 2026) */}
+
+        {/* Quick jump via kalender untuk akses langsung ke tanggal tertentu */}
+        <div className="rekap-sidebar-jump">
+          <input
+            type="date"
+            className="rekap-date-picker-input"
+            aria-label="Loncat ke tanggal tertentu"
+            title="Pilih tanggal langsung dari kalender"
+            value={selectedDate !== 'All' ? selectedDate : ''}
+            onChange={(e) => {
+              const val = e.target.value;
+              userPickedDateRef.current = true;
+              setSelectedDate(val || todayIso);
+            }}
+          />
+        </div>
+
+        {/* Tombol cepat tersemat: Hari Ini & Semua Tanggal */}
+        <div className="rekap-sidebar-pinned">
           <button
             type="button"
             className={`rekap-date-btn ${selectedDate === todayIso ? 'active' : ''}`}
@@ -355,7 +426,6 @@ export default function RekapPage() {
             <span className="rekap-count">{todayCount}</span>
           </button>
 
-          {/* 2. Semua Tanggal */}
           <button
             type="button"
             className={`rekap-date-btn ${selectedDate === 'All' ? 'active' : ''}`}
@@ -368,23 +438,58 @@ export default function RekapPage() {
             </span>
             <span className="rekap-count">{allDatesCount}</span>
           </button>
-
-          {/* 3. Tanggal-tanggal lainnya */}
-          {otherDateOptions.map(d => (
-            <button
-              key={d.tanggal}
-              type="button"
-              className={`rekap-date-btn ${selectedDate === d.tanggal ? 'active' : ''}`}
-              onClick={() => { userPickedDateRef.current = true; setSelectedDate(d.tanggal); }}
-            >
-              <span className="rekap-date-text">
-                <span className="rekap-date-dot"></span>
-                {isoToLabel(d.tanggal)}
-              </span>
-              <span className="rekap-count">{d.total}</span>
-            </button>
-          ))}
         </div>
+
+        {/* Riwayat tanggal dikelompokkan per bulan (accordion) */}
+        {monthGroups.length > 0 && (
+          <div className="rekap-sidebar-list">
+            {monthGroups.map(group => {
+              const isExpanded = Boolean(expandedMonths[group.key]);
+              const hasActiveChild = group.dates.some(d => d.tanggal === selectedDate);
+              return (
+                <div key={group.key} className="rekap-month-group">
+                  <button
+                    type="button"
+                    className={`rekap-month-toggle ${hasActiveChild ? 'has-active' : ''}`}
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleMonth(group.key)}
+                  >
+                    <span className="rekap-month-left">
+                      <svg
+                        className={`rekap-month-chevron ${isExpanded ? 'open' : ''}`}
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                      </svg>
+                      <span>{group.label}</span>
+                    </span>
+                    <span className="rekap-month-count">{group.total}</span>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="rekap-month-dates">
+                      {group.dates.map(d => (
+                        <button
+                          key={d.tanggal}
+                          type="button"
+                          className={`rekap-date-btn ${selectedDate === d.tanggal ? 'active' : ''}`}
+                          onClick={() => { userPickedDateRef.current = true; setSelectedDate(d.tanggal); }}
+                        >
+                          <span className="rekap-date-text">
+                            <span className="rekap-date-dot"></span>
+                            {isoToLabel(d.tanggal)}
+                          </span>
+                          <span className="rekap-count">{d.total}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </aside>
     );
   };
