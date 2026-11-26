@@ -663,7 +663,7 @@ export default function DataPekerjaPage() {
                       <td style={{ fontSize: '0.78rem', color: '#94a3b8', whiteSpace: 'nowrap' }}>
                         {p.submitted_at
                           ? new Date(p.submitted_at).toLocaleDateString('id-ID', {
-                            day: '2-digit', month: 'short', year: 'numeric',
+                            day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta',
                           })
                           : '—'}
                       </td>

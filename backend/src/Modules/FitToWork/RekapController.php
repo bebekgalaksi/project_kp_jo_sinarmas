@@ -111,11 +111,16 @@ class RekapController {
             $params[] = "%{$areaKerja}%";
         }
         if ($statusKondisi) {
-            // Kolom menyimpan nilai HURUF BESAR (FIT/UNFIT/MONITOR) sesuai
-            // yang dikirim frontend. Normalkan input ke huruf besar agar
-            // perbandingan bisa memakai index (tanpa UPPER() pada kolom).
-            $sql .= " AND h.status_kondisi = ?";
-            $params[] = strtoupper(trim($statusKondisi));
+            $normalized = strtoupper(trim($statusKondisi));
+            if ($normalized === 'BELUM_DIPERIKSA') {
+                $sql .= " AND (h.status_kondisi IS NULL OR LTRIM(RTRIM(h.status_kondisi)) = '')";
+            } else {
+                // Kolom menyimpan nilai HURUF BESAR (FIT/UNFIT/MONITOR) sesuai
+                // yang dikirim frontend. Normalkan input ke huruf besar agar
+                // perbandingan bisa memakai index (tanpa UPPER() pada kolom).
+                $sql .= " AND h.status_kondisi = ?";
+                $params[] = $normalized;
+            }
         }
         $dateExpr = self::wibDateExpr();
         if ($tanggalDari) {

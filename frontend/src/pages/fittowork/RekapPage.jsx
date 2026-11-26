@@ -156,7 +156,7 @@ export default function RekapPage() {
   useEffect(() => {
     setLoading(true);
     const params = { page, size };
-    if (debouncedFilters.status !== 'all' && debouncedFilters.status !== 'BELUM_DIPERIKSA') {
+    if (debouncedFilters.status !== 'all') {
       params.status_kondisi = debouncedFilters.status;
     }
     if (debouncedFilters.jenis_pekerjaan !== 'all') params.jenis_pekerjaan = debouncedFilters.jenis_pekerjaan;
@@ -256,16 +256,8 @@ export default function RekapPage() {
     return isoToLabel(wibIso);
   };
 
-  // ── Filtered Data ──
-  // Server sudah menerapkan semua filter (status/asal/vendor/karyawan/search/tanggal).
-  // Satu-satunya pengecualian: "BELUM_DIPERIKSA" bersifat client-only karena
-  // berarti status_kondisi kosong, jadi difilter di sisi klien.
-  const filteredData = useMemo(() => {
-    if (debouncedFilters.status === 'BELUM_DIPERIKSA') {
-      return data.filter(curr => !(curr.status_kondisi || '').trim());
-    }
-    return data;
-  }, [data, debouncedFilters.status]);
+  // Server sudah menerapkan semua filter termasuk BELUM_DIPERIKSA.
+  const filteredData = data;
 
   const fitCount = useMemo(() => filteredData.filter(d => (d.status_kondisi || '').toUpperCase() === 'FIT').length, [filteredData]);
   const unfitCount = useMemo(() => filteredData.filter(d => (d.status_kondisi || '').toUpperCase() === 'UNFIT').length, [filteredData]);
